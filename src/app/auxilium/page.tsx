@@ -107,7 +107,7 @@ export default function AuxiliumPage() {
           Auxilium Christianorum
         </h1>
         <p style={{ fontFamily: "var(--font-body)", fontSize: 15.5, color: "var(--stone-400)", margin: "10px auto 0", lineHeight: 1.5, maxWidth: 440 }}>
-          A daily rule of prayer for spiritual protection, said in full each day, with a proper prayer for every day of the week. Traditionally prayed after the Rosary.
+          A daily rule of prayer for spiritual protection — said in full each day, with a proper prayer for every day of the week. Traditionally prayed after the Rosary.
         </p>
         <Fleuron width={200} style={{ margin: "20px auto 0" }} />
       </div>

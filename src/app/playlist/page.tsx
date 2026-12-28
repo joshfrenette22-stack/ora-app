@@ -462,7 +462,7 @@ export default function PlaylistPage() {
             fontFamily: "var(--font-body)", fontSize: 15, color: "var(--stone-400)",
             margin: "0 0 24px", lineHeight: 1.5,
           }}>
-            Put your prayers in your own order, then pray them through in one go.
+            Build your own prayer sequence — add, reorder, and pray through them in one session.
           </p>
 
           {/* Controls bar */}
