@@ -30,7 +30,7 @@ const NO_RULES = "linear-gradient(to right, transparent 12%, #000 17%, #000 83%,
 function Art({ name }: { name: IllustrationKey }) {
   const blankSides = !!ILLUSTRATIONS[name].feather;
   return (
-    <div style={{ display: "flex", justifyContent: "center", overflow: "hidden" }}>
+    <div style={{ display: "flex", justifyContent: "center", overflow: "hidden", zoom: "calc(1 / var(--text-zoom, 1))" /* only words grow */ }}>
       <Illustration
         name={name} alt="" size={blankSides ? 600 : 300} opacity={0.9}
         feather={name === "section-rosary" ? NO_RULES : true}

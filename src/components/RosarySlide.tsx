@@ -91,6 +91,7 @@ export function RosarySlide({ set, mysteryIdx, bead }: RosarySlideProps) {
         position: "relative",
         // Never so tall that the prayer and its button leave the screen.
         width: "min(100%, 400px, 32vh)",
+        zoom: "calc(1 / var(--text-zoom, 1))", // bigger text leaves the picture as it is
         margin: "0 auto",
         aspectRatio: "4 / 3",
         borderRadius: 16,
