@@ -32,12 +32,17 @@ export default function Probe() {
     else { const r = await (await fetch(`/api/readings?date=${date}`)).json(); texts = ["first", "psalm", "second", "gospel"].filter((k) => r[k]).map((k) => readingSpeech(k as "first", r[k])); }
     for (const i of at) {
       const u = `/api/tts?${new URLSearchParams({ text: texts[i], rate: "1", voice: "en-US-Neural2-D" })}`;
-      for (const range of ["bytes=0-1", "", "", "bytes=0-1", "bytes=5000-5999"]) {
+      for (const range of (q.has("once") ? [""] : ["bytes=0-1", "", "", "bytes=0-1", "bytes=5000-5999"])) {
         const t = performance.now();
         const r = await fetch(u, { cache: "no-store", headers: range ? { Range: range } : {} });
         const b = new Uint8Array(await r.arrayBuffer());
         const h = ["x-vercel-cache", "accept-ranges", "content-range", "content-length", "content-type", "age", "etag"].map((k) => `${k}=${r.headers.get(k)}`).join(" ");
         add(`[${i}] ${texts[i].length}ch ${range || "whole"} -> ${r.status} ${b.length}b ${Math.round(performance.now() - t)}ms ${h}`);
+        if (!range) {
+          const a = await new OfflineAudioContext(1, 1, 24000).decodeAudioData(b.slice().buffer), c = a.getChannelData(0);
+          let x = 0, y = c.length - 1; while (x < y && Math.abs(c[x]) < 0.01) x++; while (y > x && Math.abs(c[y]) < 0.01) y--;
+          add(`    ${a.duration.toFixed(2)}s, quiet at start ${(x / 24000).toFixed(2)}s, at end ${((c.length - y) / 24000).toFixed(2)}s`);
+        }
         if (!range) add(`    ${hex(b.slice(0, 8))} ${frames(b)}`);
       }
     }
