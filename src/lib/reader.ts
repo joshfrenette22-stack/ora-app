@@ -449,9 +449,15 @@ export class Reader {
       this.audio.loop = true;
       this.audio.src = silentSound();
       void this.audio.play().catch(() => {});
-      const got = await Promise.race([this.clips.get(this.setup.clipUrl(passage.text)).catch(() => null), later(LAST_PATIENCE_MS)]);
-      if (turn !== this.turn) return;
-      if (got && got !== "late") { this.join(index, turn); return; }
+      const url = this.setup.clipUrl(passage.text), end = Date.now() + LAST_PATIENCE_MS;
+      do {
+        const got = await Promise.race([this.clips.get(url).catch(() => null), later(end - Date.now())]);
+        if (turn !== this.turn) return;
+        if (got && got !== "late") { this.join(index, turn); return; }
+        if (!got) await later(1000);
+        if (turn !== this.turn) return;
+        // A lost connection may come back. A voice that failed this often won't.
+      } while (why === "unreachable" && Date.now() < end);
     }
     this.missed++;
     const last = index === this.setup.passages.length - 1;
