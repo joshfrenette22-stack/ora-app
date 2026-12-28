@@ -11,6 +11,7 @@
 //     with a word about it. It never ends the prayer.
 
 import { ClipError, Clips, type Clip } from "./clips";
+import { rest } from "./mp3";
 import { allowSpeech, isSpeaking, isSpeechPaused, pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "./speech";
 import { waveOf, type Wave } from "./waveform";
 import { wordIndexAtChar, wordStarts } from "./words";
@@ -65,6 +66,7 @@ interface Run { first: number; clips: Clip[]; starts: number[]; seconds: number;
 interface OwnVoice { since: number; heard: boolean; quiet: number; starts: number[]; exact: boolean }
 
 const TICK_MS = 250;
+const REST = 0.5; // seconds between one passage and the next
 const LONGEST_RUN = 30 * 60; // seconds
 const PATIENCE_MS = 30_000; // for a clip, before the device's own voice reads the passage
 const LAST_PATIENCE_MS = 45_000; // when the device's own voice won't read it either
@@ -151,7 +153,7 @@ export class Reader {
     this.set({ status: "paused", loading: false });
     this.interrupted = false;
     if (waiting) this.turn++; // what was on the way starts again on resume
-    this.rest();
+    this.unwatch();
     this.audio.pause();
     if (this.own) pauseSpeaking();
   }
@@ -277,17 +279,19 @@ export class Reader {
   private join(first: number, turn: number) {
     clearTimeout(this.slow);
     const { passages, clipUrl } = this.setup;
-    const clips: Clip[] = [], starts: number[] = [];
+    const clips: Clip[] = [], starts: number[] = [], sound: Uint8Array[] = [];
     let seconds = 0;
     for (let i = first; i < passages.length && seconds < LONGEST_RUN; i++) {
       const clip = this.clips.ready(clipUrl!(passages[i].text));
       if (!clip) break;
+      const pause = rest(clip.bytes, REST);
       starts.push(seconds);
       clips.push(clip);
-      seconds += clip.seconds;
+      sound.push(clip.bytes, pause.bytes);
+      seconds += clip.seconds + pause.seconds;
       if (this.alone) break;
     }
-    const url = URL.createObjectURL(new Blob(clips.map((c) => c.bytes as Uint8Array<ArrayBuffer>), { type: "audio/mpeg" }));
+    const url = URL.createObjectURL(new Blob(sound as Uint8Array<ArrayBuffer>[], { type: "audio/mpeg" }));
     this.run = { first, clips, starts, seconds, url };
     this.audio.loop = false;
     this.audio.src = url;
@@ -437,7 +441,7 @@ export class Reader {
   /** The clip isn't there and the device's own voice won't read. Wait once more, then pass over it. */
   private async neitherVoice(index: number, turn: number, why?: ClipError["why"]) {
     this.own = null;
-    this.rest();
+    this.unwatch();
     stopSpeaking();
     const passage = this.setup.passages[index];
     if (this.setup.clipUrl && (why === "unreachable" || why === "broken") && this.failedAt !== index) {
@@ -471,7 +475,7 @@ export class Reader {
     this.ticking ??= setInterval(() => this.tick(), TICK_MS);
   }
 
-  private rest() {
+  private unwatch() {
     clearInterval(this.ticking);
     this.ticking = undefined;
     clearTimeout(this.slow);
@@ -513,7 +517,7 @@ export class Reader {
     const a = this.audio;
     if (!this.run || this.state.status !== "playing" || !a.paused || a.ended) return;
     this.keepPlace(true);
-    this.rest();
+    this.unwatch();
     this.interrupted = document.hidden;
     this.set({ status: "paused", loading: false });
   }
@@ -530,7 +534,7 @@ export class Reader {
 
   /** Stop all sound and forget what was on the way. */
   private silence(): number {
-    this.rest();
+    this.unwatch();
     const url = this.run?.url;
     this.run = null;
     this.interrupted = false;
@@ -543,7 +547,7 @@ export class Reader {
   }
 
   private halt(notice: string) {
-    this.rest();
+    this.unwatch();
     this.set({ status: "paused", loading: false, notice });
   }
 

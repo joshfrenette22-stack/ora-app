@@ -48,3 +48,16 @@ export function mp3Sound(b: Uint8Array): { bytes: Uint8Array; seconds: number } 
   }
   return kept ? { bytes: out.slice(0, kept), seconds } : null;
 }
+
+/**
+ * A rest of about `seconds`, to put after a clip. It's made of the clip's own kind of
+ * frame with nothing in it, so that the joined sound stays all of a kind.
+ */
+export function rest(clip: Uint8Array, seconds: number): { bytes: Uint8Array; seconds: number } {
+  const f = frameAt(clip, 0);
+  if (!f) return { bytes: new Uint8Array(0), seconds: 0 };
+  const n = Math.round(seconds / f.seconds);
+  const bytes = new Uint8Array(n * f.size);
+  for (let i = 0; i < n; i++) bytes.set(clip.subarray(0, 4), i * f.size);
+  return { bytes, seconds: n * f.seconds };
+}
