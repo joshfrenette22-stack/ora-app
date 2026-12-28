@@ -1,4 +1,5 @@
 import { type NextRequest } from "next/server";
+import { refuseUnlessAdmin } from "@/lib/adminToken";
 import { PRAYER_CATALOG } from "@/data/prayers";
 import { DEFAULT_VOICE } from "@/lib/voices";
 import { cloudTtsEnabled, synthesizeVoice } from "@/lib/tts";
@@ -21,7 +22,7 @@ export const maxDuration = 60;
 //   GET /api/tts/warm?voices=ID1,ID2,ID3&rate=1&limit=4
 //   GET /api/tts/warm?...&dryRun=1   → report counts/credits, generate nothing
 //
-// Guard: if BACKFILL_TOKEN is set, require a matching ?token=.
+// Guard: needs BACKFILL_TOKEN (see adminToken.ts). Without it set, nobody can run this.
 
 // Defaults to the app's default voice. Override with ?voices=ID1,ID2 — useful
 // for pre-warming the paid Google tiers (Studio / Chirp3-HD); the free Neural2
@@ -31,10 +32,8 @@ const DEFAULT_VOICES = [DEFAULT_VOICE];
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
 
-  const token = process.env.BACKFILL_TOKEN;
-  if (token && params.get("token") !== token) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const refused = refuseUnlessAdmin(request);
+  if (refused) return refused;
   if (!cloudTtsEnabled()) {
     return Response.json({ error: "TTS not configured" }, { status: 400 });
   }

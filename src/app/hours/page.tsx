@@ -6,6 +6,7 @@ import { Cross, Fleuron } from "@/components/Sacred";
 import { SeasonBadge, Kicker, Btn } from "@/components/UI";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
+import { officeSpeech } from "@/lib/narration";
 import { markPrayed } from "@/lib/journey";
 import { Illustration } from "@/components/Illustration";
 import { HOURS, currentHourName as getCurrentHour } from "@/data/content";
@@ -35,7 +36,7 @@ export default function HoursPage() {
     () => parts.map((p, i) => ({
       id: `${selected}-${i}`,
       label: p.label ?? hour.name,
-      text: (p.antiphon ? `${p.antiphon} ` : "") + p.text,
+      text: officeSpeech(p),
     })),
     [parts, selected, hour.name],
   );

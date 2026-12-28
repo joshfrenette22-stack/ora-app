@@ -1,15 +1,17 @@
 import { type NextRequest } from "next/server";
 import Anthropic from "@anthropic-ai/sdk";
-import { parseDate } from "@/lib/liturgical";
+import { isTodaySomewhere, parseDate } from "@/lib/liturgical";
 import { liturgicalForDate } from "@/lib/calendar";
 import { saintForDate, saintExtras } from "@/lib/saints";
+import { claim, readNote, writeNote } from "@/lib/serverNotes";
 
 export const dynamic = "force-dynamic";
 
 interface Item { label: string; text: string }
 interface TodayInChurch { items: Item[]; source: "ai" | "calendar" }
 
-// One AI call per calendar date is enough — cache the result in memory.
+// One AI call per calendar date is enough. The briefing is stored, so every copy of
+// the server shares it; this map only saves looking it up again.
 const cache = new Map<string, TodayInChurch>();
 
 const MODEL = "claude-opus-4-8";
@@ -42,10 +44,21 @@ export async function GET(request: NextRequest) {
   const monthDay = date.toLocaleDateString("en-US", { month: "long", day: "numeric" });
   const season = lit.label;
 
-  // No key configured → honest, data-driven briefing (no AI).
-  if (!process.env.ANTHROPIC_API_KEY) {
-    return Response.json(fallback(monthDay, lit.rank === "feria" ? `${saint.name}` : lit.name, season, extras.bio));
+  const plain = () => Response.json(fallback(monthDay, lit.rank === "feria" ? `${saint.name}` : lit.name, season, extras.bio));
+
+  // No key configured → honest, data-driven briefing (no AI). The same for any day
+  // but today: the AI costs money, and the app only ever asks for today.
+  if (!process.env.ANTHROPIC_API_KEY || !isTodaySomewhere(date)) return plain();
+
+  const note = `once/today-in-church/${key}.json`;
+  const stored = await readNote<TodayInChurch>(note);
+  if (stored?.items?.length) {
+    cache.set(key, stored);
+    return Response.json(stored);
   }
+  // Only one request gets to write it. If that one fails, another may try in an hour.
+  const hour = new Date().toISOString().slice(0, 13);
+  if (!(await claim(`once/today-in-church/${key}-try-${hour}.json`))) return plain();
 
   try {
     const client = new Anthropic();
@@ -77,9 +90,10 @@ export async function GET(request: NextRequest) {
 
     const result: TodayInChurch = { items, source: "ai" };
     cache.set(key, result);
+    await writeNote(note, result);
     return Response.json(result);
   } catch {
     // Any failure (no network, refusal, bad JSON) degrades to the calendar briefing.
-    return Response.json(fallback(monthDay, lit.rank === "feria" ? `${saint.name}` : lit.name, season, extras.bio));
+    return plain();
   }
 }

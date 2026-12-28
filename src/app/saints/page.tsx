@@ -6,20 +6,11 @@ import { Illustration } from "@/components/Illustration";
 import { SeasonBadge, Kicker, LucideIcon } from "@/components/UI";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
+import { FIRST_PAINT_SAINT, lifeSpeech } from "@/lib/narration";
 import { badgeSeason } from "@/lib/liturgical";
 import type { Saint } from "@/lib/saints";
 import type { SaintProfile } from "@/lib/saintProfile";
 import { localDateISO } from "@/lib/clientDate";
-
-const FALLBACK: Saint = {
-  name: "St. Ephrem",
-  title: "the Syrian · Deacon & Doctor · c. 306–373",
-  color: "white",
-  rank: "memorial",
-  monogram: "E",
-  bio: "Deacon, hymnographer, and Doctor of the Church, called the “Harp of the Holy Spirit.” His hymns and metrical homilies defended the faith against the heresies of his day and adorned the liturgy of the Syriac Church with a poetry that is still sung today.",
-  collect: "O God, who didst illumine thy Church with the learning and sanctity of the Deacon Saint Ephrem, grant that we, following his example, may ever seek thee above all things and delight in singing thy praises. Through our Lord Jesus Christ. Amen.",
-};
 
 /** A labelled prose block that follows along with narration. */
 function Section({
@@ -74,7 +65,7 @@ function Shimmer() {
 }
 
 export default function SaintsPage() {
-  const [saint, setSaint] = useState<Saint>(FALLBACK);
+  const [saint, setSaint] = useState<Saint>(FIRST_PAINT_SAINT);
   const [profile, setProfile] = useState<SaintProfile | null>(null);
   const [loadingProfile, setLoadingProfile] = useState(true);
 
@@ -105,7 +96,7 @@ export default function SaintsPage() {
   // Narrate the story in order; each block reads when it is the active segment.
   const segments = useMemo<NarrationSegment[]>(() => {
     const segs: NarrationSegment[] = [];
-    if (lifeText) segs.push({ id: "life", label: "The Life", text: `${saint.name}. ${lifeText}` });
+    if (lifeText) segs.push({ id: "life", label: "The Life", text: lifeSpeech(saint.name, lifeText) });
     if (contributions) segs.push({ id: "contrib", label: "Legacy", text: contributions });
     if (feastEngagement) segs.push({ id: "feast", label: "Keeping the Feast", text: feastEngagement });
     if (saint.collect) segs.push({ id: "collect", label: "Collect", text: saint.collect });

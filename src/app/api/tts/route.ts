@@ -1,8 +1,15 @@
 import { type NextRequest } from "next/server";
 import { cloudTtsEnabled } from "@/lib/tts";
 import { synthesizeCached } from "@/lib/audioCache";
+import { SPEEDS } from "@/lib/narration";
+import { isOraText } from "@/lib/oraText";
+import { isValidVoice } from "@/lib/voices";
 
 export const dynamic = "force-dynamic";
+
+// Turned away: the player then reads the passage with the device's own voice.
+const refuse = (message: string, status: number) =>
+  new Response(message, { status, headers: { "Cache-Control": "no-store" } });
 
 export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
@@ -12,18 +19,24 @@ export async function GET(request: NextRequest) {
     return new Response(null, { status: cloudTtsEnabled() ? 204 : 503 });
   }
 
-  if (!cloudTtsEnabled()) return new Response("TTS not configured", { status: 503 });
+  if (!cloudTtsEnabled()) return refuse("TTS not configured", 503);
 
   const text = params.get("text")?.trim();
-  if (!text) return new Response("Missing text", { status: 400 });
-  // Cap length: long readings are split into chunks server-side (see googleTts),
-  // but we still guard against abuse.
-  if (text.length > 15000) return new Response("Text too long", { status: 413 });
-  const rate = Number(params.get("rate")) || undefined;
-  const voice = params.get("voice") ?? undefined;
+  if (!text) return refuse("Missing text", 400);
+  if (text.length > 15000) return refuse("Text too long", 413);
+  // Audio costs money, so only Ora's own prayers, readings and saints are read.
+  if (!(await isOraText(text))) return refuse("Not something Ora reads aloud", 403);
+
+  // Only the offered speeds and voices, so one passage can't be bought over and over
+  // in endless variations. An old saved speed gets the nearest one offered now.
+  const asked = Number(params.get("rate")) || undefined;
+  const rate = asked && SPEEDS.reduce((best, s) => (Math.abs(s - asked) < Math.abs(best - asked) ? s : best));
+  const requested = params.get("voice");
+  const voice = requested && isValidVoice(requested) ? requested : undefined;
 
   const audio = await synthesizeCached(text, { rate, voice });
-  if (!audio) return new Response("Synthesis failed", { status: 502 });
+  if (audio === "over-budget") return refuse("Today's limit on new audio has been reached", 429);
+  if (!audio) return refuse("Synthesis failed", 502);
 
   return new Response(new Uint8Array(audio), {
     status: 200,

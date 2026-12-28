@@ -1,8 +1,10 @@
 import { type NextRequest } from "next/server";
+import { refuseUnlessAdmin } from "@/lib/adminToken";
 import { liturgicalForDate } from "@/lib/calendar";
 import { allCuratedSaints, saintExtras } from "@/lib/saints";
 import { supabase } from "@/lib/supabase";
-import { generateSaintProfile, aiEnabled, saintSlug, type SaintProfile } from "@/lib/saintProfile";
+import { generateSaintProfile, aiEnabled, saintSlug } from "@/lib/saintProfile";
+import { saveProfile } from "@/lib/savedProfiles";
 
 export const dynamic = "force-dynamic";
 export const maxDuration = 60;
@@ -13,27 +15,11 @@ export const maxDuration = 60;
 //
 //   GET /api/saint-profile/backfill?limit=4
 //
-// Guard: if BACKFILL_TOKEN is set, require ?token= to match.
-
-async function persist(p: SaintProfile): Promise<boolean> {
-  try {
-    const { error } = await supabase.rpc("upsert_saint_profile", {
-      p_slug: p.slug, p_name: p.name, p_feast_day: p.feastDay,
-      p_canonization: p.canonization, p_history: p.history,
-      p_contributions: p.contributions, p_patronage: p.patronage,
-      p_feast_engagement: p.feastEngagement, p_summary: p.summary, p_sources: p.sources,
-    });
-    return !error;
-  } catch {
-    return false;
-  }
-}
+// Guard: needs BACKFILL_TOKEN (see adminToken.ts). Without it set, nobody can run this.
 
 export async function GET(request: NextRequest) {
-  const token = process.env.BACKFILL_TOKEN;
-  if (token && request.nextUrl.searchParams.get("token") !== token) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const refused = refuseUnlessAdmin(request);
+  if (refused) return refused;
   if (!aiEnabled()) {
     return Response.json({ error: "ANTHROPIC_API_KEY not configured" }, { status: 400 });
   }
@@ -67,7 +53,7 @@ export async function GET(request: NextRequest) {
     batch.map(async (t) => {
       const profile = await generateSaintProfile(t.name, t.title, t.monthDay);
       if (!profile) return { name: t.name, ok: false as const };
-      const ok = await persist(profile);
+      const ok = await saveProfile(profile);
       return { name: profile.name, ok, sources: profile.sources.length };
     }),
   );

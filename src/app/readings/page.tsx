@@ -5,6 +5,7 @@ import { Fleuron } from "@/components/Sacred";
 import { Kicker } from "@/components/UI";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
+import { readingSpeech } from "@/lib/narration";
 import type { DailyReadings, MassPart } from "@/lib/readings";
 import { localDateISO } from "@/lib/clientDate";
 import { markPrayed } from "@/lib/journey";
@@ -286,17 +287,7 @@ export default function ReadingsPage() {
   // so the spoken order matches what's on the page. The people's replies stay on
   // the page rather than in the narrator's mouth.
   const segments = useMemo<NarrationSegment[]>(() => {
-    return parts.map(({ id, tab, section, reading: r }) => {
-      const text = [
-        `${r.title}.`,
-        r.greeting?.say,
-        r.intro,
-        section === "psalm" ? r.refrain : undefined,
-        r.body,
-        r.acclamation?.say,
-      ].filter(Boolean).join(" ");
-      return { id, label: r.cite || tab, text };
-    });
+    return parts.map(({ id, tab, section, reading: r }) => ({ id, label: r.cite || tab, text: readingSpeech(section, r) }));
   }, [parts]);
 
   const narration = useNarration({

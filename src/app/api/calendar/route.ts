@@ -8,6 +8,10 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   const year = Number(params.get("year")) || now.getUTCFullYear();
   const month = Number(params.get("month")) || now.getUTCMonth() + 1;
+  // Each year is worked out in full and kept, so only years a person would open.
+  if (!Number.isInteger(year) || !Number.isInteger(month) || Math.abs(year - now.getUTCFullYear()) > 50 || month < 1 || month > 12) {
+    return Response.json({ error: "out of range" }, { status: 400 });
+  }
 
   const [feasts, mid] = await Promise.all([
     feastsForMonth(year, month),

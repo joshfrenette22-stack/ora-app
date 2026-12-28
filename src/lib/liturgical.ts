@@ -19,6 +19,15 @@ export function parseDate(input?: string | null): Date {
   return utc(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate());
 }
 
+/**
+ * True when it is this day somewhere on earth right now: UTC's today, or the day
+ * either side. Only these days may cost money, so nobody can run up the bill by
+ * asking for every date there is.
+ */
+export function isTodaySomewhere(date: Date, now: Date = new Date()): boolean {
+  return Math.abs(date.getTime() - utc(now.getUTCFullYear(), now.getUTCMonth() + 1, now.getUTCDate()).getTime()) <= 86_400_000;
+}
+
 /** Map a liturgical colour to the SeasonBadge `season` prop. */
 export function badgeSeason(color: LitColor): string {
   switch (color) {

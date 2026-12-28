@@ -7,6 +7,7 @@ import { VOICES, voiceName } from "@/lib/voices";
 import { wordStarts, wordIndexAtChar, countWords } from "@/lib/words";
 import { logPrayer } from "@/lib/prayers";
 import { addJourneySeconds } from "@/lib/journey";
+import { SPEEDS } from "@/lib/narration";
 import {
   ensureVoices,
   isSpeechPaused,
@@ -876,7 +877,6 @@ export function PlayerBar({
 }) {
   const { supported, status, index, count, current } = narration;
   const { speed, setSpeed } = useVoice();
-  const SPEEDS = [0.75, 1, 1.25, 1.5];
   const cycleSpeed = () => {
     const i = SPEEDS.indexOf(speed);
     setSpeed(SPEEDS[(i + 1) % SPEEDS.length] ?? 1);
@@ -1249,7 +1249,6 @@ export function ListenButton({
   dark?: boolean;
 }) {
   const { speed, setSpeed } = useVoice();
-  const SPEEDS = [0.75, 1, 1.25, 1.5];
   const cycleSpeed = () => {
     const i = SPEEDS.indexOf(speed);
     setSpeed(SPEEDS[(i + 1) % SPEEDS.length] ?? 1);
@@ -1577,7 +1576,6 @@ function FullScreenPlayer({
   onCollapse: () => void;
 }) {
   const { speed, setSpeed, voice, setVoice } = useVoice();
-  const SPEEDS = [0.75, 1, 1.25, 1.5];
   const cycleSpeed = () => {
     const i = SPEEDS.indexOf(speed);
     setSpeed(SPEEDS[(i + 1) % SPEEDS.length] ?? 1);

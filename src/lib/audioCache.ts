@@ -6,20 +6,12 @@
 // from storage on every later request — so repeated prayers ("Hail Mary", the
 // rosary, devotions) never re-spend provider credits, even across deploys.
 
-import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 import { createHash } from "crypto";
+import { reserveAudio } from "./audioBudget";
+import { serviceDb as service } from "./serviceDb";
 import { synthesizeVoice } from "./tts";
 
 const BUCKET = "tts-cache";
-
-let client: SupabaseClient | null | undefined;
-function service(): SupabaseClient | null {
-  if (client !== undefined) return client;
-  const url = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const key = process.env.SUPABASE_SERVICE_ROLE_KEY;
-  client = url && key ? createClient(url, key, { auth: { persistSession: false } }) : null;
-  return client;
-}
 
 /** True when the durable cache is configured (service-role key present). */
 export function audioCacheEnabled(): boolean {
@@ -81,14 +73,27 @@ export async function listCachedKeys(): Promise<Set<string>> {
   return out;
 }
 
-/** Cache-aware synthesis: serve stored audio if present, else synthesise once
- *  and store it. Falls back to plain synthesis when the cache is unconfigured. */
-export async function synthesizeCached(text: string, opts: { rate?: number; voice?: string }): Promise<Buffer | null> {
-  if (!audioCacheEnabled()) return synthesizeVoice(text, opts);
+// Clips being made right now. The player asks for a clip twice at once (to play it
+// and to draw its wave); both should wait for the same one.
+const making = new Map<string, Promise<Buffer | "over-budget" | null>>();
+
+/**
+ * Cache-aware synthesis: serve stored audio if present, else synthesise once and
+ * store it. "over-budget" means today's ceiling on new audio has been reached.
+ */
+export async function synthesizeCached(text: string, opts: { rate?: number; voice?: string }): Promise<Buffer | "over-budget" | null> {
   const key = audioCacheKey({ text, rate: opts.rate, voice: opts.voice });
   const hit = await readCachedAudio(key);
   if (hit) return hit;
-  const audio = await synthesizeVoice(text, opts);
-  if (audio) await writeCachedAudio(key, audio);
-  return audio;
+  let job = making.get(key);
+  if (!job) {
+    job = (async () => {
+      if (!(await reserveAudio(text.length, opts.voice))) return "over-budget" as const;
+      const audio = await synthesizeVoice(text, opts);
+      if (audio) await writeCachedAudio(key, audio);
+      return audio;
+    })().finally(() => making.delete(key));
+    making.set(key, job);
+  }
+  return job;
 }

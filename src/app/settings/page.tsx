@@ -5,8 +5,7 @@ import { Kicker, LucideIcon } from "@/components/UI";
 import { useVoice } from "@/components/VoiceProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { VOICES, VOICE_TIERS, TIER_NOTE, type Voice } from "@/lib/voices";
-
-const PREVIEW_TEXT = "The Lord be with you, and with your spirit.";
+import { PREVIEW_TEXT, SPEEDS } from "@/lib/narration";
 
 // Decorative coral "voice track" shown while a voice is previewing.
 const WAVE = Array.from({ length: 38 }, (_, i) => {
@@ -25,9 +24,6 @@ function MiniWave() {
     </div>
   );
 }
-
-// Mirrors the speed steps offered by the player's cycle button.
-const SPEEDS = [0.75, 1, 1.25, 1.5];
 
 export default function SettingsPage() {
   const { voice, setVoice, speed, setSpeed } = useVoice();

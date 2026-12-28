@@ -1,6 +1,7 @@
 import { type NextRequest } from "next/server";
-import { supabase } from "@/lib/supabase";
+import { refuseUnlessAdmin } from "@/lib/adminToken";
 import { filterCatholicSources, type SaintSource } from "@/lib/saintProfile";
+import { saveProfile } from "@/lib/savedProfiles";
 import records from "@/data/saint-imports.json";
 
 export const dynamic = "force-dynamic";
@@ -10,7 +11,7 @@ export const dynamic = "force-dynamic";
 // record carries the app's canonical slug so it lights up on the right day.
 // Idempotent — re-running upserts; the RPC never overwrites a verified row.
 //
-//   GET /api/saint-profile/import   (optionally ?token=BACKFILL_TOKEN)
+//   GET /api/saint-profile/import   (needs BACKFILL_TOKEN; see adminToken.ts)
 
 interface ImportRecord {
   slug: string;
@@ -26,10 +27,8 @@ interface ImportRecord {
 }
 
 export async function GET(request: NextRequest) {
-  const token = process.env.BACKFILL_TOKEN;
-  if (token && request.nextUrl.searchParams.get("token") !== token) {
-    return Response.json({ error: "unauthorized" }, { status: 401 });
-  }
+  const refused = refuseUnlessAdmin(request);
+  if (refused) return refused;
 
   const recs = records as ImportRecord[];
   const ok: string[] = [];
@@ -37,23 +36,19 @@ export async function GET(request: NextRequest) {
 
   for (const r of recs) {
     if (!r.slug || !r.history) { failed.push(r.slug || "(no slug)"); continue; }
-    try {
-      const { error } = await supabase.rpc("upsert_saint_profile", {
-        p_slug: r.slug,
-        p_name: r.name,
-        p_feast_day: r.feast_day ?? "",
-        p_canonization: r.canonization ?? "",
-        p_history: r.history ?? "",
-        p_contributions: r.contributions ?? "",
-        p_patronage: r.patronage ?? "",
-        p_feast_engagement: r.feast_engagement ?? "",
-        p_summary: r.summary ?? "",
-        p_sources: filterCatholicSources(r.sources ?? []),
-      });
-      if (error) failed.push(r.slug); else ok.push(r.slug);
-    } catch {
-      failed.push(r.slug);
-    }
+    const saved = await saveProfile({
+      slug: r.slug,
+      name: r.name,
+      feastDay: r.feast_day ?? "",
+      canonization: r.canonization ?? "",
+      history: r.history,
+      contributions: r.contributions ?? "",
+      patronage: r.patronage ?? "",
+      feastEngagement: r.feast_engagement ?? "",
+      summary: r.summary ?? "",
+      sources: filterCatholicSources(r.sources ?? []),
+    });
+    (saved ? ok : failed).push(r.slug);
   }
 
   return Response.json({ total: recs.length, imported: ok.length, failed });
