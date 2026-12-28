@@ -237,6 +237,8 @@ await at(b, async (app) => {
   globalThis.rpc = async () => ({ data: { state: "unknown" }, error: null });
   await app.catchUp();
   assert.ok(app.carryState().code && app.carryState().behind);
+  assert.equal(await app.stopCarrying(true), "later", "it's only said to be off once the server says so");
+  assert.ok(app.carryState().code);
   globalThis.rpc = rpc;
   await app.catchUp();
   assert.equal(app.carryState().behind, false);
