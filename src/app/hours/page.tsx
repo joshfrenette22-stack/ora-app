@@ -42,6 +42,7 @@ export default function HoursPage() {
   // The Invitatory opens the first hour of the day, for most people Morning Prayer.
   const [first, setFirst] = useState<"Lauds" | "Office of Readings" | null>("Lauds");
   const [activePart, setActivePart] = useState(-1);
+  const topRef = useRef<HTMLDivElement | null>(null);
   const officeRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
@@ -107,7 +108,7 @@ export default function HoursPage() {
     setSelected(name);
     if (!browsing) setDate(dayFor(name));
     // At once: a smooth scroll loses its way when the new hour's text arrives.
-    window.scrollTo({ top: 0 });
+    topRef.current?.scrollIntoView({ block: "start" });
   }
 
   function go(days: number) {
@@ -122,7 +123,7 @@ export default function HoursPage() {
   const isNow = !!date && selected === getCurrentHour() && date === dayFor(selected);
 
   return (
-    <div style={{ maxWidth: 560, margin: "0 auto", padding: "24px 16px 64px", display: "flex", flexDirection: "column", gap: 24, position: "relative" }}>
+    <div ref={topRef} style={{ scrollMarginTop: 120, maxWidth: 560, margin: "0 auto", padding: "24px 16px 64px", display: "flex", flexDirection: "column", gap: 24, position: "relative" }}>
 
       <DayNav
         small={shown ? `${shown.toLocaleDateString("en-US", { weekday: "long" })}${isToday ? " · Today" : ""}` : " "}
