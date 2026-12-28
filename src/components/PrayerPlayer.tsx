@@ -1347,8 +1347,6 @@ export function ListenButton({
           padding: "7px 12px",
           fontVariantNumeric: "tabular-nums",
           lineHeight: 1,
-          whiteSpace: "nowrap",
-          flexShrink: 0,
         }}
       >
         {speedLabel}

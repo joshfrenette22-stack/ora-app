@@ -6,7 +6,6 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { VoiceProvider } from "@/components/VoiceProvider";
 import { NowPlayingProvider } from "@/components/NowPlayingProvider";
 import { SplashScreen } from "@/components/SplashScreen";
-import { NoSignal } from "@/components/NoSignal";
 import { UpdateChecker } from "@/components/UpdateChecker";
 
 // Kept with the app, not fetched from Google each visit, so the words show sooner.
@@ -52,7 +51,6 @@ export default function RootLayout({
           </VoiceProvider>
           <SplashScreen />
           <UpdateChecker />
-          <NoSignal />
         </ThemeProvider>
       </body>
     </html>

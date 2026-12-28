@@ -8,48 +8,18 @@ export interface PrayerLog {
   duration_seconds?: number;
 }
 
-// Prayers said with no signal wait here until there is one.
-const WAITING_KEY = "ora-prayers-waiting";
-const MOST_WAITING = 200;
-
-function waiting(): PrayerLog[] {
-  try { return JSON.parse(localStorage.getItem(WAITING_KEY) ?? "[]") as PrayerLog[]; } catch { return []; }
-}
-
-function setWaiting(logs: PrayerLog[]) {
-  try {
-    if (logs.length) localStorage.setItem(WAITING_KEY, JSON.stringify(logs.slice(-MOST_WAITING)));
-    else localStorage.removeItem(WAITING_KEY);
-  } catch { /* storage may be unavailable */ }
-}
-
-async function insert(logs: PrayerLog[]) {
+/** Log a completed prayer. Works for both authed and anonymous users. */
+export async function logPrayer(log: PrayerLog) {
   // Only someone who prays gets a (nameless) account; opening the app makes none.
   await ensureSession().catch(() => {});
   const { data: { user } } = await supabase.auth.getUser();
-  return supabase.from("prayer_logs").insert(logs.map((log) => ({
+  await supabase.from("prayer_logs").insert({
     user_id: user?.id ?? null,
     prayer_type: log.prayer_type,
     prayer_name: log.prayer_name ?? null,
     segments_count: log.segments_count ?? 1,
     duration_seconds: log.duration_seconds ?? null,
-  })));
-}
-
-/** Log a completed prayer. Works for both authed and anonymous users. */
-export async function logPrayer(log: PrayerLog) {
-  // No answer at all (status 0) means it never arrived; a refusal won't change.
-  const { error, status } = navigator.onLine ? await insert([log]) : { error: true, status: 0 };
-  if (error && !status) setWaiting([...waiting(), log]);
-}
-
-/** Count the prayers said with no signal. They're taken off the list first, so none counts twice. */
-export async function sendWaitingPrayers() {
-  const logs = waiting();
-  if (!logs.length || !navigator.onLine) return;
-  setWaiting([]);
-  const { error, status } = await insert(logs);
-  if (error && !status) setWaiting([...logs, ...waiting()]);
+  });
 }
 
 export interface CommunityStats {
