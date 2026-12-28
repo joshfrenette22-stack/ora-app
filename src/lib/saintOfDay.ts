@@ -1,39 +1,22 @@
-// The saint or feast shown for a day (server-side only: it needs the calendar).
+// The Saints page for a day (server-side only: it needs the calendar and the lives).
 
-import { liturgicalForDate } from "./calendar";
-import { saintExtras, monogramFor, FERIA_BIO, type Rank } from "./saints";
+import type { SaintDay } from "./dayTypes";
+import { churchDay, fullCite } from "./calendar";
+import { massDay } from "./massReadings";
+import { saintEntry, shortName } from "./saintLives";
 
-// Map romcal title keys to readable subtitles when we have no curated title.
-const TITLE_WORDS: Record<string, string> = {
-  DOCTOR_OF_THE_CHURCH: "Doctor of the Church",
-  MARTYR: "Martyr",
-  APOSTLE: "Apostle",
-  EVANGELIST: "Evangelist",
-  BISHOP: "Bishop",
-  POPE: "Pope",
-  VIRGIN: "Virgin",
-  RELIGIOUS: "Religious",
-};
-
-// Shown when no life has been written for the day's saint, so the page is never blank.
-const plainBio = (rank: Rank) =>
-  `The Church keeps this ${rank} today, at Mass and in the Liturgy of the Hours.`;
-
-export async function saintOfDay(date: Date) {
-  const lit = await liturgicalForDate(date);
-  const extras = saintExtras(date);
-  const isFeria = lit.rank === "feria";
-  const name = isFeria ? "Feria" : lit.name;
-  const titleFromRomcal = lit.titles.map((t) => TITLE_WORDS[t]).filter(Boolean).join(" · ") || null;
-
+/** The day with the life of everyone kept, or who may be remembered, on it. */
+export async function saintOfDay(date: Date): Promise<SaintDay> {
+  const day = await churchDay(date);
+  const entries = (day.feast ? [day.feast] : day.optional).flatMap((name) => saintEntry(name) ?? []);
+  const stored = massDay(day.date);
+  const mass = stored?.masses.find((m) => m.key === stored.main) ?? stored?.masses[0];
   return {
-    date: lit.date,
-    name,
-    title: extras.title ?? (isFeria ? "Weekday in Ordinary Time" : titleFromRomcal),
-    color: lit.color,
-    rank: lit.rank,
-    monogram: extras.monogram ?? (isFeria ? "✝" : monogramFor(name)),
-    bio: extras.bio ?? (isFeria ? FERIA_BIO : plainBio(lit.rank)),
-    collect: extras.collect,
+    ...day,
+    // On a day without a feast of its own, the saints who may be remembered lead.
+    name: !day.feast && day.optional.length ? shortName(day.optional[0]) : day.name,
+    optional: day.optional.map(shortName),
+    entries,
+    gospel: mass ? fullCite(mass.gospel) : null,
   };
 }

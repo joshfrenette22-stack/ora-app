@@ -1,233 +1,166 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { Fleuron } from "@/components/Sacred";
 import { Illustration } from "@/components/Illustration";
-import { SeasonBadge, Kicker, LucideIcon } from "@/components/UI";
+import { Kicker, LucideIcon } from "@/components/UI";
+import { DayNav, DayRules, LitDot } from "@/components/DayNav";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
-import { FIRST_PAINT_SAINT, lifeSpeech } from "@/lib/narration";
-import { badgeSeason } from "@/lib/liturgical";
-import type { Saint } from "@/lib/saints";
-import type { SaintProfile } from "@/lib/saintProfile";
-import { localDateISO } from "@/lib/clientDate";
+import { saintSpeeches } from "@/lib/narration";
+import type { SaintDay, SaintEntry } from "@/lib/dayTypes";
+import { fromISO, localDateISO, shiftISO } from "@/lib/clientDate";
 
-/** A labelled prose block that follows along with narration. */
-function Section({
-  kicker, text, active, wordIndex, wordOffset = 0, dropcap, serif,
-}: {
-  kicker: string; text: string; active: boolean; wordIndex: number;
-  wordOffset?: number; dropcap?: boolean; serif?: boolean;
-}) {
+const BODY: React.CSSProperties = { fontFamily: "var(--font-body)", fontSize: 18, lineHeight: 1.7, color: "var(--ink-700)", margin: 0 };
+const META: React.CSSProperties = { fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 14, color: "var(--ink-500)", lineHeight: 1.5 };
+const NAME: React.CSSProperties = { fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 36, color: "var(--ink)", letterSpacing: "-.02em", lineHeight: 1.12, margin: 0 };
+
+/** One saint or feast: who it was, the life, a line of Scripture, and today's prayer. */
+function Entry({ entry, i, activeId, wordIndex }: { entry: SaintEntry; i: number; activeId?: string; wordIndex: number }) {
+  const about = [entry.role, entry.dates].filter(Boolean).join(" · ");
   return (
-    <div style={{ width: "100%", marginBottom: 30, position: "relative", zIndex: 1 }}>
-      <Kicker style={{ marginBottom: 12 }}>{kicker}</Kicker>
-      <SpokenText
-        as="p"
-        className={dropcap ? "pw-dropcap" : undefined}
-        text={text}
-        active={active}
-        wordIndex={wordIndex}
-        wordOffset={wordOffset}
-        style={{
-          fontFamily: serif ? "var(--font-serif)" : "var(--font-body)",
-          fontStyle: serif ? "italic" : "normal",
-          fontSize: serif ? 18 : 17.5,
-          lineHeight: 1.72,
-          color: "var(--ink-700)",
-          textAlign: "left",
-          margin: 0,
-        }}
-      />
+    <section style={{ display: "grid", gap: 20 }}>
+      <div style={{ display: "grid", gap: 8 }}>
+        {i > 0 && <Kicker>You may also remember</Kicker>}
+        <h2 className="pw-saint-name" style={NAME}>{entry.name}</h2>
+        {about && <div style={META}>{about}</div>}
+        <p style={{ ...BODY, color: "var(--ink)" }}>{entry.line}</p>
+      </div>
+
+      <SpokenText text={entry.life} active={activeId === `life-${i}`} wordIndex={wordIndex} wordOffset={countWords(entry.name)} style={BODY} />
+
+      {entry.verse && (
+        <figure style={{ margin: 0 }}>
+          <SpokenText
+            as="blockquote" text={entry.verse.text} active={activeId === `verse-${i}`} wordIndex={wordIndex}
+            style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 21, lineHeight: 1.5, color: "var(--ink)", margin: 0 }}
+          />
+          <figcaption style={{ ...META, marginTop: 8 }}>{entry.verse.cite}</figcaption>
+        </figure>
+      )}
+
+      <div style={{ background: "var(--gold-faint)", borderRadius: 14, padding: "16px 18px" }}>
+        <SpokenText text={entry.pray} active={activeId === `pray-${i}`} wordIndex={wordIndex}
+          style={{ ...BODY, fontWeight: 500, fontSize: 17, lineHeight: 1.55, color: "var(--ink)" }} />
+      </div>
+
+      {entry.patron && <div style={META}>Patron: {entry.patron}</div>}
+
+      <div style={META}>
+        {entry.sources.length > 1 ? "Sources" : "Source"}:{" "}
+        {entry.sources.map((s, n) => (
+          <span key={s.url}>
+            {n > 0 && ", "}
+            <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold-deep)", textUnderlineOffset: 3 }}>{s.title}</a>
+          </span>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+function Skeleton() {
+  const bar = (w: string, h = 14) => <div style={{ height: h, width: w, borderRadius: 7, background: "var(--stone-200)" }} />;
+  return (
+    <div className="pw-shimmer" role="status" aria-label="Loading the day" style={{ display: "grid", gap: 14 }}>
+      {bar("35%")}{bar("80%", 34)}{bar("55%")}<div style={{ height: 8 }} />{bar("100%")}{bar("100%")}{bar("96%")}{bar("70%")}
     </div>
   );
 }
 
-/** A compact fact (canonization / patronage) — not narrated. */
-function Fact({ kicker, text }: { kicker: string; text: string }) {
-  return (
-    <div style={{ flex: "1 1 180px", minWidth: 0 }}>
-      <Kicker style={{ marginBottom: 8 }}>{kicker}</Kicker>
-      <div style={{ fontFamily: "var(--font-body)", fontSize: 16, lineHeight: 1.55, color: "var(--ink-700)" }}>{text}</div>
-    </div>
-  );
-}
-
-function Shimmer() {
-  return (
-    <div className="pw-shimmer" aria-hidden style={{ width: "100%", marginBottom: 30 }}>
-      <div style={{ height: 11, width: 90, borderRadius: 6, background: "var(--stone-200)", marginBottom: 14 }} />
-      <div style={{ height: 13, borderRadius: 6, background: "var(--stone-200)", marginBottom: 9 }} />
-      <div style={{ height: 13, borderRadius: 6, background: "var(--stone-200)", marginBottom: 9 }} />
-      <div style={{ height: 13, width: "70%", borderRadius: 6, background: "var(--stone-200)" }} />
-    </div>
-  );
-}
+const NOTHING: NarrationSegment[] = [];
 
 export default function SaintsPage() {
-  const [saint, setSaint] = useState<Saint>(FIRST_PAINT_SAINT);
-  const [profile, setProfile] = useState<SaintProfile | null>(null);
-  const [loadingProfile, setLoadingProfile] = useState(true);
+  // Today is worked out after mount: the server may be in another time zone.
+  const [date, setDate] = useState<string | null>(null);
+  const [days, setDays] = useState<Record<string, SaintDay>>({});
+  const [failed, setFailed] = useState<string | null>(null);
+  const [attempt, setAttempt] = useState(0);
 
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { setDate(localDateISO()); }, []);
+
+  const day = date ? days[date] : undefined;
+  const missing = !!date && !day;
   useEffect(() => {
+    if (!date || !missing) return;
     let alive = true;
-    const date = localDateISO();
     fetch(`/api/saints?date=${date}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive && d) setSaint(d); })
-      .catch(() => {});
-    fetch(`/api/saint-profile?date=${date}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive) setProfile(d?.profile ?? null); })
-      .catch(() => {})
-      .finally(() => { if (alive) setLoadingProfile(false); });
+      .then((r) => { if (!r.ok) throw new Error(String(r.status)); return r.json(); })
+      .then((d: SaintDay) => { if (alive) { setDays((prev) => ({ ...prev, [date]: d })); setFailed(null); } })
+      .catch(() => { if (alive) setFailed(date); });
     return () => { alive = false; };
-  }, []);
+  }, [date, missing, attempt]);
 
-  const isFeria = saint.name === "Feria";
-  // The lead narration: the grounded summary if we have one, else the curated bio.
-  const lifeText = (profile?.history || profile?.summary || saint.bio || "").trim();
-  const contributions = profile?.contributions?.trim() || "";
-  const feastEngagement = profile?.feastEngagement?.trim() || "";
-  const canonization = profile?.canonization?.trim() || "";
-  const patronage = profile?.patronage?.trim() || "";
-  const sources = profile?.sources ?? [];
-
-  // Narrate the story in order; each block reads when it is the active segment.
-  const segments = useMemo<NarrationSegment[]>(() => {
-    const segs: NarrationSegment[] = [];
-    if (lifeText) segs.push({ id: "life", label: "The Life", text: lifeSpeech(saint.name, lifeText) });
-    if (contributions) segs.push({ id: "contrib", label: "Legacy", text: contributions });
-    if (feastEngagement) segs.push({ id: "feast", label: "Keeping the Feast", text: feastEngagement });
-    if (saint.collect) segs.push({ id: "collect", label: "Collect", text: saint.collect });
-    return segs;
-  }, [saint, lifeText, contributions, feastEngagement]);
-
+  const segments = useMemo(() => (day ? saintSpeeches(day) : NOTHING), [day]);
   const narration = useNarration({ segments });
-  useRegisterNarration(narration, `Listen · ${saint.name}`, false, "splash-altar");
-  const speaking = narration.status !== "idle";
-  const nameWords = countWords(saint.name);
-  const activeId = speaking ? narration.current?.id : undefined;
+  useRegisterNarration(narration, day ? `Listen · ${day.name}` : "Listen", false, "splash-altar");
+  const activeId = narration.status !== "idle" ? narration.current?.id : undefined;
 
-  const rankLabel = saint.rank === "feria" ? "Feria" : saint.rank.charAt(0).toUpperCase() + saint.rank.slice(1);
-  const showFacts = Boolean(canonization || patronage);
+  function go(days: number) {
+    if (!date) return;
+    narration.stop();
+    setDate(shiftISO(date, days));
+  }
+
+  const shown = date ? fromISO(date) : null;
+  const isToday = date === localDateISO();
 
   return (
-    <div
-      className="pw-saints-pad"
-      style={{ maxWidth: 480, margin: "0 auto", padding: "32px 20px 64px", display: "flex", flexDirection: "column", alignItems: "center", gap: 0, position: "relative", overflow: "hidden" }}
-    >
-      {/* Decorative background watermark */}
-      <div style={{ position: "absolute", top: -30, right: -40, pointerEvents: "none", zIndex: 0 }}>
-        <Illustration name="splash-altar" size={360} invertOnDark opacity={0.35} />
+    <div className="pw-saints-pad" style={{ maxWidth: 560, margin: "0 auto", padding: "28px 20px 64px", position: "relative", overflow: "hidden", display: "grid", gap: 26 }}>
+      <div style={{ position: "absolute", top: 40, right: -60, pointerEvents: "none", zIndex: 0 }}>
+        <Illustration name="splash-altar" alt="" size={320} invertOnDark opacity={0.28} />
       </div>
 
-      {/* Saint name */}
-      <div
-        className="pw-reveal pw-saint-name"
-        style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 40, color: "var(--ink)", letterSpacing: "-.02em", textAlign: "center", lineHeight: 1.08, marginBottom: 10, position: "relative", zIndex: 1 }}
-      >
-        {saint.name}
+      <div style={{ position: "relative" }}>
+        <DayNav
+          small={shown ? `${shown.toLocaleDateString("en-US", { weekday: "long" })}${isToday ? " · Today" : ""}` : " "}
+          title={shown ? shown.toLocaleDateString("en-US", { month: "long", day: "numeric" }) : " "}
+          before="The day before" after="The day after" onBefore={() => go(-1)} onAfter={() => go(1)}
+        />
       </div>
 
-      {/* Subtitle */}
-      {saint.title && (
-        <div style={{ fontFamily: "var(--font-body)", fontStyle: "italic", fontSize: 16, color: "var(--stone-400)", textAlign: "center", lineHeight: 1.5, marginBottom: 16, position: "relative", zIndex: 1 }}>
-          {saint.title}
-        </div>
-      )}
+      <div style={{ position: "relative", display: "grid", gap: 24 }}>
+        {day ? (
+          <>
+            <div style={{ display: "flex", alignItems: "center", gap: 9, ...META }}>
+              <LitDot color={day.color} /> {day.rankLabel}{day.label !== day.rankLabel && ` · ${day.label}`}
+            </div>
 
-      {/* Season badge */}
-      <div style={{ marginBottom: 28, position: "relative", zIndex: 1 }}>
-        <SeasonBadge season={badgeSeason(saint.color)}>{rankLabel}</SeasonBadge>
-      </div>
+            {segments.length > 0 && <ListenButton narration={narration} label="Listen" />}
+            <DayRules rules={day.rules} />
 
-      {/* Voice player */}
-      {segments.length > 0 && (
-        <div style={{ width: "100%", marginBottom: 28, position: "relative", zIndex: 1 }}>
-          <ListenButton narration={narration} label={`Listen to ${saint.name}`} />
-        </div>
-      )}
+            {day.entries.length > 0 ? (
+              day.entries.map((e, i) => (
+                <div key={e.name} style={{ display: "grid", gap: 24 }}>
+                  {i > 0 && <Fleuron width={180} style={{ margin: "8px auto" }} />}
+                  <Entry entry={e} i={i} activeId={activeId} wordIndex={narration.wordIndex} />
+                </div>
+              ))
+            ) : (
+              <section style={{ display: "grid", gap: 16 }}>
+                <h2 className="pw-saint-name" style={NAME}>{day.name}</h2>
+                <SpokenText text={day.note} active={activeId === "note"} wordIndex={narration.wordIndex} wordOffset={countWords(day.name)} style={BODY} />
+              </section>
+            )}
 
-      {/* Fleuron divider */}
-      <div style={{ marginBottom: 28, position: "relative", zIndex: 1 }}>
-        <Fleuron width={220} />
-      </div>
-
-      {/* Life & history */}
-      {lifeText && (
-        <Section kicker="The Life" text={lifeText} dropcap
-          active={activeId === "life"} wordIndex={narration.wordIndex} wordOffset={nameWords} />
-      )}
-
-      {/* Contributions */}
-      {contributions && (
-        <Section kicker="What they did" text={contributions}
-          active={activeId === "contrib"} wordIndex={narration.wordIndex} />
-      )}
-
-      {/* Canonization + patronage */}
-      {showFacts && (
-        <div style={{ width: "100%", display: "flex", flexWrap: "wrap", gap: 24, marginBottom: 30, position: "relative", zIndex: 1 }}>
-          {canonization && <Fact kicker="Canonized" text={canonization} />}
-          {patronage && patronage !== "—" && <Fact kicker="Patron of" text={patronage} />}
-        </div>
-      )}
-
-      {/* Keeping the feast */}
-      {feastEngagement && (
-        <Section kicker="Keeping the Feast" text={feastEngagement}
-          active={activeId === "feast"} wordIndex={narration.wordIndex} />
-      )}
-
-      {/* While the grounded profile is being researched */}
-      {loadingProfile && !isFeria && !contributions && (
-        <>
-          <div style={{ fontFamily: "var(--font-body)", fontStyle: "italic", fontSize: 14, color: "var(--stone-400)", marginBottom: 18, position: "relative", zIndex: 1 }}>
-            Researching credible Catholic sources…
+            {day.gospel && isToday && (
+              <Link href="/readings" style={{ ...META, fontSize: 16, color: "var(--gold-deep)", display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, textDecoration: "none" }}>
+                Read today’s Gospel: {day.gospel} <LucideIcon name="arrow-right" size={16} />
+              </Link>
+            )}
+            {day.gospel && !isToday && <div style={{ ...META, fontSize: 16 }}>Gospel of the day: {day.gospel}</div>}
+          </>
+        ) : failed && failed === date ? (
+          <div style={{ display: "grid", gap: 14, justifyItems: "start" }}>
+            <p style={BODY}>This day couldn’t be loaded. Check your connection and try again.</p>
+            <button type="button" onClick={() => { setFailed(null); setAttempt((n) => n + 1); }} style={{ minHeight: 48, padding: "0 22px", borderRadius: 12, border: "1px solid var(--stone-300)", background: "var(--bone-raised)", color: "var(--ink)", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 15, cursor: "pointer" }}>Try again</button>
           </div>
-          <Shimmer />
-          <Shimmer />
-        </>
-      )}
-
-      {/* Collect card */}
-      {saint.collect && (
-        <div style={{ width: "100%", background: "var(--gold-faint)", borderRadius: 14, padding: "24px 28px", boxShadow: "var(--shadow-sm)", position: "relative", zIndex: 1, marginBottom: sources.length ? 28 : 0 }}>
-          <Kicker style={{ marginBottom: 12 }}>Collect</Kicker>
-          <SpokenText
-            as="p"
-            text={saint.collect}
-            active={activeId === "collect"}
-            wordIndex={narration.wordIndex}
-            style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 18, lineHeight: 1.65, color: "var(--ink-700)", margin: 0 }}
-          />
-        </div>
-      )}
-
-      {/* Sources — the citations the profile was grounded in */}
-      {sources.length > 0 && (
-        <div style={{ width: "100%", position: "relative", zIndex: 1 }}>
-          <Kicker style={{ marginBottom: 12 }}>Sources</Kicker>
-          <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
-            {sources.slice(0, 6).map((s, i) => (
-              <a
-                key={i}
-                href={s.url}
-                target="_blank"
-                rel="noopener noreferrer"
-                style={{ display: "flex", alignItems: "center", gap: 8, fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-700)", textDecoration: "none", lineHeight: 1.4 }}
-              >
-                <LucideIcon name="external-link" size={14} />
-                <span style={{ overflow: "hidden", textOverflow: "ellipsis", whiteSpace: "nowrap" }}>{s.title}</span>
-              </a>
-            ))}
-          </div>
-          <div style={{ fontFamily: "var(--font-body)", fontStyle: "italic", fontSize: 12.5, color: "var(--stone-400)", marginTop: 14, lineHeight: 1.5 }}>
-            Compiled with AI from the sources above. Verify before citing.
-          </div>
-        </div>
-      )}
+        ) : (
+          <Skeleton />
+        )}
+      </div>
     </div>
   );
 }

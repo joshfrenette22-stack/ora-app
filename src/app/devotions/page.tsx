@@ -1,6 +1,6 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Fleuron } from "@/components/Sacred";
 import { Kicker } from "@/components/UI";
@@ -9,15 +9,16 @@ import { LucideIcon } from "@/components/UI";
 import { Illustration } from "@/components/Illustration";
 import { DEVOTION_ART, type IllustrationKey } from "@/lib/illustrations";
 import { markPrayed } from "@/lib/journey";
+import { reginaCaeliDay } from "@/lib/churchYear";
+import { localDateISO } from "@/lib/clientDate";
 import { DEVOTIONS } from "@/data/content";
 
 type DevotionKey = keyof typeof DEVOTIONS;
 type Block = (typeof DEVOTIONS)[DevotionKey]["blocks"][number];
 
-// Order + an icon per devotion (Angelus leads — it is the most-prayed).
+// Order + an icon per devotion (the Angelus leads: it is the most prayed).
 const ORDER: { key: DevotionKey; lucide: string }[] = [
   { key: "angelus", lucide: "bell" },
-  { key: "mercy", lucide: "heart" },
   { key: "michael", lucide: "shield" },
   { key: "memorare", lucide: "flower" },
 ];
@@ -78,6 +79,7 @@ function DevotionRow({ dkey, lucide, open, onToggle }: { dkey: DevotionKey; luci
   const narration = useNarration({ segments, onComplete: () => markPrayed("devotion") });
   useRegisterNarration(narration, `Pray ${d.title} aloud`, false, DEVOTION_ART[dkey] as IllustrationKey | undefined);
   const speaking = narration.status !== "idle";
+  const [prayed, setPrayed] = useState(false);
   let seg = -1;
 
   return (
@@ -107,6 +109,14 @@ function DevotionRow({ dkey, lucide, open, onToggle }: { dkey: DevotionKey; luci
               return <BlockView key={i} block={b} active={speaking && narration.index === si} wordIndex={narration.wordIndex} />;
             })}
           </div>
+          <button
+            type="button"
+            aria-pressed={prayed}
+            onClick={() => { markPrayed("devotion"); setPrayed(true); }}
+            style={{ width: "100%", minHeight: 52, marginTop: 10, borderRadius: 14, cursor: "pointer", border: "1px solid var(--stone-300)", background: prayed ? "var(--gold-faint)" : "var(--bone-raised)", color: "var(--ink)", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 16 }}
+          >
+            {prayed ? "Prayed today ✓" : "I prayed this"}
+          </button>
         </div>
       )}
     </section>
@@ -133,6 +143,15 @@ function DevotionLink({ href, lucide, kicker, title }: { href: string; lucide: s
 
 export default function DevotionsPage() {
   const [open, setOpen] = useState<DevotionKey | null>(null);
+  // From Easter to Pentecost the Regina Caeli takes the Angelus's place. Known after
+  // mount: the server may be in another time zone.
+  const [easter, setEaster] = useState(false);
+  useEffect(() => {
+    const [y, m, d] = localDateISO().split("-").map(Number);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setEaster(reginaCaeliDay(new Date(Date.UTC(y, m - 1, d))));
+  }, []);
+  const rows = ORDER.map((r) => (r.key === "angelus" && easter ? { ...r, key: "regina" as const } : r));
 
   return (
     <div className="pw-devotions-pad" style={{ maxWidth: 600, margin: "0 auto", padding: "26px 18px 64px", display: "flex", flexDirection: "column", gap: 10 }}>
@@ -144,10 +163,11 @@ export default function DevotionsPage() {
         <Fleuron width={160} style={{ margin: "14px auto 4px" }} />
       </div>
 
-      {ORDER.map(({ key, lucide }) => (
+      {rows.map(({ key, lucide }) => (
         <DevotionRow key={key} dkey={key} lucide={lucide} open={open === key} onToggle={() => setOpen(open === key ? null : key)} />
       ))}
 
+      <DevotionLink href="/divine-mercy" lucide="heart" kicker="Chaplet · at three o’clock" title="Divine Mercy" />
       <DevotionLink href="/holy-face" lucide="cross" kicker="Chaplet · Guided or Interactive" title="Chaplet of the Holy Face" />
       <DevotionLink href="/auxilium" lucide="shield" kicker="Help of Christians · Daily" title="Auxilium Christianorum" />
       <DevotionLink href="/practice-love" lucide="book-open" kicker="Audiobook · St. Alphonsus Liguori" title="The Practice of the Love of Jesus Christ" />

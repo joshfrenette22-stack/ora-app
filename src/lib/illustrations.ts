@@ -210,6 +210,7 @@ export const HOUR_ART: Record<string, IllustrationKey> = {
 /** Map devotion keys to illustration keys */
 export const DEVOTION_ART: Record<string, IllustrationKey> = {
   angelus: "devotion-angelus",
+  regina: "devotion-angelus",
   mercy: "devotion-divine-mercy",
   michael: "devotion-st-michael",
   memorare: "devotion-memorare",

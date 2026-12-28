@@ -9,11 +9,6 @@ import "./ts-hooks.mjs";
 // The packages aren't needed here, so they don't have to be installed.
 const STUBS = {
   "@supabase/supabase-js": "export const createClient = () => { throw new Error('no database here'); };",
-  "@anthropic-ai/sdk": "export default class {}",
-  romcal: `export default { calendarFor: async ({ year }) => [
-    { moment: year + "-12-28", type: "FEAST", name: "The Holy Innocents, Martyrs", data: { meta: { titles: ["MARTYR"] } } },
-    { moment: year + "-12-29", type: "FERIA", name: "Monday", data: {} },
-  ] };`,
 };
 registerHooks({
   resolve: (specifier, context, next) => specifier in STUBS
@@ -26,12 +21,14 @@ delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { fixedTexts, isOraText } = await import("../src/lib/oraText.ts");
 const { getDailyReadings } = await import("../src/lib/usccb.ts");
 const { massDay } = await import("../src/lib/massReadings.ts");
-const { readingSpeech, PREVIEW_TEXT } = await import("../src/lib/narration.ts");
+const { readingSpeech, saintSpeeches, PREVIEW_TEXT } = await import("../src/lib/narration.ts");
 const { buildSteps } = await import("../src/lib/rosarySteps.ts");
+const { saintOfDay } = await import("../src/lib/saintOfDay.ts");
+const { DIVINE_MERCY_STEPS } = await import("../src/data/divineMercy.ts");
+const { DEVOTIONS } = await import("../src/data/content.ts");
 const { PRAYER_CATALOG } = await import("../src/data/prayers.ts");
 const { isTodaySomewhere } = await import("../src/lib/liturgical.ts");
 const { clipCostUsd, dailyBudgetUsd, reserveAudio } = await import("../src/lib/audioBudget.ts");
-const { claim } = await import("../src/lib/serverNotes.ts");
 
 const NOW = new Date("2026-12-28T03:00:00Z");
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);
@@ -42,7 +39,10 @@ const speeches = (r) => r.parts
 // ── Ora's own words ──
 assert.ok(await isOraText(PREVIEW_TEXT));
 for (const p of PRAYER_CATALOG) assert.ok(await isOraText(p.text.trim()), p.id);
-for (const s of buildSteps("Sorrowful")) assert.ok(await isOraText(s.speech), s.title);
+for (const s of [...buildSteps("Sorrowful"), ...DIVINE_MERCY_STEPS]) assert.ok(await isOraText(s.speech), s.title);
+assert.equal(DIVINE_MERCY_STEPS.length, 4 + 5 * 11 + 3 + 1, "the whole chaplet");
+const hails = (d) => d.blocks.filter((b) => b.text?.startsWith("Hail Mary")).length;
+assert.equal(hails(DEVOTIONS.angelus), 3, "the Angelus has three Hail Marys");
 
 // Every Mass of every stored day is read aloud on that day, morning or evening.
 let passages = 0;
@@ -55,9 +55,14 @@ for (let d = utc("2026-11-29"); d <= utc("2027-12-31"); d.setUTCDate(d.getUTCDat
     }
 }
 
-// A saint nobody has written about yet still has a line to read.
-const innocents = "The Holy Innocents, Martyrs. The Church keeps this feast today, at Mass and in the Liturgy of the Hours.";
-assert.ok(await isOraText(innocents, NOW));
+// Every line of every day's page can be read aloud on that day.
+let lives = 0;
+for (let d = utc("2026-11-29"); d <= utc("2027-12-31"); d.setUTCDate(d.getUTCDate() + 1))
+  for (const { text } of saintSpeeches(await saintOfDay(new Date(d)))) {
+    lives++;
+    assert.ok(await isOraText(text, new Date(+d + 5 * 3_600_000)), `${d.toISOString().slice(0, 10)}: ${text.slice(0, 60)}`);
+  }
+const [{ text: innocents }] = saintSpeeches(await saintOfDay(utc("2026-12-28")));
 
 // ── Anyone else's ──
 const hail = PRAYER_CATALOG.find((p) => /^Hail Mary/.test(p.text)).text;
@@ -71,8 +76,7 @@ assert.equal(await isOraText(innocents, utc("2027-03-01")), false, "a saint from
 assert.deepEqual(["2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-12-30", "1999-01-01"].map((d) => isTodaySomewhere(utc(d), NOW)),
   [false, true, true, true, false, false]);
 
-// ── One writer per job, and a daily ceiling that a crowd can't slip past ──
-assert.deepEqual((await Promise.all([1, 2, 3].map(() => claim("once/test.json")))).filter(Boolean).length, 1);
+// ── A daily ceiling that a crowd can't slip past ──
 assert.equal(dailyBudgetUsd(), 5);
 assert.equal(clipCostUsd(1_000_000, "en-US-Neural2-D"), 16);
 assert.equal(clipCostUsd(1_000_000, "nobody"), 160);
@@ -82,4 +86,4 @@ assert.equal(got, 6, "clips at $0.16 on a $1 day"); // 6 × $0.16 = $0.96
 assert.equal(await reserveAudio(10, "en-US-Neural2-D", new Date(+NOW + 86_400_000)), true, "a new day starts fresh");
 
 const fixed = [...fixedTexts()].reduce((n, t) => n + t.length, 0);
-console.log(`OK: ${fixedTexts().size} fixed passages (${fixed.toLocaleString("en-US")} characters) and ${passages} Mass readings are read; strangers' text isn't. ${got} of 40 rushed clips fit a $1 day.`);
+console.log(`OK: ${fixedTexts().size} fixed passages (${fixed.toLocaleString("en-US")} characters) ${passages} Mass readings and ${lives} lines about the day are read; strangers' text isn't. ${got} of 40 rushed clips fit a $1 day.`);

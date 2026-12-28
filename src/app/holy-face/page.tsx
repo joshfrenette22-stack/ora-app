@@ -148,8 +148,7 @@ export default function HolyFacePage() {
             return (
               <button key={sec.id} onClick={() => jumpTo(sec.index)} style={{
                 display: "flex", alignItems: "baseline", gap: 12, padding: "12px 22px", border: "none", cursor: "pointer", textAlign: "left",
-                background: on ? "rgba(210,107,67,0.14)" : "transparent",
-                borderLeft: on ? "2px solid var(--gold)" : "2px solid transparent", transition: "all .14s",
+                background: on ? "rgba(210,107,67,0.14)" : "transparent", transition: "all .14s",
               }}>
                 <span style={{ fontFamily: "var(--font-body)", fontSize: 15, fontWeight: on ? 600 : 400, color: on ? "#F6F0E6" : cream(0.55), lineHeight: 1.3 }}>
                   {sec.label}

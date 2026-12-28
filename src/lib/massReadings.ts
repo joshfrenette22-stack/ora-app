@@ -13,7 +13,6 @@ import lectionary from "@/data/lectionary.json";
 import { frameFor, type Section } from "./lectionary";
 import type { LitColor } from "./liturgical";
 import type { DailyReadings, MassPart, Reading } from "./readings";
-import type { Rank } from "./saints";
 
 interface StoredMass {
   /** Set when the day has more than one Mass to choose from. */
@@ -37,8 +36,6 @@ export interface MassDay {
   name?: string;
   /** Memorials that may be kept instead of the weekday. */
   optional?: string[];
-  /** Corrections to what romcal says about the day (see calendar.ts). */
-  calendar?: { name: string; rank?: Rank };
   /** Key of the Mass to show first, when it isn't the first one listed. */
   main?: string;
   masses: StoredMass[];

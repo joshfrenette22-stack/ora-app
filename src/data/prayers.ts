@@ -4,6 +4,7 @@
 
 import { ROSARY_PRAYERS, DEVOTIONS } from "./content";
 import { auxiliumEverydayText } from "./auxilium";
+import { DIVINE_MERCY_STEPS } from "./divineMercy";
 import type { IllustrationKey } from "@/lib/illustrations";
 
 export interface Prayer {
@@ -76,8 +77,17 @@ export const PRAYER_CATALOG: Prayer[] = [
   {
     id: "angelus",
     title: "The Angelus",
-    sub: "Recited at noon",
+    sub: "Morning, noon and evening",
     text: devotionText("angelus"),
+    category: "Devotion",
+    lucide: "bell",
+    illustration: "devotion-angelus",
+  },
+  {
+    id: "regina-caeli",
+    title: "Regina Caeli",
+    sub: "From Easter to Pentecost",
+    text: devotionText("regina"),
     category: "Devotion",
     lucide: "bell",
     illustration: "devotion-angelus",
@@ -85,8 +95,8 @@ export const PRAYER_CATALOG: Prayer[] = [
   {
     id: "divine-mercy",
     title: "Divine Mercy Chaplet",
-    sub: "At three o'clock",
-    text: devotionText("mercy"),
+    sub: "All five decades · at three o'clock",
+    text: DIVINE_MERCY_STEPS.map((st) => st.speech).join(" "),
     category: "Devotion",
     lucide: "heart",
     illustration: "devotion-divine-mercy",
@@ -212,7 +222,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     id: "te-deum",
     title: "Te Deum",
     sub: "Hymn of Praise",
-    text: "We praise thee, O God: we acknowledge thee to be the Lord. All the earth doth worship thee, the Father everlasting. To thee all Angels cry aloud, the Heavens and all the Powers therein. To thee Cherubim and Seraphim continually do cry: Holy, Holy, Holy, Lord God of Hosts. Heaven and earth are full of the majesty of thy glory. The glorious company of the Apostles praise thee. The goodly fellowship of the Prophets praise thee. The noble army of Martyrs praise thee.",
+    text: "We praise thee, O God: we acknowledge thee to be the Lord. All the earth doth worship thee, the Father everlasting. To thee all Angels cry aloud, the Heavens and all the Powers therein. To thee Cherubim and Seraphim continually do cry: Holy, Holy, Holy, Lord God of Sabaoth; Heaven and earth are full of the majesty of thy glory. The glorious company of the Apostles praise thee. The goodly fellowship of the Prophets praise thee. The noble army of Martyrs praise thee. The holy Church throughout all the world doth acknowledge thee: the Father, of an infinite majesty; thine adorable, true, and only Son; also the Holy Ghost, the Comforter. Thou art the King of Glory, O Christ. Thou art the everlasting Son of the Father. When thou tookest upon thee to deliver man, thou didst not abhor the Virgin's womb. When thou hadst overcome the sharpness of death, thou didst open the kingdom of heaven to all believers. We therefore pray thee, help thy servants, whom thou hast redeemed with thy precious blood. O Lord, save thy people, and bless thine heritage. Govern them, and lift them up for ever. Day by day we magnify thee; and we worship thy name, ever world without end. O Lord, in thee have I trusted: let me never be confounded.",
     category: "Hymn",
     lucide: "music",
   },

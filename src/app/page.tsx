@@ -6,7 +6,7 @@ import { useRouter } from "next/navigation";
 import { Illustration } from "@/components/Illustration";
 import { SurfaceCard, FeatureCard } from "@/components/UI";
 import { Sun, Sparkles } from "lucide-react";
-import { localDateISO } from "@/lib/clientDate";
+import { fetchToday, type TodayData } from "@/lib/todayData";
 import { HOURS, currentHourName, WEEKDAY_SET } from "@/data/content";
 import { WelcomeOverlay } from "@/components/WelcomeOverlay";
 import { CommunityCard } from "@/components/CommunityCard";
@@ -14,8 +14,6 @@ import { JourneyCard } from "@/components/JourneyCard";
 import { getCachedName, ensureSession } from "@/lib/user";
 
 type Hour = typeof HOURS[number];
-
-interface ChurchItem { label: string; text: string }
 
 // Which weekdays each set of mysteries is traditionally prayed.
 const SET_DAYS: Record<string, string> = {
@@ -25,58 +23,37 @@ const SET_DAYS: Record<string, string> = {
   Luminous: "Thursday",
 };
 
-interface TodayData {
-  liturgical: { label: string; badgeSeason: string };
-  verse: { text: string; cite: string };
-  saint: { name: string; title: string | null; monogram: string };
-  readings: {
-    first: { cite: string; title: string };
-    psalm: { cite: string; title: string };
-    gospel: { cite: string; title: string };
-  } | null;
-}
-
 const WAYS = [
   { label: "The Rosary", href: "/rosary" },
   { label: "Daily Mass", href: "/readings" },
   { label: "The Hours", href: "/hours" },
 ];
 
-// Static fallback so the page renders instantly and works without the API.
-const FALLBACK: TodayData = {
-  liturgical: { label: "Ordinary Time", badgeSeason: "green" },
-  verse: { text: "Put on the full armour of God, that you may be able to stand against the wiles of the devil.", cite: "Ephesians 6 · 11" },
-  saint: { name: "St. Ephrem", title: "Doctor of the Church · June 9", monogram: "E" },
-  readings: null, // never a sample: it would read as today's
-};
+/** The day in one line, as a lead and a name: "Today the Church keeps", "The Holy Innocents". */
+function keeping({ liturgical: { name, rank }, saint }: TodayData): [string, string] {
+  if (saint.rankLabel === "You may remember") return ["Today you may remember", name];
+  if (rank === "sunday" || rank === "feria") return [/^(First|Second|Third|\w+th) /.test(name) ? "Today is the" : "Today is", name];
+  return ["Today the Church keeps", name];
+}
 
 export default function TodayPage() {
   const router = useRouter();
-  const [data, setData] = useState<TodayData>(FALLBACK);
+  // Nothing stands in for the day while it loads: a sample would be read as today's.
+  const [data, setData] = useState<TodayData | null>(null);
+  const [failed, setFailed] = useState(false);
   const [greeting, setGreeting] = useState<string | null>(null);
   const [userName, setUserName] = useState<string | null>(null);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [hour, setHour] = useState<Hour | null>(null);
   const [rosarySet, setRosarySet] = useState<string | null>(null);
   const [weekday, setWeekday] = useState<string | null>(null);
-  const [church, setChurch] = useState<ChurchItem[] | null>(null);
-  const [churchFailed, setChurchFailed] = useState(false);
   const [dateLabel, setDateLabel] = useState<string | null>(null);
 
   useEffect(() => {
     let alive = true;
-    fetch(`/api/today?date=${localDateISO()}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => { if (alive && d) setData(d); })
-      .catch(() => {});
-    fetch(`/api/today-in-church?date=${localDateISO()}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((d) => {
-        if (!alive) return;
-        if (d?.items?.length) setChurch(d.items as ChurchItem[]);
-        else setChurchFailed(true);
-      })
-      .catch(() => { if (alive) setChurchFailed(true); });
+    fetchToday()
+      .then((d) => { if (alive) setData(d); })
+      .catch(() => { if (alive) setFailed(true); });
     return () => { alive = false; };
   }, []);
 
@@ -98,7 +75,8 @@ export default function TodayPage() {
     ensureSession().catch(() => {});
   }, []);
 
-  const { liturgical, verse, saint, readings } = data;
+  const { verse, saint, church, readings } = data ?? {};
+  const today = data && keeping(data);
   const gospelMeta = readings
     ? `${readings.first.cite} · ${readings.psalm.cite} · ${readings.gospel.title}`
     : "The readings for today’s Mass";
@@ -124,10 +102,7 @@ export default function TodayPage() {
             How would you like to pray today?
           </h1>
           <p style={{ fontFamily: "var(--font-body)", fontSize: 15, lineHeight: 1.6, color: "rgba(239,230,214,0.72)", margin: "12px 0 0" }}>
-            It is <span style={{ color: "var(--gold-bright)", fontWeight: 600 }}>{liturgical.label}</span>
-            {saint.name && saint.name !== "Feria" ? (
-              <> · the Church keeps <span style={{ color: "var(--gold-bright)", fontWeight: 600 }}>{saint.name}</span>.</>
-            ) : "."}
+            {today ? <>{today[0]} <span style={{ color: "var(--gold-bright)", fontWeight: 600 }}>{today[1]}</span>.</> : " "}
           </p>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 8, marginTop: 18 }}>
             {WAYS.map((w) => (
@@ -166,7 +141,7 @@ export default function TodayPage() {
         {church ? (
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {church.map((it, i) => (
-              <div key={i} style={{ borderLeft: "2px solid var(--gold-faint)", paddingLeft: 14 }}>
+              <div key={i}>
                 <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 11.5, letterSpacing: ".02em", color: "var(--gold-deep)", marginBottom: 3 }}>
                   {it.label}
                 </div>
@@ -176,8 +151,8 @@ export default function TodayPage() {
               </div>
             ))}
           </div>
-        ) : churchFailed ? (
-          <div style={{ fontFamily: "var(--font-body)", fontSize: 14.5, lineHeight: 1.6, color: "var(--stone-400)", marginTop: 14 }}>
+        ) : failed ? (
+          <div style={{ fontFamily: "var(--font-body)", fontSize: 14.5, lineHeight: 1.6, color: "var(--ink-500)", marginTop: 14 }}>
             Today&rsquo;s overview couldn&rsquo;t be loaded. Please check your connection and try again later.
           </div>
         ) : (
@@ -202,7 +177,7 @@ export default function TodayPage() {
           maxWidth: 640,
           letterSpacing: "0",
         }}>
-          &ldquo;{verse.text}&rdquo;
+          {verse ? <>&ldquo;{verse.text}&rdquo;</> : " "}
         </blockquote>
 
         <div style={{ display: "flex", justifyContent: "center", margin: "24px auto" }}>
@@ -216,7 +191,7 @@ export default function TodayPage() {
           color: "var(--gold-deep)",
           fontWeight: 600,
         }}>
-          {verse.cite}
+          {verse?.cite ?? " "}
         </div>
       </div>
 
@@ -271,10 +246,10 @@ export default function TodayPage() {
         <Link href="/saints" style={{ textDecoration: "none" }}>
           <SurfaceCard
             kicker="Saint of the Day"
-            title={saint.name}
-            meta={saint.title ?? ""}
+            title={saint?.name ?? " "}
+            meta={saint?.title ?? ""}
             lucide="flame"
-            cta={saint.name && saint.name !== "Feria" ? "Learn more" : undefined}
+            cta={saint?.hasLife ? "Read the life" : undefined}
             motif={<Illustration name="splash-altar" alt="" size={180} invertOnDark opacity={0.5} />}
           />
         </Link>

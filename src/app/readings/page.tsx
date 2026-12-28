@@ -53,7 +53,7 @@ function Choice({ options }: { options: { label: string; on: boolean; set: () =>
             border: "none",
             cursor: "pointer",
             background: on ? "var(--ink)" : "transparent",
-            color: on ? "var(--gold-bright)" : "var(--stone-400)",
+            color: on ? "var(--bone)" : "var(--ink-500)",
             transition: "background 0.18s, color 0.18s",
             whiteSpace: "nowrap",
           }}
@@ -162,8 +162,9 @@ function ReadingText({ part, narration }: { part: MassPart; narration: Narration
       {/* Psalm refrain block */}
       {isPsalm && reading.refrain && (
         <div style={{
-          borderLeft: "2px solid var(--gold)",
-          paddingLeft: 20,
+          background: "var(--gold-faint)",
+          borderRadius: 14,
+          padding: "16px 20px",
           marginBottom: 28,
           fontFamily: "var(--font-body)",
           fontStyle: "italic",
@@ -360,7 +361,7 @@ export default function ReadingsPage() {
                   border: "none",
                   cursor: "pointer",
                   background: on ? "var(--ink)" : "transparent",
-                  color: on ? "var(--gold-bright)" : "var(--stone-400)",
+                  color: on ? "var(--bone)" : "var(--ink-500)",
                   transition: "background 0.18s, color 0.18s",
                   whiteSpace: "nowrap",
                 }}

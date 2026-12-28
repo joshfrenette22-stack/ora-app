@@ -43,10 +43,17 @@ export const VOICES: Voice[] = [
 
 export const VOICE_TIERS: VoiceTier[] = ["Neural2", "Chirp3-HD", "Studio"];
 
+// Said in plain words: the tier ids are the voice provider's product names.
+export const TIER_NAME: Record<VoiceTier, string> = {
+  "Neural2": "Everyday voices",
+  "Chirp3-HD": "Most lifelike voices",
+  "Studio": "Storyteller voices",
+};
+
 export const TIER_NOTE: Record<VoiceTier, string> = {
-  "Neural2": "Natural & free",
-  "Chirp3-HD": "Most lifelike · premium",
-  "Studio": "Narration · premium",
+  "Neural2": "Clear and natural",
+  "Chirp3-HD": "Closest to a person reading",
+  "Studio": "Made for long listening",
 };
 
 export function isValidVoice(id: string): boolean {

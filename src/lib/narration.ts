@@ -6,7 +6,7 @@
 import type { OfficePart } from "@/data/office";
 import type { Section } from "./lectionary";
 import type { Reading } from "./readings";
-import type { Saint } from "./saints";
+import type { SaintDay } from "./dayTypes";
 
 /** The speed steps offered by the player and by Settings. */
 export const SPEEDS = [0.75, 1, 1.25, 1.5];
@@ -31,18 +31,12 @@ export function readingSpeech(section: Section, r: Reading): string {
   ].filter(Boolean).join(" ");
 }
 
-/** The opening of a saint's page. */
-export function lifeSpeech(name: string, life: string): string {
-  return `${name}. ${life}`;
+/** What is read aloud on a day's Saints page, in order. */
+export function saintSpeeches(day: Pick<SaintDay, "name" | "note" | "entries">): { id: string; label: string; text: string }[] {
+  if (!day.entries.length) return [{ id: "note", label: day.name, text: `${day.name}. ${day.note}` }];
+  return day.entries.flatMap((e, i) => [
+    { id: `life-${i}`, label: e.name, text: `${e.name}. ${e.life}` },
+    ...(e.verse ? [{ id: `verse-${i}`, label: "From Scripture", text: e.verse.text }] : []),
+    { id: `pray-${i}`, label: "Pray today", text: e.pray },
+  ]);
 }
-
-/** What the Saints page holds until the day's own saint arrives. */
-export const FIRST_PAINT_SAINT: Saint = {
-  name: "St. Ephrem",
-  title: "the Syrian · Deacon & Doctor · c. 306–373",
-  color: "white",
-  rank: "memorial",
-  monogram: "E",
-  bio: "Deacon, hymnographer, and Doctor of the Church, called the “Harp of the Holy Spirit.” His hymns and metrical homilies defended the faith against the heresies of his day and adorned the liturgy of the Syriac Church with a poetry that is still sung today.",
-  collect: "O God, who didst illumine thy Church with the learning and sanctity of the Deacon Saint Ephrem, grant that we, following his example, may ever seek thee above all things and delight in singing thy praises. Through our Lord Jesus Christ. Amen.",
-};

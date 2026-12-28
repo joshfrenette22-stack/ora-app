@@ -12,20 +12,24 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **Daily Mass** — the day's readings with a follow-along audio player.
 - **Liturgy of the Hours** — the current hour's antiphon, read aloud.
 - **The Holy Rosary** — guided or interactive, with per-bead artwork and hands-free narration that auto-advances the beads.
-- **Devotions** — the Angelus, Divine Mercy chaplet, St. Michael prayer, Memorare, and more.
+- **Devotions** — the Angelus (the Regina Caeli from Easter to Pentecost), St. Michael prayer, Memorare, and more.
+- **Divine Mercy Chaplet** — all five decades bead by bead, in silence or read aloud, keeping your place.
 - **Chaplet of the Holy Face** — guided or interactive.
 - **Auxilium Christianorum** — the daily prayers for spiritual protection, with each weekday's proper prayer.
 - **The Practice of the Love of Jesus Christ** — St. Alphonsus Liguori, as a narrated audiobook.
 - **Confession** — how to prepare, plus a checkable examination of conscience.
 - **My Playlist** — build a personal prayer sequence and pray through it in one session.
-- **Saints** — the day's celebration with life and collect.
-- **Calendar** — the month's feasts and seasons.
+- **Saints** — the life of each day's saint, with its sources, day by day.
+- **Calendar** — every day of the month with its feast, color, fast days and holy days, and its readings.
 - **Settings** — pick a narration voice (with live previews), reading speed, night mode, and force-refresh the app.
 - Installable PWA with an app icon; responsive (sidebar on desktop, bottom bar on phones).
 
 ## Data sources
 
 - **Liturgical calendar** — [`romcal`](https://github.com/romcal/romcal) (General Roman Calendar, US).
+- **Saint lives** — `src/data/saintLives.json`: a short life for each of the 222 celebrations
+  from November 29, 2026 to December 31, 2027, written for Ora from the sources each one lists.
+  Days outside those dates show their name and season.
 - **Mass readings** — which passages are read each day is stored in
   `src/data/lectionary.json` (November 29, 2026 to December 31, 2027), taken from
   the USCCB liturgical calendars. Outside those dates the *citations* are looked up
@@ -68,14 +72,17 @@ sources:
 node scripts/build-dra.mjs
 ```
 
-## Adding the next year's readings
+## Adding the next year
 
 The USCCB publishes each year's liturgical calendar well ahead. Add its days to
 `src/data/lectionary.json`, one line per day, then check that every day is there and
-every reference opens real text:
+every reference opens real text. Write a life in `src/data/saintLives.json` for any
+new celebration, and check that every day has its name, color, rules and life:
 
 ```bash
 node scripts/check-lectionary.mjs
+node scripts/check-church-days.mjs
+node scripts/check-narration.mjs
 ```
 
 Citations use the Lectionary's verse numbers. Where the Douay–Rheims numbers a

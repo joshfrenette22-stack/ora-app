@@ -204,8 +204,7 @@ export default function RosaryPage() {
         {/* Introduction */}
         <button onClick={jumpToIntro} style={{
           display: "flex", alignItems: "baseline", gap: 14, padding: "13px 22px", border: "none", cursor: "pointer", textAlign: "left",
-          background: isIntro ? "rgba(210,107,67,0.14)" : "transparent",
-          borderLeft: isIntro ? "2px solid var(--gold)" : "2px solid transparent", transition: "all .14s",
+          background: isIntro ? "rgba(210,107,67,0.14)" : "transparent", transition: "all .14s",
         }}>
           <span style={{ fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700, color: isIntro ? "var(--gold)" : cream(0.35), flexShrink: 0, lineHeight: 1 }}>
             <LucideIcon name="sparkles" size={13} />
@@ -225,8 +224,7 @@ export default function RosaryPage() {
             return (
               <button key={i} onClick={() => jumpToMystery(i)} style={{
                 display: "flex", alignItems: "baseline", gap: 14, padding: "13px 22px", border: "none", cursor: "pointer", textAlign: "left",
-                background: on ? "rgba(210,107,67,0.14)" : "transparent",
-                borderLeft: on ? "2px solid var(--gold)" : "2px solid transparent", transition: "all .14s",
+                background: on ? "rgba(210,107,67,0.14)" : "transparent", transition: "all .14s",
               }}>
                 <span style={{ fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700, color: on ? "var(--gold)" : cream(0.35), flexShrink: 0, lineHeight: 1 }}>
                   {["I", "II", "III", "IV", "V"][i]}
@@ -242,8 +240,7 @@ export default function RosaryPage() {
         {/* Closing Prayers */}
         <button onClick={jumpToClosing} style={{
           display: "flex", alignItems: "baseline", gap: 14, padding: "13px 22px", marginTop: 8, border: "none", cursor: "pointer", textAlign: "left",
-          background: isClosing ? "rgba(210,107,67,0.14)" : "transparent",
-          borderLeft: isClosing ? "2px solid var(--gold)" : "2px solid transparent", transition: "all .14s",
+          background: isClosing ? "rgba(210,107,67,0.14)" : "transparent", transition: "all .14s",
         }}>
           <span style={{ fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700, color: isClosing ? "var(--gold)" : cream(0.35), flexShrink: 0, lineHeight: 1 }}>
             <LucideIcon name="crown" size={13} />

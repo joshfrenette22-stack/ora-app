@@ -7,3 +7,15 @@ export function localDateISO(date: Date = new Date()): string {
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
+
+/** The day some days before or after an ISO day. */
+export function shiftISO(iso: string, days: number): string {
+  const [y, m, d] = iso.split("-").map(Number);
+  return localDateISO(new Date(y, m - 1, d + days));
+}
+
+/** An ISO day as a local Date, for formatting. */
+export function fromISO(iso: string): Date {
+  const [y, m, d] = iso.split("-").map(Number);
+  return new Date(y, m - 1, d);
+}

@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Kicker, LucideIcon } from "@/components/UI";
 import { useVoice } from "@/components/VoiceProvider";
 import { useTheme } from "@/components/ThemeProvider";
-import { VOICES, VOICE_TIERS, TIER_NOTE, type Voice } from "@/lib/voices";
+import { VOICES, VOICE_TIERS, TIER_NAME, TIER_NOTE, type Voice } from "@/lib/voices";
 import { PREVIEW_TEXT, SPEEDS } from "@/lib/narration";
 
 // Decorative coral "voice track" shown while a voice is previewing.
@@ -99,7 +99,7 @@ export default function SettingsPage() {
           <div key={tier} style={{ marginBottom: 26 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
               <span style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".02em", color: "var(--ink)" }}>
-                {tier}
+                {TIER_NAME[tier]}
               </span>
               <span style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", fontStyle: "italic" }}>
                 {TIER_NOTE[tier]}

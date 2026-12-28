@@ -97,30 +97,46 @@ export const ROSARY_INTENTIONS = [
   "A Personal Intention",
 ] as const;
 
+const V = "\u2123.", R = "\u211F.";
+const versicle = (a: string, text: string) => ({ type: "versicle" as const, a, text });
+
 export const DEVOTIONS = {
+  // Morning, noon and evening. The three verses, the last one and the prayer are as
+  // the U.S. bishops give them (usccb.org); a Hail Mary follows each of the three.
   angelus: {
     title: "The Angelus",
-    sub: "Recited at noon",
+    sub: "Morning, noon and evening",
     blocks: [
-      { type: "versicle" as const, a: "\u2123.", text: "The Angel of the Lord declared unto Mary," },
-      { type: "versicle" as const, a: "\u211F.", text: "And she conceived of the Holy Spirit." },
-      { type: "body" as const, text: "Hail Mary, full of grace, the Lord is with thee; blessed art thou amongst women, and blessed is the fruit of thy womb, Jesus." },
-      { type: "versicle" as const, a: "\u2123.", text: "Behold the handmaid of the Lord." },
-      { type: "versicle" as const, a: "\u211F.", text: "Be it done unto me according to thy word." },
+      versicle(V, "The Angel of the Lord declared unto Mary,"),
+      versicle(R, "And she conceived of the Holy Spirit."),
+      { type: "body" as const, text: ROSARY_PRAYERS.hail },
       { type: "rule" as const },
+      versicle(V, "Behold the handmaid of the Lord."),
+      versicle(R, "Be it done unto me according to thy word."),
+      { type: "body" as const, text: ROSARY_PRAYERS.hail },
+      { type: "rule" as const },
+      versicle(V, "And the Word was made flesh,"),
+      versicle(R, "And dwelt among us."),
+      { type: "body" as const, text: ROSARY_PRAYERS.hail },
+      { type: "rule" as const },
+      versicle(V, "Pray for us, O holy Mother of God,"),
+      versicle(R, "That we may be made worthy of the promises of Christ."),
       { type: "body" as const, text: "Pour forth, we beseech thee, O Lord, thy grace into our hearts; that we, to whom the Incarnation of Christ thy Son was made known by the message of an Angel, may by his Passion and Cross be brought to the glory of his Resurrection. Through the same Christ our Lord. Amen." },
     ],
   },
-  mercy: {
-    title: "Divine Mercy",
-    sub: "The Chaplet \u00b7 at three o\u2019clock",
+  // Takes the place of the Angelus from Easter Sunday to Pentecost (churchYear.ts).
+  regina: {
+    title: "Regina Caeli",
+    sub: "In place of the Angelus until Pentecost",
     blocks: [
-      { type: "lead" as const, text: "Eternal Father, I offer thee the Body and Blood, Soul and Divinity of thy dearly beloved Son, our Lord Jesus Christ, in atonement for our sins and those of the whole world." },
-      { type: "body" as const, text: "For the sake of his sorrowful Passion, have mercy on us and on the whole world." },
+      versicle(V, "Queen of Heaven, rejoice, alleluia."),
+      versicle(R, "For he whom thou didst merit to bear, alleluia,"),
+      versicle(V, "Hath risen, as he said, alleluia."),
+      versicle(R, "Pray for us to God, alleluia."),
       { type: "rule" as const },
-      { type: "versicle" as const, a: "\u2123.", text: "Holy God, Holy Mighty One, Holy Immortal One," },
-      { type: "versicle" as const, a: "\u211F.", text: "have mercy on us and on the whole world." },
-      { type: "body" as const, text: "Jesus, I trust in you." },
+      versicle(V, "Rejoice and be glad, O Virgin Mary, alleluia."),
+      versicle(R, "For the Lord hath truly risen, alleluia."),
+      { type: "body" as const, text: "O God, who through the resurrection of thy Son, our Lord Jesus Christ, didst vouchsafe to give joy to the world: grant, we beseech thee, that through his Mother, the Virgin Mary, we may obtain the joys of everlasting life. Through the same Christ our Lord. Amen." },
     ],
   },
   michael: {

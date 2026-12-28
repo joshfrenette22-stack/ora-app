@@ -6,6 +6,8 @@ import { Kicker, LucideIcon } from "@/components/UI";
 import { EXAMINATION, CONFESSION_STEPS, ACT_OF_CONTRITION } from "@/data/confession";
 
 const STORE_KEY = "ora-examen";
+// Marks are kept only long enough to reach the confessional.
+const KEEP_MS = 24 * 60 * 60 * 1000;
 
 export default function ConfessionPage() {
   const [checked, setChecked] = useState<Record<string, boolean>>({});
@@ -13,16 +15,20 @@ export default function ConfessionPage() {
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(STORE_KEY);
+      const { at, marks } = JSON.parse(localStorage.getItem(STORE_KEY) ?? "{}");
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      if (raw) setChecked(JSON.parse(raw));
+      if (Date.now() - at < KEEP_MS) setChecked(marks);
+      else localStorage.removeItem(STORE_KEY);
     } catch { /* ignore */ }
     setLoaded(true);
   }, []);
 
   useEffect(() => {
     if (loaded) {
-      try { localStorage.setItem(STORE_KEY, JSON.stringify(checked)); } catch { /* ignore */ }
+      try {
+        if (Object.values(checked).some(Boolean)) localStorage.setItem(STORE_KEY, JSON.stringify({ at: Date.now(), marks: checked }));
+        else localStorage.removeItem(STORE_KEY);
+      } catch { /* ignore */ }
     }
   }, [checked, loaded]);
 
@@ -43,8 +49,8 @@ export default function ConfessionPage() {
         <h1 className="pw-reveal" style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 34, color: "var(--ink)", margin: 0, letterSpacing: "-.015em" }}>
           Preparing for Confession
         </h1>
-        <p style={{ fontFamily: "var(--font-body)", fontSize: 15.5, color: "var(--stone-400)", margin: "8px 0 0", lineHeight: 1.55 }}>
-          “If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all iniquity.” — 1 John 1:9
+        <p style={{ fontFamily: "var(--font-body)", fontSize: 15.5, color: "var(--ink-500)", margin: "8px 0 0", lineHeight: 1.55 }}>
+          “If we confess our sins, he is faithful and just to forgive us our sins, and to cleanse us from all iniquity.” 1 John 1:9
         </p>
         <Fleuron width={200} style={{ margin: "20px auto 0" }} />
       </div>
@@ -79,8 +85,8 @@ export default function ConfessionPage() {
             </button>
           )}
         </div>
-        <p style={{ fontFamily: "var(--font-body)", fontSize: 14.5, color: "var(--stone-400)", margin: "0 0 18px", lineHeight: 1.55 }}>
-          Pray for light, then read slowly. Tap any line that applies, to remember it for confession. Your marks stay on this device only.
+        <p style={{ fontFamily: "var(--font-body)", fontSize: 14.5, color: "var(--ink-500)", margin: "0 0 18px", lineHeight: 1.55 }}>
+          Pray for light, then read slowly. Tap any line that applies, to remember it for confession. Your marks stay on this phone and clear themselves after a day.
         </p>
 
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
@@ -134,9 +140,14 @@ export default function ConfessionPage() {
             {ACT_OF_CONTRITION}
           </p>
         </div>
-        <p style={{ fontFamily: "var(--font-body)", fontSize: 14.5, color: "var(--stone-400)", margin: "18px 0 0", lineHeight: 1.6, textAlign: "center" }}>
-          Go in peace — your sins are forgiven. Remember to do your penance, and give thanks.
+        <p style={{ fontFamily: "var(--font-body)", fontSize: 14.5, color: "var(--ink-500)", margin: "18px 0 0", lineHeight: 1.6, textAlign: "center" }}>
+          Now bring these to the priest. After he absolves you, do your penance and give thanks.
         </p>
+        {markedCount > 0 && (
+          <button onClick={clearAll} style={{ width: "100%", minHeight: 52, marginTop: 18, borderRadius: 14, cursor: "pointer", border: "1px solid var(--stone-300)", background: "var(--bone-raised)", color: "var(--ink)", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 16 }}>
+            I’ve been to confession: clear my marks
+          </button>
+        )}
       </section>
     </div>
   );

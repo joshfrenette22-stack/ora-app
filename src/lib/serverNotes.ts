@@ -1,7 +1,6 @@
 // Small notes the server keeps for itself in the audio bucket, so that every
 // copy of the server shares them. (Vercel runs many copies, and what one holds in
-// memory the others can't see.) They hold the AI text already written for a day,
-// who is writing it, and what new audio has cost today.
+// memory the others can't see.) They hold what new audio has cost today.
 //
 // Without SUPABASE_SERVICE_ROLE_KEY each copy keeps its own notes in memory.
 
@@ -10,29 +9,8 @@ import { serviceDb } from "./serviceDb";
 const BUCKET = "tts-cache";
 const memory = new Map<string, string>();
 
-/** Read a note, or null when there is none. */
-export async function readNote<T>(path: string): Promise<T | null> {
-  const db = serviceDb();
-  try {
-    if (!db) return memory.has(path) ? (JSON.parse(memory.get(path)!) as T) : null;
-    const { data, error } = await db.storage.from(BUCKET).download(path);
-    if (error || !data) return null;
-    return JSON.parse(await data.text()) as T;
-  } catch {
-    return null;
-  }
-}
-
 export async function writeNote(path: string, value: unknown): Promise<boolean> {
   return put(path, value, true);
-}
-
-/**
- * True for the one caller that gets to do a job; false for everyone else, and
- * false when we can't tell, so a job that costs money is never done twice.
- */
-export async function claim(path: string): Promise<boolean> {
-  return put(path, { at: new Date().toISOString() }, false);
 }
 
 async function put(path: string, value: unknown, replace: boolean): Promise<boolean> {

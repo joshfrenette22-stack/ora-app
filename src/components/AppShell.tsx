@@ -4,7 +4,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { Cross, Logomark } from "./Sacred";
 import { SeasonBadge, LucideIcon } from "./UI";
 import { useTheme } from "./ThemeProvider";
-import { localDateISO } from "@/lib/clientDate";
+import { fetchToday } from "@/lib/todayData";
 import { FloatingPlayer, MediaSessionManager } from "./PrayerPlayer";
 import { SearchOverlay } from "./SearchOverlay";
 
@@ -29,6 +29,7 @@ const NAV_MORE = [
 // the content bar pointing at their parent.
 const PARENT: Record<string, string> = {
   "/holy-face": "/devotions",
+  "/divine-mercy": "/devotions",
   "/auxilium": "/devotions",
   "/practice-love": "/devotions",
   "/devotions": "/",
@@ -37,18 +38,8 @@ const PARENT: Record<string, string> = {
 };
 
 function navActive(pathname: string): string {
-  if (pathname === "/holy-face" || pathname === "/auxilium" || pathname === "/practice-love") return "/devotions";
+  if (PARENT[pathname] === "/devotions") return "/devotions";
   return pathname;
-}
-
-function romanNumeral(n: number): string {
-  const table: [number, string][] = [
-    [1000, "M"], [900, "CM"], [500, "D"], [400, "CD"], [100, "C"], [90, "XC"],
-    [50, "L"], [40, "XL"], [10, "X"], [9, "IX"], [5, "V"], [4, "IV"], [1, "I"],
-  ];
-  let out = "";
-  for (const [v, s] of table) while (n >= v) { out += s; n -= v; }
-  return out;
 }
 
 // Sunday lectionary cycle (A/B/C). The liturgical year is named for the
@@ -64,13 +55,14 @@ function lectionaryYear(now: Date): string {
 }
 
 const TITLES: Record<string, [string, string | null]> = {
-  "/": ["Today", "Monday · Ordinary Time"],
-  "/readings": ["Daily Mass Readings", "Lectionary · Year C"],
+  "/": ["Today", null],
+  "/readings": ["Daily Mass Readings", null],
   "/hours": ["Liturgy of the Hours", "The Divine Office"],
   "/rosary": ["The Holy Rosary", null],
   "/holy-face": ["Chaplet of the Holy Face", null],
-  "/saints": ["Saint of the Day", "June IX"],
-  "/calendar": ["Liturgical Calendar", "Anno Domini MMXXVI"],
+  "/divine-mercy": ["Divine Mercy Chaplet", null],
+  "/saints": ["Saint of the Day", null],
+  "/calendar": ["Church Calendar", null],
   "/playlist": ["My Playlist", "Build your prayer sequence"],
   "/devotions": ["Devotions", "Prayers for every hour"],
   "/auxilium": ["Auxilium Christianorum", "Help of Christians · Daily Prayers"],
@@ -81,8 +73,9 @@ const TITLES: Record<string, [string, string | null]> = {
 
 function Sidebar({ active, onChange }: { active: string; onChange: (id: string) => void }) {
   const { night, setNight } = useTheme();
-  const [lit, setLit] = useState<{ label: string; badgeSeason: string }>({ label: "Ordinary Time", badgeSeason: "green" });
-  const [dayLabel, setDayLabel] = useState("Feria");
+  // Empty until the day is known: a guess would be read as today's.
+  const [lit, setLit] = useState<{ label: string; badgeSeason: string } | null>(null);
+  const [dayLabel, setDayLabel] = useState<string | null>(null);
   // Resolved on the client — the server may render in a different timezone.
   const [dateLabel, setDateLabel] = useState<string | null>(null);
 
@@ -90,12 +83,11 @@ function Sidebar({ active, onChange }: { active: string; onChange: (id: string) 
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setDateLabel(new Date().toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }));
     let alive = true;
-    fetch(`/api/today?date=${localDateISO()}`)
-      .then((r) => (r.ok ? r.json() : null))
+    fetchToday()
       .then((d) => {
-        if (!alive || !d) return;
+        if (!alive) return;
         setLit(d.liturgical);
-        setDayLabel(d.saint.rank === "feria" ? "Feria" : d.saint.name);
+        setDayLabel(d.saint.name);
       })
       .catch(() => {});
     return () => { alive = false; };
@@ -150,7 +142,7 @@ function Sidebar({ active, onChange }: { active: string; onChange: (id: string) 
       </div>
       <div style={{ marginTop: "auto", padding: "0 22px" }}>
         <div style={{ height: 1, background: "var(--stone-200)", margin: "0 0 16px" }} />
-        <SeasonBadge season={lit.badgeSeason}>{lit.label}</SeasonBadge>
+        <SeasonBadge season={lit?.badgeSeason}>{lit?.label ?? " "}</SeasonBadge>
         <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 7 }}>
           {dateLabel ? `${dateLabel} · ${dayLabel}` : " "}
         </div>
@@ -179,29 +171,24 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string | null; 
   const { night, setNight } = useTheme();
   const router = useRouter();
 
-  // Date-dependent subtitles ("Wednesday · Ordinary Time", "June 17") are
-  // resolved on the client so they stay correct instead of hard-coding a day.
-  const [liveSub, setLiveSub] = useState<string | null>(null);
+  // Subtitles that depend on the day are worked out in the browser, so they are right
+  // for the person's own time zone. They stay empty until known.
+  const [liveSub, setLiveSub] = useState<{ pathname: string; text: string } | null>(null);
   useEffect(() => {
+    let alive = true;
     const now = new Date();
-    const weekday = now.toLocaleDateString("en-US", { weekday: "long" });
-    const base =
-      pathname === "/saints" ? now.toLocaleDateString("en-US", { month: "long", day: "numeric" })
-      : pathname === "/" ? `${weekday} · Ordinary Time`
-      : pathname === "/readings" ? `Lectionary · Year ${lectionaryYear(now)}`
-      : pathname === "/calendar" ? `Anno Domini ${romanNumeral(now.getFullYear())}`
-      : null;
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setLiveSub(base);
-    if (pathname === "/") {
-      fetch(`/api/today?date=${localDateISO()}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((d) => { if (d?.liturgical?.label) setLiveSub(`${weekday} · ${d.liturgical.label}`); })
-        .catch(() => {});
+    if (pathname === "/readings") {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setLiveSub({ pathname, text: `Lectionary · Year ${lectionaryYear(now)}` });
+    } else if (pathname === "/") {
+      const weekday = now.toLocaleDateString("en-US", { weekday: "long" });
+      setLiveSub({ pathname, text: weekday });
+      fetchToday().then((d) => { if (alive) setLiveSub({ pathname, text: `${weekday} · ${d.liturgical.label}` }); }).catch(() => {});
     }
+    return () => { alive = false; };
   }, [pathname]);
 
-  const shownSub = liveSub ?? sub;
+  const shownSub = liveSub?.pathname === pathname ? liveSub.text : sub;
   const iconBtn: React.CSSProperties = {
     width: 42, height: 42, borderRadius: "50%", border: "1px solid var(--stone-200)",
     background: "var(--bone-raised)", color: "var(--ink-500)", cursor: "pointer",

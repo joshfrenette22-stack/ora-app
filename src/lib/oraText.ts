@@ -10,13 +10,14 @@
 
 import { AUXILIUM_CONCLUDING, AUXILIUM_DAILY, AUXILIUM_PROPERS, auxBlockSpeech } from "@/data/auxilium";
 import { DEVOTIONS } from "@/data/content";
+import { DIVINE_MERCY_STEPS } from "@/data/divineMercy";
 import { HOLY_FACE_STEPS } from "@/data/holyFace";
 import { OFFICE } from "@/data/office";
 import { PRACTICE_LOVE, chapterSegments } from "@/data/practiceLove";
 import { PRAYER_CATALOG } from "@/data/prayers";
 import { isTodaySomewhere } from "./liturgical";
 import type { Section } from "./lectionary";
-import { FIRST_PAINT_SAINT, lifeSpeech, officeSpeech, PREVIEW_TEXT, readingSpeech } from "./narration";
+import { officeSpeech, PREVIEW_TEXT, readingSpeech, saintSpeeches } from "./narration";
 import { readingsForDate, type DailyReadings } from "./readings";
 import { buildSteps, SET_KEYS } from "./rosarySteps";
 
@@ -44,18 +45,17 @@ export function fixedTexts(): Set<string> {
     ...Object.values(OFFICE).flatMap((parts) => parts.map(officeSpeech)),
     ...Object.values(DEVOTIONS).flatMap((d) => (d.blocks as readonly { type: string; text?: string }[]).map((b) => b.text)),
     ...HOLY_FACE_STEPS.map((s) => s.speech),
+    ...DIVINE_MERCY_STEPS.map((s) => s.speech),
     ...[AUXILIUM_DAILY, ...Object.values(AUXILIUM_PROPERS).map((p) => p.blocks), AUXILIUM_CONCLUDING].flatMap((b) => b.map(auxBlockSpeech)),
     ...PRACTICE_LOVE.chapters.flatMap((c) => chapterSegments(PRACTICE_LOVE, c).map((s) => s.text)),
-    // Shown when a day has no readings of its own, or before the day's saint arrives.
+    // Shown when a day has no readings of its own.
     ...[0, 1, 2, 3, 4, 5, 6].flatMap((i) => massSpeeches(readingsForDate(new Date(Date.UTC(2028, 0, 1 + i))))),
-    lifeSpeech(FIRST_PAINT_SAINT.name, FIRST_PAINT_SAINT.bio!),
-    FIRST_PAINT_SAINT.collect,
   ]));
 }
 
-// How far the readings may be from today: yesterday's left open, or a look ahead.
-const READINGS_BACK = 7;
-const READINGS_AHEAD = 14;
+// How far a day's readings and saint may be from today: yesterday's left open, or a look ahead.
+const DAYS_BACK = 7;
+const DAYS_AHEAD = 14;
 
 /** Keeps each day's set for a while, so a flood of strange requests costs little. */
 const remembered = new Map<string, { until: number; texts: Promise<Set<string>> }>();
@@ -84,27 +84,10 @@ async function readingTexts(date: Date): Promise<Set<string>> {
   });
 }
 
-/** The day's saint, with the written life when there is one. */
+/** The Saints page of a day. The arrows there reach any day, so near ones are allowed too. */
 function saintTexts(date: Date): Promise<Set<string>> {
-  // Remembered only briefly: a life may be written or corrected at any moment.
-  return remember(`saint ${date.toISOString().slice(0, 10)}`, 0.5, async () => {
-    const [{ saintOfDay }, { savedProfile }, { saintSlug }] = await Promise.all([
-      import("./saintOfDay"), import("./savedProfiles"), import("./saintProfile"),
-    ]);
-    const saint = await saintOfDay(date);
-    const profile = saint.rank === "feria" ? null : await savedProfile(saintSlug(saint.name));
-    return setOf([
-      lifeSpeech(saint.name, saint.bio.trim()),
-      saint.collect,
-      ...(profile
-        ? [
-            lifeSpeech(saint.name, (profile.history || profile.summary || saint.bio).trim()),
-            profile.contributions,
-            profile.feastEngagement,
-          ]
-        : []),
-    ]);
-  });
+  return remember(`saint ${date.toISOString().slice(0, 10)}`, 360, async () =>
+    setOf(saintSpeeches(await (await import("./saintOfDay")).saintOfDay(date)).map((s) => s.text)));
 }
 
 /** True when `text` is something Ora itself would read aloud. */
@@ -113,13 +96,11 @@ export async function isOraText(text: string, now: Date = new Date()): Promise<b
 
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   // Nearest days first; almost every request is for today.
-  const offsets = Array.from({ length: READINGS_BACK + READINGS_AHEAD + 1 }, (_, i) => i - READINGS_BACK)
+  const offsets = Array.from({ length: DAYS_BACK + DAYS_AHEAD + 1 }, (_, i) => i - DAYS_BACK)
     .sort((a, b) => Math.abs(a) - Math.abs(b));
   for (const d of offsets) {
-    if ((await readingTexts(new Date(today + d * DAY)).catch(() => null))?.has(text)) return true;
-  }
-  for (const d of [0, -1, 1]) {
     if ((await saintTexts(new Date(today + d * DAY)).catch(() => null))?.has(text)) return true;
+    if ((await readingTexts(new Date(today + d * DAY)).catch(() => null))?.has(text)) return true;
   }
   return false;
 }

@@ -81,10 +81,10 @@ export const EXAMINATION: ExamenSection[] = [
     commandment: "Seventh & Tenth Commandments",
     summary: "You shall not steal, nor covet your neighbor's goods.",
     questions: [
-      "Have I stolen, cheated, or damaged what belongs to another? Have I made restitution?",
+      "Have I stolen, cheated, or damaged what belongs to another, or failed to give it back or make it good?",
       "Have I been greedy, envious, or overly attached to money and possessions?",
-      "Have I been honest in my work and dealings, and paid just debts and wages?",
-      "Have I been generous to the poor and those in need according to my means?",
+      "Have I been dishonest in my work or dealings, or failed to pay debts or fair wages?",
+      "Have I refused to help the poor when I was able to?",
     ],
   },
   {
@@ -103,9 +103,9 @@ export const EXAMINATION: ExamenSection[] = [
     summary: "The duties the Church asks of every Catholic.",
     questions: [
       "Have I received Holy Communion while conscious of grave sin, without confession?",
-      "Have I kept the days of fasting and abstinence?",
-      "Have I gone to confession at least once a year and received Communion in the Easter season?",
-      "Have I helped to provide for the needs of the Church?",
+      "Have I failed to keep the days of fasting and of going without meat?",
+      "Have I let a year go by without confession, or missed Communion in the Easter season?",
+      "Have I failed to help with the needs of the Church when I could?",
     ],
   },
 ];
@@ -117,7 +117,7 @@ export interface ConfessionStep {
 
 export const CONFESSION_STEPS: ConfessionStep[] = [
   { title: "Examine your conscience", text: "Quietly call to mind the sins you have committed since your last confession, using the examination below. Ask the Holy Spirit to help you see yourself truthfully." },
-  { title: "Be truly sorry", text: "Make an act of sorrow for your sins — above all because they offend God, who is all good — and firmly resolve, with his grace, to sin no more and to avoid the near occasions of sin." },
+  { title: "Be truly sorry", text: "Be sorry for your sins, above all because they offend God, who is all good. Then firmly resolve, with his grace, to sin no more and to avoid the near occasions of sin." },
   { title: "Greet the priest", text: "After the priest welcomes you, make the Sign of the Cross and say: “Bless me, Father, for I have sinned. It has been [time] since my last confession. These are my sins…”" },
   { title: "Confess your sins", text: "Tell your sins simply and honestly. For grave (mortal) sins, mention the kind and, as far as you can, the number of times. Then say, “For these and all the sins of my life, I am sorry.”" },
   { title: "Listen and receive your penance", text: "Listen to the priest's counsel and accept the penance he gives you." },
