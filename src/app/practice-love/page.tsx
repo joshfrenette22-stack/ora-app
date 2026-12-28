@@ -52,7 +52,7 @@ export default function PracticeLovePage() {
 
   // Remember the reader's place per chapter so closing the app resumes here.
   const narration = useNarration({ segments, onComplete: () => markPrayed("devotion"), storageKey: `practice-love:${chapter.id}` });
-  useRegisterNarration(narration, `${BOOK.title} — ${chapter.number}`, false, "app-icon-crucifix");
+  useRegisterNarration(narration, `${BOOK.title}: ${chapter.number}`, false, "app-icon-crucifix");
   const speaking = narration.status !== "idle";
 
   // Index of the first narrated body block (gets the drop cap), and a running
