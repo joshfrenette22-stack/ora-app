@@ -10,6 +10,7 @@
 // We use USCCB only for the day's structure and citations (which passages are
 // read), then render the text from a chosen translation:
 //   ESV (api.esv.org, if ESV_API_KEY is set) → Douay–Rheims → scraped NABRE.
+// Stored days always use the Douay–Rheims.
 // The ESV is © Crossway and the NABRE © CCD/USCCB; each response carries the
 // appropriate attribution in `source`.
 //
@@ -162,8 +163,8 @@ export function parseUsccbHtml(html: string, date: string): DailyReadings | null
 type Provider = "esv" | "dra";
 interface Translated { text: string; provider: Provider; book: string; chapter: number }
 
-async function translateCitation(cite: string): Promise<Translated | null> {
-  const esv = await renderEsv(cite);
+async function translateCitation(cite: string, useEsv: boolean): Promise<Translated | null> {
+  const esv = useEsv ? await renderEsv(cite) : null;
   if (esv) {
     const refs = parseRefs(cite);
     return { text: esv, provider: "esv", book: refs?.book ?? "", chapter: refs?.refs[0]?.chapter ?? 0 };
@@ -175,8 +176,12 @@ async function translateCitation(cite: string): Promise<Translated | null> {
 
 const SECTIONS: Exclude<Section, null>[] = ["first", "psalm", "second", "gospel"];
 
-/** Replace each reading's text with the best available translation. */
-export async function translateReadings(readings: DailyReadings): Promise<DailyReadings> {
+/**
+ * Replace each reading's text with the best available translation. Stored readings
+ * skip the ESV: it numbers many psalms and some chapters differently from the
+ * Lectionary, and only the Douay–Rheims has those differences mapped and checked.
+ */
+export async function translateReadings(readings: DailyReadings, useEsv = true): Promise<DailyReadings> {
   let esv = 0, dra = 0, nabre = 0;
   const all = readings.parts
     ? readings.parts.map((p) => p.reading)
@@ -187,7 +192,7 @@ export async function translateReadings(readings: DailyReadings): Promise<DailyR
     delete r.refrainVerse;
     delete r.refrainCite;
     if (!r.cite) return;
-    const t = await translateCitation(r.cite);
+    const t = await translateCitation(r.cite, useEsv);
     if (!t) {
       nabre++; // keep the scraped NABRE text for this reading
       return;
@@ -196,7 +201,7 @@ export async function translateReadings(readings: DailyReadings): Promise<DailyR
     if (t.provider === "esv") esv++; else dra++;
     // The refrain, in the same translation as the body.
     const from = refrainCite ?? (refrainVerse && t.book && t.chapter ? `${t.book} ${t.chapter}:${refrainVerse}` : null);
-    if (from) r.refrain = (await translateCitation(from))?.text ?? undefined;
+    if (from) r.refrain = (await translateCitation(from, useEsv))?.text ?? undefined;
   }));
 
   readings.source = buildSource(esv, dra, nabre);
@@ -240,7 +245,7 @@ export async function getDailyReadings(date: Date, mass?: string | null): Promis
       ...stored,
       source: "",
       reflect: { ...reflect, ...(stored.second ? { second } : {}) },
-    });
+    }, false);
   }
   const scraped = await fetchUsccbReadings(date);
   if (scraped) return translateReadings(scraped);

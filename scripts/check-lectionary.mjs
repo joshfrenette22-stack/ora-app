@@ -15,7 +15,7 @@ const FIRST = "2026-11-29";
 const LAST = "2027-12-31";
 
 // These checks are about the stored readings, so nothing may reach the network.
-delete process.env.ESV_API_KEY;
+process.env.ESV_API_KEY = "unused"; // stored days must not call the ESV either
 globalThis.fetch = (url) => { throw new Error(`unexpected request: ${url}`); };
 
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);

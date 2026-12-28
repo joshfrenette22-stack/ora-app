@@ -29,7 +29,8 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **Mass readings** — which passages are read each day is stored in
   `src/data/lectionary.json` (November 29, 2026 to December 31, 2027), taken from
   the USCCB liturgical calendars. Outside those dates the *citations* are looked up
-  on the USCCB site. The file holds references only, no scripture. The text is rendered from a chosen translation:
+  on the USCCB site. The file holds references only, no scripture, and those days always
+  use the Douay–Rheims. For other days the text is rendered from a chosen translation:
   **ESV** (if configured) → **Douay–Rheims 1899** (public domain, bundled) →
   the scraped text as a last resort. Using only the citations plus a
   public-domain translation keeps the default fully license-clean.
