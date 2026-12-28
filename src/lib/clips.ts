@@ -67,9 +67,11 @@ export class Clips {
 
   private start(url: string): Promise<Clip> {
     this.running++;
+    // One that has just failed gets a quick second chance: the listener may be waiting.
+    const waits = this.entries.get(url)?.error ? WAITS_MS.slice(0, 1) : WAITS_MS;
     const entry: Entry = { at: Date.now() };
     this.entries.set(url, entry);
-    entry.job = fetchClip(url)
+    entry.job = fetchClip(url, waits)
       .then((clip) => (entry.clip = clip))
       .catch((error) => { throw (entry.error = error as ClipError); })
       .finally(() => {
@@ -82,7 +84,7 @@ export class Clips {
   }
 }
 
-async function fetchClip(url: string): Promise<Clip> {
+async function fetchClip(url: string, waits: number[]): Promise<Clip> {
   for (let n = 0; ; n++) {
     let why: NoClip = "unreachable";
     const stop = new AbortController();
@@ -99,8 +101,8 @@ async function fetchClip(url: string): Promise<Clip> {
     } catch { /* no answer, or it broke off */ } finally {
       clearTimeout(timer);
     }
-    if (why === "limit" || why === "refused" || n === WAITS_MS.length) throw new ClipError(why);
+    if (why === "limit" || why === "refused" || n === waits.length) throw new ClipError(why);
     if (!navigator.onLine) throw new ClipError("unreachable"); // no signal: don't keep the listener waiting
-    await sleep(WAITS_MS[n]);
+    await sleep(waits[n]);
   }
 }
