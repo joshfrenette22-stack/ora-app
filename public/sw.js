@@ -134,14 +134,14 @@ self.addEventListener("message", (event) => {
   event.waitUntil(keeping.then((through) => event.source?.postMessage({ type: "kept", through }), () => {}));
 });
 
-// ── TEST BRANCH ONLY: pretends the signal is gone while the cache "ora-cut" exists ──
+// ── TEST BRANCH ONLY: pretends the signal is gone while "/__cut" is kept ──
 const realFetch = self.fetch.bind(self);
 self.fetch = async (...args) => {
-  if (await caches.has("ora-cut")) throw new TypeError("cut");
+  if (await caches.match("/__cut")) throw new TypeError("cut");
   return realFetch(...args);
 };
 self.addEventListener("fetch", (event) => {
   try {
-    event.respondWith((async () => ((await caches.has("ora-cut")) ? Response.error() : realFetch(event.request)))());
+    event.respondWith((async () => ((await caches.match("/__cut")) ? Response.error() : realFetch(event.request)))());
   } catch { /* already answered above */ }
 });
