@@ -8,36 +8,20 @@ import { Segmented } from "@/components/Segmented";
 import { LucideIcon } from "@/components/UI";
 import { WEEKDAY_SET } from "@/data/content";
 import { hasSlides } from "@/data/rosarySlides";
+import { rememberRosary, rosaryPlaceKey, unfinishedRosary, type RosaryPick } from "@/lib/rosaryPlace";
 import { buildSteps, mysteriesOf, SET_KEYS, type SetKey } from "@/lib/rosarySteps";
-
-/** Which Rosary: a set of mysteries, and one decade of it or (null) all five. */
-interface Pick { set: SetKey; only: number | null }
 
 const DAYS: Record<SetKey, string> = {
   Joyful: "Mondays and Saturdays", Luminous: "Thursdays",
   Sorrowful: "Tuesdays and Fridays", Glorious: "Wednesdays and Sundays",
 };
-const LAST_KEY = "ora-rosary";
-const DAY_MS = 24 * 60 * 60 * 1000;
-const placeKey = ({ set, only }: Pick) => `rosary:${set}:${only ?? "all"}`;
-
-/** The Rosary left unfinished in the last day, if there is one. */
-function unfinished(): Pick | null {
-  try {
-    const { set, only, at } = JSON.parse(localStorage.getItem(LAST_KEY) ?? "{}");
-    const known = SET_KEYS.includes(set) && Date.now() - at < DAY_MS;
-    return known && localStorage.getItem(`pw-pos:${placeKey({ set, only })}`) ? { set, only } : null;
-  } catch {
-    return null;
-  }
-}
 
 export default function RosaryPage() {
   // Unknown until the page is on the phone: only the phone knows the day and the place.
-  const [pick, setPick] = useState<Pick | null>(null);
+  const [pick, setPick] = useState<RosaryPick | null>(null);
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPick(unfinished() ?? { set: WEEKDAY_SET[new Date().getDay()], only: null });
+    setPick(unfinishedRosary() ?? { set: WEEKDAY_SET[new Date().getDay()], only: null });
   }, []);
   const steps = useMemo(() => (pick ? buildSteps(pick.set, pick.only) : []), [pick]);
   if (!pick) return null;
@@ -46,15 +30,15 @@ export default function RosaryPage() {
   const today = WEEKDAY_SET[new Date().getDay()] === set;
   return (
     <BeadPrayer
-      key={placeKey(pick)}
+      key={rosaryPlaceKey(pick)}
       steps={steps}
-      storageKey={placeKey(pick)}
+      storageKey={rosaryPlaceKey(pick)}
       name={only === null ? "the Rosary" : "a decade of the Rosary"}
       about={`The ${set} Mysteries${today ? ", as the Church prays them today" : ` are usually prayed on ${DAYS[set]}`}.`}
       art="section-rosary"
       journey="rosary"
       doneHref="/"
-      onBegin={() => { try { localStorage.setItem(LAST_KEY, JSON.stringify({ set, only, at: Date.now() })); } catch { /* ignore */ } }}
+      onBegin={() => rememberRosary(pick)}
       picture={(i) => {
         const { mystery, bead } = steps[i];
         return mystery >= 0 && hasSlides(set) ? <RosarySlide set={set} mysteryIdx={mystery} bead={bead} /> : null;

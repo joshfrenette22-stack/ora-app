@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from "next";
+import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -6,6 +7,10 @@ import { VoiceProvider } from "@/components/VoiceProvider";
 import { NowPlayingProvider } from "@/components/NowPlayingProvider";
 import { SplashScreen } from "@/components/SplashScreen";
 import { UpdateChecker } from "@/components/UpdateChecker";
+
+// Kept with the app, not fetched from Google each visit, so the words show sooner.
+const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], variable: "--font-jakarta" });
+const fraunces = Fraunces({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-fraunces" });
 
 export const metadata: Metadata = {
   title: "Prayer Warrior",
@@ -36,7 +41,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="h-full antialiased">
+    <html lang="en" className={`${jakarta.variable} ${fraunces.variable} h-full antialiased`}>
       <body className="min-h-full flex flex-col" style={{ fontFamily: "var(--font-body)" }}>
         <ThemeProvider>
           <VoiceProvider>

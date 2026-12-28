@@ -1,5 +1,6 @@
 "use client";
-import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Cross, Logomark } from "./Sacred";
 import { SeasonBadge, LucideIcon } from "./UI";
@@ -8,39 +9,39 @@ import { fetchToday } from "@/lib/todayData";
 import { FloatingPlayer, MediaSessionManager } from "./PrayerPlayer";
 import { SearchOverlay } from "./SearchOverlay";
 
+/** The four places of the app. Everything prayed lives under Pray. */
 const NAV = [
-  { id: "/", label: "Today", short: "Today", lucide: "sun" },
-  { id: "/readings", label: "Daily Mass Readings", short: "Readings", lucide: "book-open" },
-  { id: "/hours", label: "Liturgy of the Hours", short: "Hours", lucide: "clock" },
-  { id: "/rosary", label: "The Holy Rosary", short: "Rosary", cross: true },
-  { id: "/playlist", label: "My Playlist", short: "Playlist", lucide: "list-music" },
-  { id: "/saints", label: "Saints", short: "Saints", lucide: "flame" },
-  { id: "/calendar", label: "Calendar", short: "Calendar", lucide: "calendar" },
+  { id: "/", label: "Today", lucide: "sun" },
+  { id: "/pray", label: "Pray", cross: true },
+  { id: "/readings", label: "Readings", lucide: "book-open" },
+  { id: "/calendar", label: "Church year", lucide: "calendar" },
 ];
 
-// Sidebar-only entries — the phone bottom nav stays at seven tabs, and these
-// remain reachable there through the Today page cards.
-const NAV_MORE = [
-  { id: "/devotions", label: "Devotions", short: "Devotions", lucide: "bell" },
-  { id: "/confession", label: "Confession", short: "Confession", lucide: "heart" },
+// Shortcuts under Pray, on a computer only: a phone finds them on the Pray page.
+const PRAY_LINKS = [
+  { id: "/rosary", label: "The Rosary" },
+  { id: "/hours", label: "The Hours" },
+  { id: "/devotions", label: "Devotions" },
+  { id: "/confession", label: "Confession" },
+  { id: "/playlist", label: "My playlist" },
 ];
 
-// Sub-pages highlight their section in the sidebar and get a back button in
-// the content bar pointing at their parent.
+// Where the back button goes, and so which of the four places a page belongs to.
 const PARENT: Record<string, string> = {
-  "/holy-face": "/devotions",
-  "/divine-mercy": "/devotions",
-  "/auxilium": "/devotions",
-  "/practice-love": "/devotions",
-  "/devotions": "/",
-  "/confession": "/",
+  "/rosary": "/pray",
+  "/hours": "/pray",
+  "/devotions": "/pray",
+  "/holy-face": "/pray",
+  "/divine-mercy": "/pray",
+  "/auxilium": "/pray",
+  "/practice-love": "/pray",
+  "/confession": "/pray",
+  "/playlist": "/pray",
+  "/saints": "/calendar",
   "/settings": "/",
 };
 
-function navActive(pathname: string): string {
-  if (PARENT[pathname] === "/devotions") return "/devotions";
-  return pathname;
-}
+const navActive = (pathname: string) => (pathname === "/settings" ? "" : PARENT[pathname] ?? pathname);
 
 // Sunday lectionary cycle (A/B/C). The liturgical year is named for the
 // calendar year it ends in; it begins on the First Sunday of Advent
@@ -56,13 +57,14 @@ function lectionaryYear(now: Date): string {
 
 const TITLES: Record<string, [string, string | null]> = {
   "/": ["Today", null],
+  "/pray": ["Pray", null],
   "/readings": ["Daily Mass Readings", null],
   "/hours": ["Liturgy of the Hours", "The Divine Office"],
   "/rosary": ["The Holy Rosary", null],
   "/holy-face": ["Chaplet of the Holy Face", null],
   "/divine-mercy": ["Divine Mercy Chaplet", null],
   "/saints": ["Saint of the Day", null],
-  "/calendar": ["Church Calendar", null],
+  "/calendar": ["The Church year", null],
   "/playlist": ["My Playlist", "Build your prayer sequence"],
   "/devotions": ["Devotions", "Prayers for every hour"],
   "/auxilium": ["Auxilium Christianorum", "Help of Christians · Daily Prayers"],
@@ -71,7 +73,7 @@ const TITLES: Record<string, [string, string | null]> = {
   "/settings": ["Settings", "Voice & display"],
 };
 
-function Sidebar({ active, onChange }: { active: string; onChange: (id: string) => void }) {
+function Sidebar({ active, pathname }: { active: string; pathname: string }) {
   const { night, setNight } = useTheme();
   // Empty until the day is known: a guess would be read as today's.
   const [lit, setLit] = useState<{ label: string; badgeSeason: string } | null>(null);
@@ -101,45 +103,32 @@ function Sidebar({ active, onChange }: { active: string; onChange: (id: string) 
           PRAYER<br />WARRIOR
         </div>
       </div>
-      <div style={{ padding: "0 14px", display: "flex", flexDirection: "column", gap: 3 }}>
+      <nav aria-label="Main" style={{ padding: "0 14px", display: "flex", flexDirection: "column", gap: 3 }}>
         {NAV.map((n) => {
           const on = active === n.id;
           return (
-            <button key={n.id} onClick={() => onChange(n.id)} style={{
-              display: "flex", alignItems: "center", gap: 13, padding: "11px 14px", borderRadius: 12,
-              border: "none", cursor: "pointer", textAlign: "left", width: "100%",
-              background: on ? "var(--gold-faint)" : "transparent",
-              color: on ? "var(--gold-deep)" : "var(--ink-500)",
-              fontFamily: "var(--font-body)", fontSize: 15.5, fontWeight: on ? 700 : 500,
-              transition: "background .14s, color .14s",
-            }}>
-              <span style={{ width: 22, display: "grid", placeItems: "center", color: on ? "var(--gold)" : "var(--stone-400)" }}>
-                {n.cross ? <Cross size={17} /> : <LucideIcon name={n.lucide!} size={19} stroke={on ? 2 : 1.7} />}
-              </span>
-              {n.label}
-            </button>
+            <Fragment key={n.id}>
+              <Link href={n.id} aria-current={pathname === n.id ? "page" : undefined} style={{
+                display: "flex", alignItems: "center", gap: 13, padding: "11px 14px", borderRadius: 12, textDecoration: "none",
+                background: on ? "var(--gold-faint)" : "transparent",
+                color: on ? "var(--gold-deep)" : "var(--ink-500)",
+                fontFamily: "var(--font-body)", fontSize: 16, fontWeight: on ? 700 : 500,
+              }}>
+                <span style={{ width: 22, display: "grid", placeItems: "center", color: on ? "var(--gold)" : "var(--stone-400)" }}>
+                  {n.cross ? <Cross size={17} /> : <LucideIcon name={n.lucide!} size={19} stroke={on ? 2 : 1.7} />}
+                </span>
+                {n.label}
+              </Link>
+              {n.id === "/pray" && PRAY_LINKS.map((l) => (
+                <Link key={l.id} href={l.id} aria-current={pathname === l.id ? "page" : undefined}
+                  style={{ padding: "8px 14px 8px 49px", borderRadius: 12, textDecoration: "none", fontFamily: "var(--font-body)", fontSize: 15, fontWeight: pathname === l.id ? 700 : 500, color: pathname === l.id ? "var(--gold-deep)" : "var(--ink-500)" }}>
+                  {l.label}
+                </Link>
+              ))}
+            </Fragment>
           );
         })}
-        <div style={{ height: 1, background: "var(--stone-200)", margin: "12px 10px" }} />
-        {NAV_MORE.map((n) => {
-          const on = active === n.id;
-          return (
-            <button key={n.id} onClick={() => onChange(n.id)} style={{
-              display: "flex", alignItems: "center", gap: 13, padding: "11px 14px", borderRadius: 12,
-              border: "none", cursor: "pointer", textAlign: "left", width: "100%",
-              background: on ? "var(--gold-faint)" : "transparent",
-              color: on ? "var(--gold-deep)" : "var(--ink-500)",
-              fontFamily: "var(--font-body)", fontSize: 15.5, fontWeight: on ? 700 : 500,
-              transition: "background .14s, color .14s",
-            }}>
-              <span style={{ width: 22, display: "grid", placeItems: "center", color: on ? "var(--gold)" : "var(--stone-400)" }}>
-                <LucideIcon name={n.lucide} size={19} stroke={on ? 2 : 1.7} />
-              </span>
-              {n.label}
-            </button>
-          );
-        })}
-      </div>
+      </nav>
       <div style={{ marginTop: "auto", padding: "0 22px" }}>
         <div style={{ height: 1, background: "var(--stone-200)", margin: "0 0 16px" }} />
         <SeasonBadge season={lit?.badgeSeason}>{lit?.label ?? " "}</SeasonBadge>
@@ -175,17 +164,13 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string | null; 
   // for the person's own time zone. They stay empty until known.
   const [liveSub, setLiveSub] = useState<{ pathname: string; text: string } | null>(null);
   useEffect(() => {
-    let alive = true;
     const now = new Date();
     if (pathname === "/readings") {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setLiveSub({ pathname, text: `Lectionary · Year ${lectionaryYear(now)}` });
     } else if (pathname === "/") {
-      const weekday = now.toLocaleDateString("en-US", { weekday: "long" });
-      setLiveSub({ pathname, text: weekday });
-      fetchToday().then((d) => { if (alive) setLiveSub({ pathname, text: `${weekday} · ${d.liturgical.label}` }); }).catch(() => {});
+      setLiveSub({ pathname, text: now.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) });
     }
-    return () => { alive = false; };
   }, [pathname]);
 
   const shownSub = liveSub?.pathname === pathname ? liveSub.text : sub;
@@ -235,10 +220,11 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string | null; 
   );
 }
 
-function BottomNav({ active, onChange }: { active: string; onChange: (id: string) => void }) {
+function BottomNav({ active }: { active: string }) {
   return (
     <nav
       className="pw-bottomnav"
+      aria-label="Main"
       style={{
         position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50,
         background: "var(--bone-raised)", borderTop: "1px solid var(--stone-200)",
@@ -250,23 +236,20 @@ function BottomNav({ active, onChange }: { active: string; onChange: (id: string
       {NAV.map((n) => {
         const on = active === n.id;
         return (
-          <button
+          <Link
             key={n.id}
-            onClick={() => onChange(n.id)}
-            aria-label={n.label}
+            href={n.id}
+            aria-current={on ? "page" : undefined}
             style={{
-              flex: 1, display: "flex", flexDirection: "column", alignItems: "center", gap: 4,
-              padding: "9px 2px 7px", border: "none", background: "transparent", cursor: "pointer",
-              color: on ? "var(--gold-deep)" : "var(--stone-400)",
+              flex: 1, minWidth: 0, minHeight: 66, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", gap: 4,
+              textDecoration: "none", color: on ? "var(--gold-deep)" : "var(--ink-500)",
             }}
           >
-            <span style={{ display: "grid", placeItems: "center", height: 26, width: 46, borderRadius: 999, background: on ? "var(--gold-faint)" : "transparent", color: on ? "var(--gold)" : "var(--stone-400)", transition: "background .15s" }}>
-              {n.cross ? <Cross size={17} /> : <LucideIcon name={n.lucide!} size={20} stroke={on ? 2 : 1.7} />}
+            <span style={{ display: "grid", placeItems: "center", height: 28, width: 56, borderRadius: 999, background: on ? "var(--gold-faint)" : "transparent" }}>
+              {n.cross ? <Cross size={19} /> : <LucideIcon name={n.lucide!} size={22} stroke={on ? 2 : 1.7} />}
             </span>
-            <span style={{ fontFamily: "var(--font-display)", fontSize: 11, letterSpacing: ".01em", fontWeight: on ? 700 : 500 }}>
-              {n.short}
-            </span>
-          </button>
+            <span style={{ fontFamily: "var(--font-display)", fontSize: 13, fontWeight: on ? 700 : 600 }}>{n.label}</span>
+          </Link>
         );
       })}
     </nav>
@@ -304,7 +287,7 @@ export function AppShell({ children }: { children: ReactNode }) {
 
   return (
     <div style={{ height: "100vh", display: "flex", fontFamily: "var(--font-body)" }}>
-      <Sidebar active={active} onChange={(id) => router.push(id)} />
+      <Sidebar active={active} pathname={pathname} />
       <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "var(--bone)", minWidth: 0 }}>
         <ContentBar
           title={HERO_PAGES.has(pathname) ? null : titleEntry[0]}
@@ -318,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <FloatingPlayer />
       <MediaSessionManager />
-      <BottomNav active={active} onChange={(id) => router.push(id)} />
+      <BottomNav active={active} />
       {searchOpen && <SearchOverlay onClose={() => setSearchOpen(false)} />}
     </div>
   );

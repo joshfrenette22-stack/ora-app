@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Kicker, LucideIcon } from "@/components/UI";
 import { useVoice } from "@/components/VoiceProvider";
 import { useTheme } from "@/components/ThemeProvider";
+import { NameField } from "@/components/NameField";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
 import { VOICES, VOICE_TIERS, TIER_NAME, TIER_NOTE, type Voice } from "@/lib/voices";
 import { PREVIEW_TEXT, SPEEDS } from "@/lib/narration";
@@ -217,7 +218,8 @@ export default function SettingsPage() {
 
       {/* Display section */}
       <div style={{ height: 1, background: "var(--stone-200)", margin: "10px 0 26px" }} />
-      <Kicker style={{ marginBottom: 14 }}>Display</Kicker>
+      <Kicker style={{ marginBottom: 14 }}>You and the screen</Kicker>
+      <NameField />
       <div style={{
         display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10,
         padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",

@@ -45,7 +45,7 @@ function Art({ name }: { name: IllustrationKey }) {
  * kept on the phone under `storageKey` until the prayer is finished or begun again.
  * To show another prayer, give the component another `key` along with its steps.
  */
-export function BeadPrayer({ steps, storageKey, name, about, art, journey = "devotion", options, onBegin, picture, after, doneHref = "/devotions" }: {
+export function BeadPrayer({ steps, storageKey, name, about, art, journey = "devotion", options, onBegin, picture, after, doneHref = "/pray" }: {
   steps: BeadStep[];
   storageKey: string;
   name: string;

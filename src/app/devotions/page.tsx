@@ -150,6 +150,9 @@ export default function DevotionsPage() {
     const [y, m, d] = localDateISO().split("-").map(Number);
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEaster(reginaCaeliDay(new Date(Date.UTC(y, m - 1, d))));
+    // "/devotions#angelus" opens that prayer.
+    const asked = window.location.hash.slice(1);
+    if (asked in DEVOTIONS) setOpen(asked as DevotionKey);
   }, []);
   const rows = ORDER.map((r) => (r.key === "angelus" && easter ? { ...r, key: "regina" as const } : r));
 

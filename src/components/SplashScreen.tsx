@@ -3,15 +3,10 @@
 import { useEffect, useState } from "react";
 import { Logomark, RoseWindow, Fleuron } from "./Sacred";
 
-// An animated welcome loader shown when the app opens. Name collection and
-// onboarding are handled separately by the Supabase-backed WelcomeOverlay, which
-// sits beneath this (lower z-index) and is revealed once the splash fades.
-//
-// Gated per session (sessionStorage) so it greets you on each fresh launch
-// without nagging within a session. Switch SHOWN_KEY to localStorage to show it
-// only once, ever.
+// An animated welcome, shown the first time the app is ever opened on a phone or
+// computer. After that the app opens straight on the day.
 const SHOWN_KEY = "pw-splash-shown";
-const HOLD_MS = 2600; // time the welcome is held before it auto-fades
+const HOLD_MS = 2000; // time the welcome is held before it auto-fades
 const FADE_MS = 650;  // fade-out duration
 
 type Phase = "hidden" | "in" | "out";
@@ -23,9 +18,10 @@ export function SplashScreen() {
 
   useEffect(() => {
     let shown = false;
-    try { shown = sessionStorage.getItem(SHOWN_KEY) === "1"; } catch { /* blocked */ }
+    // A kept name or prayer day means they've been here before.
+    try { shown = !!(localStorage.getItem(SHOWN_KEY) ?? localStorage.getItem("ora_user_name") ?? localStorage.getItem("ora-journey")); } catch { shown = true; }
     if (shown) return;
-    try { sessionStorage.setItem(SHOWN_KEY, "1"); } catch { /* blocked */ }
+    try { localStorage.setItem(SHOWN_KEY, "1"); } catch { /* blocked */ }
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setPhase("in");
     const t = setTimeout(() => setPhase("out"), HOLD_MS);
@@ -47,7 +43,7 @@ export function SplashScreen() {
       aria-label="Prayer Warrior"
       onClick={() => setPhase("out")}
       style={{
-        position: "fixed", inset: 0, zIndex: 310, // above the onboarding overlay (300)
+        position: "fixed", inset: 0, zIndex: 310,
         display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
         background: "var(--surface-ink)",
         cursor: "pointer",

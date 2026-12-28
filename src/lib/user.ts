@@ -10,6 +10,10 @@ export function getCachedName(): string | null {
 
 /** Save display name locally and to Supabase profile. */
 export async function setUserName(name: string) {
+  if (!name) {
+    localStorage.removeItem(STORAGE_KEY);
+    return;
+  }
   localStorage.setItem(STORAGE_KEY, name);
 
   // Ensure we have an anonymous session
@@ -29,12 +33,7 @@ export async function setUserName(name: string) {
   }
 }
 
-/** Check if the user has completed onboarding (has a name set). */
-export function hasCompletedOnboarding(): boolean {
-  return !!getCachedName();
-}
-
-/** Ensure an anonymous auth session exists (call on app start). */
+/** Ensure an anonymous auth session exists (called before a prayer is counted). */
 export async function ensureSession() {
   const { data: { user } } = await supabase.auth.getUser();
   if (!user) {

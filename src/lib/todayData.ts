@@ -5,10 +5,10 @@ import { localDateISO } from "./clientDate";
 
 export interface TodayData {
   date: string;
-  liturgical: { label: string; badgeSeason: string; name: string; rank: string };
-  verse: { text: string; cite: string };
-  saint: { name: string; title: string; rank: string; rankLabel: string; hasLife: boolean };
-  church: { label: string; text: string }[];
+  liturgical: { label: string; color: string; badgeSeason: string; name: string; rank: string };
+  /** What the day asks, such as a fast. */
+  rules: string[];
+  saint: { name: string; line: string; rankLabel: string };
   readings: {
     first: { cite: string; title: string };
     psalm: { cite: string; title: string };

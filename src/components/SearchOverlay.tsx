@@ -11,12 +11,13 @@ import { markPrayed } from "@/lib/journey";
 // Every place in the app, searchable alongside the prayer catalog.
 const SECTIONS: { label: string; sub: string; href: string; lucide?: string; cross?: boolean; terms?: string }[] = [
   { label: "Today", sub: "Home", href: "/", lucide: "sun" },
+  { label: "Pray", sub: "Every prayer in one place", href: "/pray", cross: true, terms: "prayers" },
   { label: "Daily Mass Readings", sub: "Lectionary of the day", href: "/readings", lucide: "book-open", terms: "gospel psalm first reading mass" },
   { label: "Liturgy of the Hours", sub: "The Divine Office", href: "/hours", lucide: "clock", terms: "office lauds vespers compline sext breviary" },
   { label: "The Holy Rosary", sub: "Bead by bead, silent or read aloud", href: "/rosary", cross: true, terms: "mysteries joyful sorrowful glorious luminous beads" },
   { label: "My Playlist", sub: "Your prayer sequence", href: "/playlist", lucide: "list-music" },
   { label: "Saint of the Day", sub: "Life, patronage & feast", href: "/saints", lucide: "flame", terms: "saints feast" },
-  { label: "Liturgical Calendar", sub: "Feasts & seasons", href: "/calendar", lucide: "calendar", terms: "month feast season" },
+  { label: "The Church year", sub: "Feasts & seasons", href: "/calendar", lucide: "calendar", terms: "month feast season calendar liturgical" },
   { label: "Devotions", sub: "Chaplets & prayers", href: "/devotions", lucide: "bell", terms: "angelus divine mercy michael memorare" },
   { label: "Divine Mercy Chaplet", sub: "Five decades, in silence or read aloud", href: "/divine-mercy", lucide: "heart", terms: "faustina three o'clock" },
   { label: "Chaplet of the Holy Face", sub: "Bead by bead, silent or read aloud", href: "/holy-face", cross: true, terms: "chaplet reparation" },
@@ -69,7 +70,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
   }, [q]);
 
   const sectionHits = useMemo(() => {
-    if (!q) return SECTIONS.slice(1, 5);
+    if (!q) return SECTIONS.slice(1, 6);
     return SECTIONS
       .map((s) => ({ s, r: Math.max(score(s.label, q), score(s.sub, q) * 0.9, score(s.terms ?? "", q) * 0.8) }))
       .filter((x) => x.r > 0)

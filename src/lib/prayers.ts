@@ -1,4 +1,5 @@
 import { supabase } from "./supabase";
+import { ensureSession } from "./user";
 
 export interface PrayerLog {
   prayer_type: string;
@@ -9,6 +10,8 @@ export interface PrayerLog {
 
 /** Log a completed prayer. Works for both authed and anonymous users. */
 export async function logPrayer(log: PrayerLog) {
+  // Only someone who prays gets a (nameless) account; opening the app makes none.
+  await ensureSession().catch(() => {});
   const { data: { user } } = await supabase.auth.getUser();
   await supabase.from("prayer_logs").insert({
     user_id: user?.id ?? null,

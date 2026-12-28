@@ -46,8 +46,10 @@ export default function HoursPage() {
   const officeRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
-    const now = getCurrentHour();
-    const asked = new URLSearchParams(window.location.search).get("date");
+    // "/hours?hour=night" opens that hour, and "?date=2027-03-26" that day.
+    const query = new URLSearchParams(window.location.search);
+    const now = HOURS.find((h) => HOUR_KEYS[h.name] === query.get("hour"))?.name ?? getCurrentHour();
+    const asked = query.get("date");
     const day = asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : null;
     /* eslint-disable react-hooks/set-state-in-effect */
     setSelected(now);
