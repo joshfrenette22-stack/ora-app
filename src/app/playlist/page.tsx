@@ -97,7 +97,7 @@ function PrayerPicker({ onAdd, onClose, existing }: { onAdd: (id: string) => voi
               onClick={() => setCat(null)}
               style={{
                 padding: "7px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-                fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 600,
+                fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
                 background: !cat ? "var(--ink)" : "var(--stone-100)",
                 color: !cat ? "var(--gold-bright)" : "var(--stone-400)",
                 whiteSpace: "nowrap", flexShrink: 0,
@@ -111,7 +111,7 @@ function PrayerPicker({ onAdd, onClose, existing }: { onAdd: (id: string) => voi
                 onClick={() => setCat(cat === c ? null : c)}
                 style={{
                   padding: "7px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-                  fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 600,
+                  fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
                   background: cat === c ? "var(--ink)" : "var(--stone-100)",
                   color: cat === c ? "var(--gold-bright)" : "var(--stone-400)",
                   whiteSpace: "nowrap", flexShrink: 0,
@@ -156,7 +156,7 @@ function PrayerPicker({ onAdd, onClose, existing }: { onAdd: (id: string) => voi
                   )}
                 </div>
                 <span style={{
-                  fontFamily: "var(--font-display)", fontSize: 10, fontWeight: 600,
+                  fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
                   color: "var(--stone-400)", letterSpacing: ".02em",
                   padding: "4px 10px", borderRadius: 999, background: "var(--stone-100)",
                   flexShrink: 0,
@@ -232,7 +232,7 @@ function PlaylistItem({
           width: 30, height: 30, borderRadius: "50%", flexShrink: 0,
           background: isActive ? "var(--gold-deep)" : "var(--stone-100)",
           color: isActive ? "#fff" : "var(--stone-400)",
-          fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700,
+          fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 700,
           display: "grid", placeItems: "center",
         }}>
           {isActive && isPlaying ? <LucideIcon name="volume-2" size={14} /> : index + 1}
@@ -248,7 +248,7 @@ function PlaylistItem({
             {prayer.title}
           </div>
           {prayer.sub && (
-            <div style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--stone-400)", marginTop: 1 }}>
+            <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 1 }}>
               {prayer.sub}
             </div>
           )}
@@ -343,7 +343,7 @@ function NextUp({ prayers, currentIndex, playing }: { prayers: Prayer[]; current
                 {current.title}
               </div>
               {current.sub && (
-                <div style={{ fontFamily: "var(--font-body)", fontSize: 12, color: "var(--stone-400)" }}>
+                <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)" }}>
                   {current.sub}
                 </div>
               )}
@@ -374,7 +374,7 @@ function NextUp({ prayers, currentIndex, playing }: { prayers: Prayer[]; current
           >
             <span style={{
               width: 26, height: 26, borderRadius: "50%", background: "var(--stone-100)",
-              color: "var(--stone-400)", fontFamily: "var(--font-display)", fontSize: 11, fontWeight: 700,
+              color: "var(--stone-400)", fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 700,
               display: "grid", placeItems: "center", flexShrink: 0,
             }}>
               {currentIndex + 2 + i}
@@ -494,7 +494,7 @@ export default function PlaylistPage() {
                   display: "inline-flex", alignItems: "center", gap: 6,
                   padding: "10px 16px", borderRadius: 999, border: "none",
                   background: "transparent", cursor: "pointer",
-                  fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 600,
+                  fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
                   color: "var(--stone-400)",
                 }}
               >

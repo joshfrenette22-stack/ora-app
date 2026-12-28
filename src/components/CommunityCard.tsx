@@ -28,7 +28,7 @@ export function CommunityCard() {
     }}>
       <div style={{
         fontFamily: "var(--font-display)",
-        fontSize: 11,
+        fontSize: 13,
         fontWeight: 600,
         letterSpacing: ".04em",
         color: "rgba(239,230,214,0.5)",

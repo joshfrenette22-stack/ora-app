@@ -78,8 +78,12 @@ export default function SaintsPage() {
   const [failed, setFailed] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
 
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setDate(localDateISO()); }, []);
+  // "/saints?date=2027-03-26" opens another day; the calendar links there.
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("date");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setDate(asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : localDateISO());
+  }, []);
 
   const day = date ? days[date] : undefined;
   const missing = !!date && !day;
@@ -145,12 +149,11 @@ export default function SaintsPage() {
               </section>
             )}
 
-            {day.gospel && isToday && (
-              <Link href="/readings" style={{ ...META, fontSize: 16, color: "var(--gold-deep)", display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, textDecoration: "none" }}>
-                Read today’s Gospel: {day.gospel} <LucideIcon name="arrow-right" size={16} />
+            {day.gospel && (
+              <Link href={`/readings?date=${date}`} style={{ ...META, fontSize: 16, color: "var(--gold-deep)", display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, textDecoration: "none" }}>
+                Read the Gospel: {day.gospel} <LucideIcon name="arrow-right" size={16} />
               </Link>
             )}
-            {day.gospel && !isToday && <div style={{ ...META, fontSize: 16 }}>Gospel of the day: {day.gospel}</div>}
           </>
         ) : failed && failed === date ? (
           <div style={{ display: "grid", gap: 14, justifyItems: "start" }}>

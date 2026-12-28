@@ -8,5 +8,5 @@ export const dynamic = "force-dynamic";
 export async function GET(request: NextRequest) {
   const date = parseDate(request.nextUrl.searchParams.get("date"));
   const [readings, lit] = await Promise.all([getDailyReadings(date, request.nextUrl.searchParams.get("mass")), churchDay(date)]);
-  return Response.json({ ...readings, liturgical: { season: lit.season, label: lit.label, color: lit.color } });
+  return Response.json({ ...readings, liturgical: { name: lit.name, season: lit.season, label: lit.label, color: lit.color } });
 }

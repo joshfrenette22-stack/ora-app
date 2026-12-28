@@ -15,7 +15,7 @@ export function SeasonBadge({ season = "green", children, dark = false }: { seas
   const s = LIT[season] || LIT.green;
   const c = dark ? "var(--gold-bright)" : s.c;
   return (
-    <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 11.5, letterSpacing: ".02em", color: c, display: "inline-flex", alignItems: "center", gap: 7 }}>
+    <span style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".02em", color: c, display: "inline-flex", alignItems: "center", gap: 7 }}>
       <span style={{ width: 7, height: 7, borderRadius: "50%", background: dark ? "var(--gold-bright)" : s.c }} />
       {children || s.label}
     </span>
@@ -24,7 +24,7 @@ export function SeasonBadge({ season = "green", children, dark = false }: { seas
 
 export function Kicker({ children, style = {} }: { children: ReactNode; style?: CSSProperties }) {
   return (
-    <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 12.5, letterSpacing: ".01em", color: "var(--ink-700)", ...style }}>
+    <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".01em", color: "var(--ink-700)", ...style }}>
       {children}
     </div>
   );
@@ -138,7 +138,7 @@ export function SurfaceCard({ kicker, title, meta, onClick, lucide, motif, cta }
         <div style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 22, color: "var(--ink)", marginTop: 3 }}>{title}</div>
         <div style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--stone-400)", marginTop: 2, overflow: "hidden", textOverflow: "ellipsis" }}>{meta}</div>
         {cta && (
-          <div style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 12, fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".01em", color: "var(--gold-deep)" }}>
+          <div style={{ position: "relative", display: "inline-flex", alignItems: "center", gap: 5, marginTop: 12, fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em", color: "var(--gold-deep)" }}>
             {cta}<LucideIcon name="arrow-right" size={14} />
           </div>
         )}

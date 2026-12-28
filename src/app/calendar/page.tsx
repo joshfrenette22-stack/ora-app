@@ -100,7 +100,7 @@ export default function CalendarPage() {
                 <span style={{ background: on ? "var(--bone)" : "transparent", borderRadius: "50%", padding: on ? 2 : 0, display: "grid" }}>
                   {d ? <LitDot color={d.color} size={big ? 10 : 7} /> : <span style={{ width: 7, height: 7 }} />}
                 </span>
-                <span className="pw-cal-name" style={{ fontFamily: "var(--font-body)", fontSize: 12, lineHeight: 1.3, textAlign: "center", color: on ? "var(--bone)" : "var(--ink-500)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
+                <span className="pw-cal-name" style={{ fontFamily: "var(--font-body)", fontSize: 13, lineHeight: 1.3, textAlign: "center", color: on ? "var(--bone)" : "var(--ink-500)", display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}>
                   {d && (d.feast || d.rank === "sunday") ? d.name : ""}
                 </span>
               </button>
@@ -140,10 +140,10 @@ export default function CalendarPage() {
               ))}
             </dl>
           )}
-          {selected === today && (
+          {selected && (
             <div style={{ display: "flex", flexWrap: "wrap", gap: 18 }}>
-              <Link href="/readings" style={{ ...META, fontSize: 16, color: "var(--gold-deep)", minHeight: 44, display: "inline-flex", alignItems: "center" }}>Read today’s Mass readings</Link>
-              <Link href="/saints" style={{ ...META, fontSize: 16, color: "var(--gold-deep)", minHeight: 44, display: "inline-flex", alignItems: "center" }}>Today’s saint</Link>
+              <Link href={`/readings?date=${selected}`} style={{ ...META, fontSize: 16, color: "var(--gold-deep)", minHeight: 44, display: "inline-flex", alignItems: "center" }}>Read the Mass readings</Link>
+              <Link href={`/saints?date=${selected}`} style={{ ...META, fontSize: 16, color: "var(--gold-deep)", minHeight: 44, display: "inline-flex", alignItems: "center" }}>About this day</Link>
             </div>
           )}
         </section>

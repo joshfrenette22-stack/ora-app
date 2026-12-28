@@ -146,7 +146,7 @@ export function JourneyCard() {
                   }}>
                     {p.label}
                   </div>
-                  <div style={{ fontFamily: "var(--font-body)", fontSize: 12.5, color: "var(--stone-400)", marginTop: 0 }}>
+                  <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 0 }}>
                     {p.sub}
                   </div>
                 </div>

@@ -4,8 +4,7 @@
 // Its optional opening and closing prayers are left out.
 
 import { ROSARY_PRAYERS } from "./content";
-import type { BeadStep } from "@/lib/beads";
-import { beadStep } from "@/lib/beads";
+import { beadStep, type BeadStep } from "@/lib/beads";
 
 const ETERNAL_FATHER = "Eternal Father, I offer thee the Body and Blood, Soul and Divinity of thy dearly beloved Son, our Lord Jesus Christ, in atonement for our sins and those of the whole world.";
 const PASSION = "For the sake of his sorrowful Passion, have mercy on us and on the whole world.";

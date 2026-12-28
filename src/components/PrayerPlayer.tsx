@@ -949,7 +949,7 @@ export function PlayerBar({
         }}>
           <div style={{
             fontFamily: "var(--font-display)",
-            fontSize: 12.5,
+            fontSize: 13,
             fontWeight: 600,
             color: fg,
             whiteSpace: "nowrap",
@@ -962,7 +962,7 @@ export function PlayerBar({
           {count > 1 && (
             <div style={{
               fontFamily: "var(--font-display)",
-              fontSize: 10.5,
+              fontSize: 13,
               color: subtle,
               flexShrink: 0,
               fontVariantNumeric: "tabular-nums",
@@ -1024,7 +1024,7 @@ export function PlayerBar({
         title="Reading speed"
         style={{
           fontFamily: "var(--font-display)",
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: 700,
           letterSpacing: ".02em",
           color: accent,
@@ -1138,7 +1138,7 @@ import type { IllustrationKey } from "@/lib/illustrations";
 import { ILLUSTRATIONS } from "@/lib/illustrations";
 
 /** Pages call this to register their narration for the floating player. */
-export function useRegisterNarration(narration: Narration, title: string, dark = false, illustration?: IllustrationKey, getImageSrc?: () => string | null) {
+export function useRegisterNarration(narration: Narration, title: string, dark = false, illustration?: IllustrationKey) {
   const { register, unregister } = useNowPlaying();
   // Keep a mutable ref so the getter always returns the latest narration
   // without needing to re-register on every render.
@@ -1146,17 +1146,17 @@ export function useRegisterNarration(narration: Narration, title: string, dark =
   useEffect(() => { narrationRef.current = narration; });
   const getterRef = useRef(() => narrationRef.current);
   useEffect(() => {
-    register(getterRef.current, title, dark, illustration, getImageSrc);
+    register(getterRef.current, title, dark, illustration);
     return () => unregister(getterRef.current);
-  }, [register, unregister, title, dark, illustration, getImageSrc]);
+  }, [register, unregister, title, dark, illustration]);
   // When several narrations are mounted at once (the devotions page renders one
   // per prayer), the single now-playing slot belongs to the last one registered.
   // Whichever narration actually starts playing must claim the slot, or the
   // floating player and OS media session bind to an idle sibling.
   const active = narration.status !== "idle";
   useEffect(() => {
-    if (active) register(getterRef.current, title, dark, illustration, getImageSrc);
-  }, [active, register, title, dark, illustration, getImageSrc]);
+    if (active) register(getterRef.current, title, dark, illustration);
+  }, [active, register, title, dark, illustration]);
 }
 
 /**
@@ -1337,7 +1337,7 @@ export function ListenButton({
         aria-label={`Speed ${speedLabel}`}
         style={{
           fontFamily: "var(--font-display)",
-          fontSize: 11.5,
+          fontSize: 13,
           fontWeight: 700,
           color: dark ? "var(--gold)" : "var(--gold-deep)",
           cursor: "pointer",
@@ -1357,7 +1357,7 @@ export function ListenButton({
 
 /** Rendered in AppShell — floating player above bottom nav with waveform. */
 export function FloatingPlayer() {
-  const { narration, title, illustration, imageSrc } = useNowPlayingLive();
+  const { narration, title, illustration } = useNowPlayingLive();
   const [expanded, setExpanded] = useState(false);
 
   // Close full-screen when playback stops (must use effect, not during render).
@@ -1372,7 +1372,7 @@ export function FloatingPlayer() {
   const playing = status === "playing";
 
   if (expanded) {
-    return <FullScreenPlayer narration={narration} title={title} illustration={illustration} imageSrc={imageSrc} onCollapse={() => setExpanded(false)} />;
+    return <FullScreenPlayer narration={narration} title={title} illustration={illustration} onCollapse={() => setExpanded(false)} />;
   }
 
   return (
@@ -1431,7 +1431,7 @@ export function FloatingPlayer() {
           }}>
             <div style={{
               fontFamily: "var(--font-display)",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 600,
               color: "var(--ink)",
               whiteSpace: "nowrap",
@@ -1444,7 +1444,7 @@ export function FloatingPlayer() {
             {count > 1 && (
               <div style={{
                 fontFamily: "var(--font-display)",
-                fontSize: 10,
+                fontSize: 13,
                 color: "var(--stone-400)",
                 flexShrink: 0,
                 fontVariantNumeric: "tabular-nums",
@@ -1510,7 +1510,6 @@ export function FloatingPlayer() {
 
 // ── Full-screen "Now Playing" view ────────────────────────────────────────────
 
-import Image from "next/image";
 import { Illustration } from "./Illustration";
 import { Cross } from "./Sacred";
 
@@ -1566,13 +1565,11 @@ function FullScreenPlayer({
   narration,
   title,
   illustration,
-  imageSrc,
   onCollapse,
 }: {
   narration: Narration;
   title: string;
   illustration?: IllustrationKey;
-  imageSrc?: string | null;
   onCollapse: () => void;
 }) {
   const { speed, setSpeed, voice, setVoice } = useVoice();
@@ -1645,7 +1642,7 @@ function FullScreenPlayer({
         </button>
         <div style={{
           fontFamily: "var(--font-display)",
-          fontSize: 11,
+          fontSize: 13,
           fontWeight: 600,
           letterSpacing: ".04em",
           color: "rgba(239,230,214,0.5)",
@@ -1660,7 +1657,7 @@ function FullScreenPlayer({
             aria-label={`Voice: ${voiceName(voice)}`}
             style={{
               display: "inline-flex", alignItems: "center", gap: 6,
-              fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 700,
+              fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 700,
               color: "var(--gold)", cursor: "pointer",
               border: "1px solid rgba(239,230,214,0.12)", background: "rgba(239,230,214,0.06)",
               borderRadius: 999, padding: "7px 12px", lineHeight: 1,
@@ -1675,7 +1672,7 @@ function FullScreenPlayer({
             aria-label={`Speed ${speedLabel}`}
             style={{
               fontFamily: "var(--font-display)",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 700,
               color: "var(--gold)",
               cursor: "pointer",
@@ -1708,7 +1705,7 @@ function FullScreenPlayer({
             }}
           >
             <div style={{ width: 38, height: 4, borderRadius: 2, background: "var(--stone-300)", alignSelf: "center", margin: "6px 0 10px" }} />
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 12, letterSpacing: ".03em", color: "var(--stone-400)", padding: "0 22px 8px", textTransform: "uppercase" }}>
+            <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".03em", color: "var(--stone-400)", padding: "0 22px 8px", textTransform: "uppercase" }}>
               Reading Voice
             </div>
             <div style={{ overflowY: "auto", padding: "0 12px" }}>
@@ -1754,14 +1751,14 @@ function FullScreenPlayer({
         position: "relative",
         zIndex: 1,
       }}>
-        {/* Illustration card — rosary slides override when available */}
+        {/* Illustration card */}
         <div style={{
           width: "100%",
           aspectRatio: "1",
           maxWidth: 320,
           borderRadius: 20,
           background: "rgba(239,230,214,0.04)",
-          border: imageSrc ? "1px solid rgba(210,107,67,0.18)" : "1px solid rgba(239,230,214,0.08)",
+          border: "1px solid rgba(239,230,214,0.08)",
           display: "grid",
           placeItems: "center",
           marginBottom: 36,
@@ -1769,16 +1766,7 @@ function FullScreenPlayer({
           boxShadow: "0 20px 60px rgba(0,0,0,0.4)",
           position: "relative",
         }}>
-          {imageSrc ? (
-            <Image
-              src={imageSrc}
-              alt=""
-              fill
-              sizes="320px"
-              style={{ objectFit: "cover", transition: "opacity 500ms var(--ease-sacred)" }}
-              draggable={false}
-            />
-          ) : illustration ? (
+          {illustration ? (
             <Illustration
               name={illustration}
               size={260}
@@ -1817,7 +1805,7 @@ function FullScreenPlayer({
           {count > 1 && (
             <div style={{
               fontFamily: "var(--font-display)",
-              fontSize: 11,
+              fontSize: 13,
               color: "rgba(239,230,214,0.35)",
               marginTop: 6,
               fontVariantNumeric: "tabular-nums",
@@ -1849,7 +1837,7 @@ function FullScreenPlayer({
           justifyContent: "space-between",
           marginBottom: 24,
           fontFamily: "var(--font-display)",
-          fontSize: 12,
+          fontSize: 13,
           fontVariantNumeric: "tabular-nums",
           color: "rgba(239,230,214,0.55)",
           letterSpacing: ".02em",
@@ -1933,7 +1921,7 @@ function FullScreenPlayer({
               color: "rgba(239,230,214,0.5)",
               cursor: "pointer",
               fontFamily: "var(--font-display)",
-              fontSize: 12,
+              fontSize: 13,
               fontWeight: 600,
               letterSpacing: ".02em",
             }}

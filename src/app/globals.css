@@ -16,8 +16,8 @@
   --surface-ink: #211D19;   /* dark header / immersive surfaces (charcoal) */
   --ink-800: #322C26;
   --ink-700: #4A4239;
-  --ink-500: #6E655A;
-  --stone-400: #9C9285;     /* secondary text */
+  --ink-500: #665D52;
+  --stone-400: #6E655A;     /* secondary text: 4.7 to 1 on the page */
   --stone-300: #C6BCAC;
   --stone-200: #E5DCCD;     /* borders */
   --stone-100: #EFE8DC;     /* hairlines */
@@ -25,7 +25,7 @@
   /* Accent — terracotta / coral (mapped onto the legacy "gold" tokens) */
   --gold: #D26B43;          /* accent */
   --gold-bright: #EFE6D6;   /* warm cream — text/elements on dark surfaces */
-  --gold-deep: #A8501F;     /* deep terracotta — accents on cream */
+  --gold-deep: #A14B1C;     /* deep terracotta — accents on cream */
   --gold-faint: #F6E5D9;    /* soft coral tint — selected / highlight */
   --gilt: linear-gradient(155deg, #E68A5E 0%, #D8703F 55%, #C25A2C 100%);
 
@@ -81,7 +81,7 @@
   --ink-800: #ECE4D6;
   --ink-700: #DDD3C3;
   --ink-500: #B3A899;
-  --stone-400: #948A7C;
+  --stone-400: #A0968A;
   --stone-300: #4E463C;
   --stone-200: #322C25;
   --stone-100: #28231E;
@@ -151,7 +151,21 @@ html { scroll-behavior: smooth; }
 .pw-bottomnav { display: none; }
 .pw-mobile-only { display: none; }
 .pw-search-row:hover { background: var(--stone-100); }
-.pw-rosary-sets { display: none; }
+
+/* ── Text size (ThemeProvider): the page inside the app's frame is drawn bigger ── */
+.pw-scroll > *, .pw-pray-in { zoom: var(--text-zoom, 1); }
+
+/* ── A prayer on beads, over the whole screen ──────────────────────────────── */
+.pw-pray { position: fixed; inset: 0; z-index: 60; background: var(--bone); overflow: hidden; }
+.pw-pray-in {
+  height: 100%; max-width: 600px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px;
+  padding: calc(14px + env(safe-area-inset-top, 0px)) 18px calc(18px + env(safe-area-inset-bottom, 0px));
+}
+/* Short prayers sit in the middle; long ones scroll under the buttons. */
+.pw-pray-words { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 12px; }
+.pw-pray-words::before, .pw-pray-words::after { content: ""; margin: auto; }
+.pw-pray-words > * { flex-shrink: 0; }
+@media (min-width: 769px) { .pw-pray { left: 256px; } }
 
 /* ── Prevent overflow globally ─────────────────────────────────────────────── */
 * { box-sizing: border-box; }
@@ -174,7 +188,7 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
 
   /* Bottom nav: with 7 tabs, keep each item tight so labels don't crowd. */
   .pw-bottomnav button { padding: 8px 1px 6px !important; }
-  .pw-bottomnav span:last-child { font-size: 9.5px !important; letter-spacing: 0 !important; }
+  .pw-bottomnav span:last-child { font-size: 11px !important; letter-spacing: 0 !important; }
 
   /* Page paddings shrink on phones. */
   .pw-today-pad { padding: 20px 16px 48px !important; }
@@ -189,7 +203,6 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
   .pw-feature-title { font-size: 24px !important; }
   .pw-reading-title { font-size: 28px !important; }
   .pw-saint-name { font-size: 30px !important; }
-  .pw-mystery-name { font-size: 26px !important; }
   .pw-hour-name { font-size: 22px !important; }
   .pw-devotion-title { font-size: 22px !important; }
 
@@ -207,17 +220,9 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
     padding: 24px 16px 40px !important;
   }
 
-  /* Rosary: hide the desktop side panel; show compact set pills instead. */
-  .pw-rosary-aside { display: none !important; }
-  .pw-rosary-sets { display: flex; }
-  .pw-rosary-main { padding: 24px 16px 32px !important; justify-content: flex-start !important; }
-
   /* Calendar: columns are too narrow for feast names on phones — show the
      liturgical-colour dot only; full names remain on desktop. */
   .pw-cal-name { display: none !important; }
-
-  /* Rosary prayer text */
-  .pw-rosary-main p { font-size: 19px !important; }
 
   /* Hours page */
   .pw-hours-card { padding: 22px 20px 22px !important; }
@@ -256,8 +261,6 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
   .pw-feature-title { font-size: 20px !important; }
   .pw-reading-title { font-size: 24px !important; }
   .pw-saint-name { font-size: 26px !important; }
-  .pw-mystery-name { font-size: 22px !important; }
-  .pw-rosary-main { padding: 20px 12px 28px !important; }
   /* Keep the top bar (and its Settings button) clear of the status bar /
      Dynamic Island — these phones (e.g. iPhone 15 Pro at 393px) fall under this
      breakpoint, so the safe-area inset must be preserved here too. */

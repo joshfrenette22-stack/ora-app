@@ -7,7 +7,7 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
   return (
     <div style={{ minHeight: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "48px 24px", gap: 14 }}>
       <Illustration name="app-icon-crucifix" size={160} invertOnDark opacity={0.55} />
-      <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".02em", color: "var(--gold-deep)" }}>
+      <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".02em", color: "var(--gold-deep)" }}>
         Something went wrong
       </div>
       <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 31, color: "var(--ink)", margin: 0, lineHeight: 1.15 }}>
@@ -19,13 +19,13 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
       <div style={{ display: "flex", gap: 12, flexWrap: "wrap", justifyContent: "center" }}>
         <button
           onClick={reset}
-          style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".01em", border: "none", borderRadius: 9, padding: "13px 24px", cursor: "pointer", background: "var(--gilt)", color: "#2A2008", boxShadow: "var(--shadow-gold)" }}
+          style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em", border: "none", borderRadius: 9, padding: "13px 24px", cursor: "pointer", background: "var(--gilt)", color: "#2A2008", boxShadow: "var(--shadow-gold)" }}
         >
           Try Again
         </button>
         <Link
           href="/"
-          style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".01em", borderRadius: 9, padding: "13px 24px", textDecoration: "none", color: "var(--gold-deep)", boxShadow: "inset 0 0 0 1.5px var(--gold)", display: "inline-flex", alignItems: "center" }}
+          style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em", borderRadius: 9, padding: "13px 24px", textDecoration: "none", color: "var(--gold-deep)", boxShadow: "inset 0 0 0 1.5px var(--gold)", display: "inline-flex", alignItems: "center" }}
         >
           Return Home
         </Link>

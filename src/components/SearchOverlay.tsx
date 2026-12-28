@@ -107,7 +107,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                 <LucideIcon name="arrow-left" size={17} />
               </button>
               <div style={{ minWidth: 0, flex: 1 }}>
-                <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 11, letterSpacing: ".02em", color: "var(--gold-deep)" }}>{reading.category}</div>
+                <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".02em", color: "var(--gold-deep)" }}>{reading.category}</div>
                 <div style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 19, color: "var(--ink)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{reading.title}</div>
               </div>
               <button onClick={close} aria-label="Close search" style={{ width: 36, height: 36, borderRadius: "50%", border: "none", background: "var(--stone-100)", color: "var(--stone-400)", cursor: "pointer", display: "grid", placeItems: "center", flexShrink: 0 }}>
@@ -157,7 +157,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
 
               {prayerHits.length > 0 && (
                 <>
-                  <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 10.5, letterSpacing: ".04em", color: "var(--stone-400)", padding: "8px 14px 4px", textTransform: "uppercase" }}>
+                  <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".04em", color: "var(--stone-400)", padding: "8px 14px 4px", textTransform: "uppercase" }}>
                     Prayers
                   </div>
                   {prayerHits.map((p) => (
@@ -167,7 +167,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                       </span>
                       <span style={{ minWidth: 0, flex: 1 }}>
                         <span style={{ display: "block", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{p.title}</span>
-                        <span style={{ display: "block", fontFamily: "var(--font-body)", fontSize: 12.5, color: "var(--stone-400)", marginTop: 1 }}>{p.sub ?? p.category}</span>
+                        <span style={{ display: "block", fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 1 }}>{p.sub ?? p.category}</span>
                       </span>
                       <span style={{ color: "var(--stone-300)", flexShrink: 0 }}><LucideIcon name="chevron-right" size={16} /></span>
                     </button>
@@ -177,7 +177,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
 
               {sectionHits.length > 0 && (
                 <>
-                  <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 10.5, letterSpacing: ".04em", color: "var(--stone-400)", padding: "12px 14px 4px", textTransform: "uppercase" }}>
+                  <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".04em", color: "var(--stone-400)", padding: "12px 14px 4px", textTransform: "uppercase" }}>
                     Go to
                   </div>
                   {sectionHits.map((s) => (
@@ -187,7 +187,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                       </span>
                       <span style={{ minWidth: 0, flex: 1 }}>
                         <span style={{ display: "block", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>{s.label}</span>
-                        <span style={{ display: "block", fontFamily: "var(--font-body)", fontSize: 12.5, color: "var(--stone-400)", marginTop: 1 }}>{s.sub}</span>
+                        <span style={{ display: "block", fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 1 }}>{s.sub}</span>
                       </span>
                       <span style={{ color: "var(--stone-300)", flexShrink: 0 }}><LucideIcon name="arrow-right" size={15} /></span>
                     </button>
@@ -196,7 +196,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
               )}
             </div>
 
-            <div className="pw-desktop-only" style={{ padding: "9px 16px", borderTop: "1px solid var(--stone-200)", fontFamily: "var(--font-display)", fontSize: 11, color: "var(--stone-400)", letterSpacing: ".03em", flexShrink: 0 }}>
+            <div className="pw-desktop-only" style={{ padding: "9px 16px", borderTop: "1px solid var(--stone-200)", fontFamily: "var(--font-display)", fontSize: 13, color: "var(--stone-400)", letterSpacing: ".03em", flexShrink: 0 }}>
               esc to close · press / anywhere to search
             </div>
           </>

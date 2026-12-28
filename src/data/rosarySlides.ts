@@ -2,11 +2,11 @@
 // 183 frames extracted from the original DVD slideshows (Joyful / Sorrowful /
 // Glorious). Luminous has no source slides and is intentionally omitted.
 //
-// Mapping to the rosary narration beads (see src/app/rosary/page.tsx):
+// Mapping to the rosary narration beads (see src/lib/rosarySteps.ts):
 //   bead 0       -> announcement card (shown during the mystery intro + Our Father)
 //   bead 1..10   -> the ten Hail Mary paintings
-//   bead 11      -> fruit-of-the-mystery card (shown during Glory Be + Fatima)
-// So each mystery has exactly 12 images, matching TOTAL_BEADS.
+//   bead 11, 12  -> fruit-of-the-mystery card (Glory Be, then the Fatima prayer)
+// So each mystery has exactly 12 images.
 
 export type SlideSetKey = "Joyful" | "Sorrowful" | "Glorious";
 

@@ -80,7 +80,7 @@ export default function ConfessionPage() {
         <div style={{ display: "flex", alignItems: "baseline", justifyContent: "space-between", gap: 12, marginBottom: 6 }}>
           <Kicker>Examination of conscience</Kicker>
           {markedCount > 0 && (
-            <button onClick={clearAll} style={{ fontFamily: "var(--font-display)", fontSize: 12, fontWeight: 600, color: "var(--gold-deep)", background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
+            <button onClick={clearAll} style={{ fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600, color: "var(--gold-deep)", background: "transparent", border: "none", cursor: "pointer", padding: 0 }}>
               Clear ({markedCount})
             </button>
           )}
@@ -92,7 +92,7 @@ export default function ConfessionPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
           {EXAMINATION.map((sec) => (
             <div key={sec.id} style={{ background: "var(--bone-raised)", border: "1px solid var(--stone-200)", borderRadius: 16, padding: "18px 18px 8px", boxShadow: "var(--shadow-sm)" }}>
-              <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 12, letterSpacing: ".02em", color: "var(--gold-deep)" }}>{sec.commandment}</div>
+              <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".02em", color: "var(--gold-deep)" }}>{sec.commandment}</div>
               <div style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 16, lineHeight: 1.5, color: "var(--ink)", margin: "3px 0 12px" }}>{sec.summary}</div>
               <div style={{ display: "flex", flexDirection: "column" }}>
                 {sec.questions.map((q, i) => {

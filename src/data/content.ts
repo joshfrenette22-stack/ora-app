@@ -23,7 +23,7 @@ export const READINGS = {
 export const MYSTERY_SETS = {
   Joyful: [
     ["The Annunciation", "The angel Gabriel greets Mary; she says yes to God. — Fruit: Humility"],
-    ["The Visitation", "Mary visits Elizabeth, who calls her blessed. — Fruit: Love of neighbour"],
+    ["The Visitation", "Mary visits Elizabeth, who calls her blessed. — Fruit: Love of neighbor"],
     ["The Nativity", "Christ is born in Bethlehem. — Fruit: Poverty of spirit"],
     ["The Presentation", "The child is offered in the Temple. — Fruit: Obedience"],
     ["Finding in the Temple", "Found among the teachers. — Fruit: Joy in seeking God"],

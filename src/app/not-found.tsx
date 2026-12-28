@@ -18,7 +18,7 @@ export default function NotFound() {
       </p>
       <Link
         href="/"
-        style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".01em", borderRadius: 9, padding: "13px 24px", textDecoration: "none", background: "var(--gilt)", color: "#2A2008", boxShadow: "var(--shadow-gold)" }}
+        style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em", borderRadius: 9, padding: "13px 24px", textDecoration: "none", background: "var(--gilt)", color: "#2A2008", boxShadow: "var(--shadow-gold)" }}
       >
         Return Home
       </Link>

@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { Kicker, LucideIcon } from "@/components/UI";
 import { useVoice } from "@/components/VoiceProvider";
 import { useTheme } from "@/components/ThemeProvider";
+import { TextSizeButtons } from "@/components/TextSizeButtons";
 import { VOICES, VOICE_TIERS, TIER_NAME, TIER_NOTE, type Voice } from "@/lib/voices";
 import { PREVIEW_TEXT, SPEEDS } from "@/lib/narration";
 
@@ -98,7 +99,7 @@ export default function SettingsPage() {
         return (
           <div key={tier} style={{ marginBottom: 26 }}>
             <div style={{ display: "flex", alignItems: "baseline", gap: 10, marginBottom: 10 }}>
-              <span style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".02em", color: "var(--ink)" }}>
+              <span style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".02em", color: "var(--ink)" }}>
                 {TIER_NAME[tier]}
               </span>
               <span style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", fontStyle: "italic" }}>
@@ -200,7 +201,7 @@ export default function SettingsPage() {
                 aria-pressed={on}
                 aria-label={`Reading speed ${label}`}
                 style={{
-                  fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12.5,
+                  fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13,
                   padding: "9px 12px", borderRadius: 999, cursor: "pointer",
                   border: on ? "1.5px solid var(--gold)" : "1px solid var(--stone-200)",
                   background: on ? "var(--gold-faint)" : "transparent",
@@ -217,6 +218,20 @@ export default function SettingsPage() {
       {/* Display section */}
       <div style={{ height: 1, background: "var(--stone-200)", margin: "10px 0 26px" }} />
       <Kicker style={{ marginBottom: 14 }}>Display</Kicker>
+      <div style={{
+        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10,
+        padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--gold-faint)", color: "var(--gold-deep)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <LucideIcon name="a-large-small" size={20} />
+          </span>
+          <span style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, color: "var(--ink)" }}>
+            Text Size
+          </span>
+        </div>
+        <TextSizeButtons />
+      </div>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
         padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",

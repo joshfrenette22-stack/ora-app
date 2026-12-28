@@ -9,15 +9,13 @@ interface NowPlaying {
   title: string;
   dark: boolean;
   illustration?: IllustrationKey;
-  /** Live image path that overrides the illustration card (e.g. rosary slides). */
-  imageSrc?: string | null;
 }
 
-interface NowPlayingMeta { title: string; dark: boolean; illustration?: IllustrationKey; getImageSrc?: () => string | null }
+interface NowPlayingMeta { title: string; dark: boolean; illustration?: IllustrationKey }
 
 interface NowPlayingCtx {
   /** Store a getter that returns the LIVE narration (avoids snapshot staleness). */
-  register: (getter: () => Narration, title: string, dark?: boolean, illustration?: IllustrationKey, getImageSrc?: () => string | null) => void;
+  register: (getter: () => Narration, title: string, dark?: boolean, illustration?: IllustrationKey) => void;
   unregister: (getter: () => Narration) => void;
   /** Read current live narration + metadata. */
   get: () => NowPlaying;
@@ -39,9 +37,9 @@ export function NowPlayingProvider({ children }: { children: ReactNode }) {
 
   const notify = useCallback(() => { listenersRef.current.forEach((l) => l()); }, []);
 
-  const register = useCallback((getter: () => Narration, title: string, dark = false, illustration?: IllustrationKey, getImageSrc?: () => string | null) => {
+  const register = useCallback((getter: () => Narration, title: string, dark = false, illustration?: IllustrationKey) => {
     getterRef.current = getter;
-    metaRef.current = { title, dark, illustration, getImageSrc };
+    metaRef.current = { title, dark, illustration };
     notify();
   }, [notify]);
 
@@ -55,8 +53,7 @@ export function NowPlayingProvider({ children }: { children: ReactNode }) {
   const get = useCallback((): NowPlaying => {
     const getter = getterRef.current;
     if (!getter) return { narration: null, title: "", dark: false };
-    const { getImageSrc, ...rest } = metaRef.current;
-    return { narration: getter(), ...rest, imageSrc: getImageSrc?.() };
+    return { narration: getter(), ...metaRef.current };
   }, []);
 
   const subscribe = useCallback((l: () => void) => {

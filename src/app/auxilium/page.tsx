@@ -118,7 +118,7 @@ export default function AuxiliumPage() {
           const on = i === day;
           return (
             <button key={name} onClick={() => { setDay(i); narration.reset(0); }} style={{
-              fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 11.5, letterSpacing: ".01em",
+              fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em",
               padding: "7px 13px", borderRadius: 999, cursor: "pointer",
               border: on ? "none" : "1px solid var(--stone-200)",
               background: on ? "var(--gilt)" : "var(--bone-raised)",

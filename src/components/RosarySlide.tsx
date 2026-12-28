@@ -14,14 +14,14 @@ function getAltText(set: string, mysteryIdx: number, bead: number): string {
   if (!hasSlides(set)) return "";
   const mystery = ROSARY_SLIDES[set].mysteries[mysteryIdx];
   if (!mystery) return "";
-  if (bead === 0) return `${mystery.name} — Announcement`;
-  if (bead >= 1 && bead <= 10) return `${mystery.name} — Hail Mary ${bead}`;
-  return `${mystery.name} — ${mystery.fruit}`;
+  if (bead === 0) return mystery.name;
+  if (bead >= 1 && bead <= 10) return `${mystery.name}, Hail Mary ${bead}`;
+  return `${mystery.name}, ${mystery.fruit}`;
 }
 
 function getNextSrc(set: string, mysteryIdx: number, bead: number): string | null {
   const nextBead = bead + 1;
-  if (nextBead < 12) return rosarySlide(set, mysteryIdx, nextBead);
+  if (nextBead <= 12) return rosarySlide(set, mysteryIdx, nextBead);
   const nextMystery = mysteryIdx + 1;
   if (nextMystery < 5) return rosarySlide(set, nextMystery, 0);
   return null;
@@ -89,13 +89,13 @@ export function RosarySlide({ set, mysteryIdx, bead }: RosarySlideProps) {
     <div
       style={{
         position: "relative",
-        width: "100%",
-        maxWidth: 400,
+        // Never so tall that the prayer and its button leave the screen.
+        width: "min(100%, 400px, 32vh)",
+        margin: "0 auto",
         aspectRatio: "4 / 3",
         borderRadius: 16,
         overflow: "hidden",
-        boxShadow: "0 4px 24px rgba(0,0,0,0.45), inset 0 0 0 1px rgba(210,107,67,0.18)",
-        marginBottom: 28,
+        boxShadow: "var(--shadow-md)",
         flexShrink: 0,
       }}
     >

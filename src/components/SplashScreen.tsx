@@ -100,7 +100,7 @@ export function SplashScreen() {
         <div style={{ width: "100%", height: 2, borderRadius: 2, background: cream(0.12), overflow: "hidden" }}>
           <div className="pw-splash-bar" style={{ height: "100%", borderRadius: 2, background: "var(--gilt)", animationDuration: `${HOLD_MS}ms` }} />
         </div>
-        <span className="pw-splash-hint" style={{ fontFamily: "var(--font-display)", fontSize: 11, letterSpacing: ".14em", textTransform: "uppercase", color: cream(0.5) }}>
+        <span className="pw-splash-hint" style={{ fontFamily: "var(--font-display)", fontSize: 13, letterSpacing: ".14em", textTransform: "uppercase", color: cream(0.5) }}>
           Tap to enter
         </span>
       </div>

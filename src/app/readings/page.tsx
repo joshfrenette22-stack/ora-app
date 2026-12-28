@@ -1,16 +1,21 @@
 "use client";
 
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Fleuron } from "@/components/Sacred";
 import { Kicker } from "@/components/UI";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
 import { readingSpeech } from "@/lib/narration";
 import type { DailyReadings, MassPart } from "@/lib/readings";
-import { localDateISO } from "@/lib/clientDate";
+import { fromISO, localDateISO, shiftISO } from "@/lib/clientDate";
 import { markPrayed } from "@/lib/journey";
 import { Flame, Clock, BookOpen } from "lucide-react";
 import { Illustration } from "@/components/Illustration";
+import { DayNav } from "@/components/DayNav";
+import { TextSizeButtons } from "@/components/TextSizeButtons";
+
+/** What /api/readings answers: the readings and the day's name in the Church. */
+type DayReadings = DailyReadings & { liturgical: { name: string; label: string; color: string } };
 
 type Tab = "first" | "psalm" | "second" | "gospel";
 
@@ -46,9 +51,9 @@ function Choice({ options }: { options: { label: string; on: boolean; set: () =>
           style={{
             fontFamily: "var(--font-display)",
             fontWeight: on ? 600 : 500,
-            fontSize: 11.5,
+            fontSize: 14,
             letterSpacing: ".01em",
-            padding: "9px 20px",
+            padding: "11px 14px",
             borderRadius: 9,
             border: "none",
             cursor: "pointer",
@@ -174,7 +179,7 @@ function ReadingText({ part, narration }: { part: MassPart; narration: Narration
         }}>
           <div style={{
             fontFamily: "var(--font-display)",
-            fontSize: 10,
+            fontSize: 13,
             letterSpacing: ".02em",
             color: "var(--gold-deep)",
             fontStyle: "normal",
@@ -223,49 +228,45 @@ export default function ReadingsPage() {
   const [active, setActive] = useState<string>("first");
   // The last answer from the server and the address it came from. Until it matches
   // the day and Mass on screen, the page shows a loading state instead of `data`.
-  const [loaded, setLoaded] = useState<{ url: string; data: DailyReadings } | null>(null);
+  const [loaded, setLoaded] = useState<{ url: string; data: DayReadings } | null>(null);
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
   const [attempt, setAttempt] = useState(0);
-  // On Saturday, the evening Mass is the anticipated (vigil) Sunday Mass — it
-  // uses the upcoming Sunday's readings, not Saturday's weekday Mass. Offer a
-  // toggle, defaulting to the vigil from mid-afternoon on. `null` means the user
-  // hasn't overridden the default for this visit.
-  const [vigilOverride, setVigilOverride] = useState<boolean | null>(null);
+  // The day on screen, null until the page is on the phone: only the phone knows
+  // which day it is for the reader. "/readings?date=2027-05-09" opens another day.
+  const [day, setDay] = useState<string | null>(null);
   // On days with several Masses (Christmas, Holy Thursday…), the one picked here.
   const [mass, setMass] = useState<string | null>(null);
-
-  // Read the client clock without a hydration mismatch: both server and client
-  // first render see `mounted = false`, then the client re-renders with `true`.
-  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
-  // Captured once at mount; the day/hour checks don't need a live clock.
-  // "/readings?date=2027-05-09" opens another day, to check it ahead of time.
-  const now = useMemo(() => {
-    const asked = mounted ? new URLSearchParams(window.location.search).get("date") : null;
-    return asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? new Date(`${asked}T09:00:00`) : new Date();
-  }, [mounted]);
-  const isSaturday = mounted && now.getDay() === 6;
-  const vigil = vigilOverride ?? (isSaturday && now.getHours() >= 15);
-
-  // The calendar day whose readings we show — Saturday + 1 when reading the vigil.
-  const readingDate = useMemo(() => {
-    const d = new Date(now);
-    if (vigil) d.setDate(d.getDate() + 1);
-    return d;
-  }, [vigil, now]);
+  // On Saturday, the evening Mass is the anticipated (vigil) Sunday Mass: it uses the
+  // upcoming Sunday's readings, not Saturday's weekday Mass. Offer a choice, starting
+  // on the vigil from mid-afternoon on when the Saturday is today.
+  const [vigil, setVigil] = useState(false);
+  const openDay = (iso: string) => {
+    const now = new Date();
+    setDay(iso);
+    setMass(null);
+    setVigil(iso === localDateISO(now) && now.getDay() === 6 && now.getHours() >= 15);
+  };
+  useEffect(() => {
+    const asked = new URLSearchParams(window.location.search).get("date");
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    openDay(asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? asked : localDateISO());
+  }, []);
+  const isSaturday = !!day && fromISO(day).getDay() === 6;
+  // The day whose readings we show: Sunday when reading the vigil.
+  const readingDay = day && vigil ? shiftISO(day, 1) : day;
 
   // A Saturday evening Mass has its own readings before some feasts (Pentecost, the
   // Assumption); the server falls back to the Sunday Mass when there are none.
   const massKey = mass ?? (vigil ? "vigil" : null);
 
-  // Null until mounted: only the client knows which day it is for the reader.
-  const url = mounted ? `/api/readings?date=${localDateISO(readingDate)}${massKey ? `&mass=${massKey}` : ""}` : null;
+  const url = readingDay ? `/api/readings?date=${readingDay}${massKey ? `&mass=${massKey}` : ""}` : null;
 
   useEffect(() => {
     if (!url) return;
     let alive = true;
     fetch(url)
       .then((r) => (r.ok ? r.json() : Promise.reject(new Error(String(r.status)))))
-      .then((d: DailyReadings) => { if (alive) { setLoaded({ url, data: d }); setFailedUrl(null); } })
+      .then((d: DayReadings) => { if (alive) { setLoaded({ url, data: d }); setFailedUrl(null); } })
       .catch(() => { if (alive) setFailedUrl(url); });
     return () => { alive = false; };
   }, [url, attempt]);
@@ -273,7 +274,7 @@ export default function ReadingsPage() {
   const data = loaded?.data ?? null;
   const ready = loaded !== null && loaded.url === url;
   // Switching between the Masses of one day keeps the row of Masses in place.
-  const sameDay = data?.date === localDateISO(readingDate);
+  const sameDay = data?.date === readingDay;
   const failed = !ready && url !== null && failedUrl === url;
 
   // Tabs present today (second reading is omitted on weekdays). The Easter Vigil
@@ -295,9 +296,23 @@ export default function ReadingsPage() {
     segments,
     onSegmentChange: (i) => { if (parts[i]) setActive(parts[i].id); },
     onComplete: () => markPrayed("readings"),
-    storageKey: "readings",
+    storageKey: readingDay ? `readings:${readingDay}` : undefined,
   });
   useRegisterNarration(narration, "Listen to the Readings", false, "section-daily-mass");
+
+  // A new day starts at its first reading. Only today's place is worth keeping.
+  function go(iso: string) {
+    narration.reset(0);
+    openDay(iso);
+    window.history.replaceState(null, "", iso === localDateISO() ? "/readings" : `/readings?date=${iso}`);
+  }
+  useEffect(() => {
+    if (!readingDay) return;
+    try {
+      for (const k of Object.keys(localStorage)) if (/^pw-pos:readings(:|$)/.test(k) && k !== `pw-pos:readings:${readingDay}`) localStorage.removeItem(k);
+    } catch { /* ignore */ }
+  }, [readingDay]);
+  const isToday = day === localDateISO();
 
   const part: MassPart | undefined = parts.find((p) => p.id === active) ?? parts[0];
 
@@ -307,11 +322,29 @@ export default function ReadingsPage() {
       {/* Main reading column */}
       <div className="pw-readings-main" style={{ flex: 1, width: "100%", padding: "40px 48px 72px", minWidth: 0, maxWidth: "100%", overflowX: "hidden" }}>
 
+        <div style={{ maxWidth: 700, marginBottom: 22 }}>
+          <DayNav
+            small={day ? `${fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${isToday ? " · Today" : ""}` : "\u00a0"}
+            title={(sameDay && data?.liturgical.name) || "\u00a0"}
+            before="The day before"
+            after="The day after"
+            onBefore={() => day && go(shiftISO(day, -1))}
+            onAfter={() => day && go(shiftISO(day, 1))}
+          />
+          {day && !isToday && (
+            <div style={{ textAlign: "center" }}>
+              <button type="button" onClick={() => go(localDateISO())} style={{ minHeight: 44, padding: "0 12px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 15, color: "var(--gold-deep)" }}>
+                Back to today
+              </button>
+            </div>
+          )}
+        </div>
+
         {/* Saturday: choose the Saturday weekday Mass or the anticipated Sunday (vigil) Mass */}
         {isSaturday && (
           <Choice options={[
-            { label: "Saturday", on: !vigil, set: () => { setVigilOverride(false); setMass(null); } },
-            { label: "Sunday Vigil", on: vigil, set: () => { setVigilOverride(true); setMass(null); } },
+            { label: "Saturday", on: !vigil, set: () => { narration.reset(0); setVigil(false); setMass(null); } },
+            { label: "Sunday Vigil", on: vigil, set: () => { narration.reset(0); setVigil(true); setMass(null); } },
           ]} />
         )}
 
@@ -354,9 +387,9 @@ export default function ReadingsPage() {
                 style={{
                   fontFamily: "var(--font-display)",
                   fontWeight: on ? 600 : 500,
-                  fontSize: 11.5,
+                  fontSize: 14,
                   letterSpacing: ".01em",
-                  padding: "9px 20px",
+                  padding: "11px 14px",
                   borderRadius: 9,
                   border: "none",
                   cursor: "pointer",
@@ -373,8 +406,9 @@ export default function ReadingsPage() {
         </div>
 
         {/* Audio player — listen to the Mass */}
-        <div style={{ marginBottom: 32 }}>
-          <ListenButton narration={narration} label="Listen to the Readings" />
+        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, maxWidth: 700, marginBottom: 28 }}>
+          <ListenButton narration={narration} label="Listen" />
+          <TextSizeButtons />
         </div>
 
         <ReadingText part={part} narration={narration} />
@@ -405,7 +439,7 @@ export default function ReadingsPage() {
           <div style={{
             fontFamily: "var(--font-display)",
             fontWeight: 600,
-            fontSize: 10.5,
+            fontSize: 13,
             letterSpacing: ".02em",
             color: "var(--stone-400)",
             marginBottom: 18,
@@ -468,7 +502,7 @@ export default function ReadingsPage() {
           <div style={{
             fontFamily: "var(--font-display)",
             fontWeight: 600,
-            fontSize: 10.5,
+            fontSize: 13,
             letterSpacing: ".02em",
             color: "var(--stone-400)",
             marginBottom: 16,
@@ -494,7 +528,7 @@ export default function ReadingsPage() {
           <div style={{
             fontFamily: "var(--font-display)",
             fontWeight: 600,
-            fontSize: 10.5,
+            fontSize: 13,
             letterSpacing: ".02em",
             color: "var(--stone-400)",
             marginBottom: 10,
@@ -507,9 +541,9 @@ export default function ReadingsPage() {
             color: "var(--stone-400)",
             lineHeight: 1.6,
           }}>
-            {mounted ? readingDate.toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "\u00a0"}
+            {readingDay ? fromISO(readingDay).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "\u00a0"}
             {vigil && " · Vigil Mass"}
-            {ready && data?.source && <><br /><span style={{ fontStyle: "italic", fontSize: 12 }}>{data.source}</span></>}
+            {ready && data?.source && <><br /><span style={{ fontStyle: "italic", fontSize: 13 }}>{data.source}</span></>}
           </div>
         </div>
 

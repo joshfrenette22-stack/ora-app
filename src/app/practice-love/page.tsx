@@ -83,7 +83,7 @@ export default function PracticeLovePage() {
           const on = i === chapterIdx;
           return (
             <button key={c.id} onClick={() => { setChapterIdx(i); narration.reset(0); }} style={{
-              fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 11.5, letterSpacing: ".01em",
+              fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em",
               padding: "7px 13px", borderRadius: 999, cursor: "pointer",
               border: on ? "none" : "1px solid var(--stone-200)",
               background: on ? "var(--gilt)" : "var(--bone-raised)",

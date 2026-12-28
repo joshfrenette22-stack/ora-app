@@ -142,7 +142,7 @@ export default function TodayPage() {
           <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
             {church.map((it, i) => (
               <div key={i}>
-                <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 11.5, letterSpacing: ".02em", color: "var(--gold-deep)", marginBottom: 3 }}>
+                <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".02em", color: "var(--gold-deep)", marginBottom: 3 }}>
                   {it.label}
                 </div>
                 <div style={{ fontFamily: "var(--font-body)", fontSize: 15, lineHeight: 1.6, color: "var(--ink-700)" }}>
@@ -186,7 +186,7 @@ export default function TodayPage() {
 
         <div style={{
           fontFamily: "var(--font-display)",
-          fontSize: 11.5,
+          fontSize: 13,
           letterSpacing: ".02em",
           color: "var(--gold-deep)",
           fontWeight: 600,
@@ -299,7 +299,7 @@ export default function TodayPage() {
         <Sun size={15} strokeWidth={1.6} />
         <span style={{
           fontFamily: "var(--font-display)",
-          fontSize: 11,
+          fontSize: 13,
           letterSpacing: ".02em",
         }}>
           {dateLabel ?? " "}

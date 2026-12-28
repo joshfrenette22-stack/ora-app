@@ -209,7 +209,7 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string | null; 
       )}
       <div style={{ minWidth: 0, marginRight: "auto" }}>
         {title && shownSub && (
-          <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 12, letterSpacing: ".02em", color: "var(--stone-400)" }}>
+          <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".02em", color: "var(--stone-400)" }}>
             {shownSub}
           </div>
         )}
@@ -263,7 +263,7 @@ function BottomNav({ active, onChange }: { active: string; onChange: (id: string
             <span style={{ display: "grid", placeItems: "center", height: 26, width: 46, borderRadius: 999, background: on ? "var(--gold-faint)" : "transparent", color: on ? "var(--gold)" : "var(--stone-400)", transition: "background .15s" }}>
               {n.cross ? <Cross size={17} /> : <LucideIcon name={n.lucide!} size={20} stroke={on ? 2 : 1.7} />}
             </span>
-            <span style={{ fontFamily: "var(--font-display)", fontSize: 10, letterSpacing: ".01em", fontWeight: on ? 700 : 500 }}>
+            <span style={{ fontFamily: "var(--font-display)", fontSize: 11, letterSpacing: ".01em", fontWeight: on ? 700 : 500 }}>
               {n.short}
             </span>
           </button>
@@ -276,7 +276,6 @@ function BottomNav({ active, onChange }: { active: string; onChange: (id: string
 export function AppShell({ children }: { children: ReactNode }) {
   const pathname = usePathname();
   const router = useRouter();
-  const immersive = pathname === "/rosary" || pathname === "/holy-face";
   const titleEntry = TITLES[pathname] || ["Prayer Warrior", null];
   const active = navActive(pathname);
   const [searchOpen, setSearchOpen] = useState(false);
@@ -306,15 +305,13 @@ export function AppShell({ children }: { children: ReactNode }) {
   return (
     <div style={{ height: "100vh", display: "flex", fontFamily: "var(--font-body)" }}>
       <Sidebar active={active} onChange={(id) => router.push(id)} />
-      <div style={{ flex: 1, display: "flex", flexDirection: "column", background: immersive ? "var(--surface-ink)" : "var(--bone)", minWidth: 0 }}>
-        {!immersive && (
-          <ContentBar
-            title={HERO_PAGES.has(pathname) ? null : titleEntry[0]}
-            sub={HERO_PAGES.has(pathname) ? null : titleEntry[1]}
-            pathname={pathname}
-            onSearch={() => setSearchOpen(true)}
-          />
-        )}
+      <div style={{ flex: 1, display: "flex", flexDirection: "column", background: "var(--bone)", minWidth: 0 }}>
+        <ContentBar
+          title={HERO_PAGES.has(pathname) ? null : titleEntry[0]}
+          sub={HERO_PAGES.has(pathname) ? null : titleEntry[1]}
+          pathname={pathname}
+          onSearch={() => setSearchOpen(true)}
+        />
         <div ref={scrollRef} className="pw-scroll" style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
           {children}
         </div>

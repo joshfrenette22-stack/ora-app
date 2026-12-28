@@ -5,20 +5,10 @@
  *  blasphemy. The physical chaplet has five groups of one large + six small beads.
  *
  *  The whole chaplet is flattened to an ordered list of single-screen steps so
- *  the page can step through it interactively or read it aloud — the same shape
- *  as the Rosary. Each line's text, joined, is exactly what is read aloud. */
+ *  the page can step through it in silence or read it aloud, in the same shape as
+ *  the Rosary. */
 
-export interface HFLine { a?: string; text: string }
-
-export interface HFStep {
-  group: string;       // section id — for the bead tracker and the jump list
-  kicker: string;      // small label above the title
-  title: string;       // large heading
-  beadLabel: string;   // gold label above the prayer ("" hides it)
-  large: boolean;      // a large bead (diamond) vs a small bead / plain step (circle)
-  lines: HFLine[];     // shown on screen
-  speech: string;      // read aloud (the lines, joined)
-}
+import { beadStep, type BeadLine, type BeadStep } from "@/lib/beads";
 
 const SIGN = "In the name of the Father, and of the Son, and of the Holy Spirit. Amen.";
 const GLORY_V = "Glory be to the Father, and to the Son, and to the Holy Ghost.";
@@ -27,26 +17,24 @@ const MERCY = " My Jesus, mercy.";
 const ARISE_V = "Arise, O Lord, and let Thine enemies be scattered.";
 const ARISE_R = "And let those that hate Thee fly before Thy Face.";
 
-function mk(group: string, kicker: string, title: string, beadLabel: string, lines: HFLine[], large = false): HFStep {
-  return { group, kicker, title, beadLabel, large, lines, speech: lines.map((l) => l.text).join(" ") };
-}
+const mk = (group: string, part: string, heading: string, bead: string, lines: BeadLine[], large = false): BeadStep =>
+  beadStep(part, bead || heading, lines, { group, heading, large });
 
 const SENSES = ["touch", "hearing", "sight", "smell", "taste"] as const;
 const SENSE_TITLE: Record<string, string> = {
   touch: "Sense of Touch", hearing: "Sense of Hearing", sight: "Sense of Sight",
   smell: "Sense of Smell", taste: "Sense of Taste",
 };
-const ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth"];
 
-function ariseStep(group: string, title: string, n: number, of: number): HFStep {
-  return mk(group, "Combating the Enemies of God", title, `Small Bead · ${n} of ${of}`, [
+function ariseStep(group: string, title: string, n: number, of: number): BeadStep {
+  return mk(group, "Combating the Enemies of God", title, `Small bead ${n} of ${of}`, [
     { a: "℣.", text: ARISE_V },
     { a: "℟.", text: ARISE_R },
   ]);
 }
 
-export const HOLY_FACE_STEPS: HFStep[] = (() => {
-  const steps: HFStep[] = [];
+export const HOLY_FACE_STEPS: BeadStep[] = (() => {
+  const steps: BeadStep[] = [];
 
   // Opening
   steps.push(mk("open", "The Holy Face", "The Sign of the Cross", "On the Crucifix", [{ text: SIGN }]));
@@ -61,7 +49,7 @@ export const HOLY_FACE_STEPS: HFStep[] = (() => {
   SENSES.forEach((sense, i) => {
     const g = `sense-${sense}`;
     const title = SENSE_TITLE[sense];
-    steps.push(mk(g, "In Honor of the Five Senses", title, `${ORDINALS[i]} Large Bead`, [
+    steps.push(mk(g, "In Honor of the Five Senses", title, `Large bead`, [
       { text: `In honor of His sense of ${sense}:` },
       { a: "℣.", text: GLORY_V },
       { a: "℟.", text: GLORY_R + MERCY },
@@ -70,7 +58,7 @@ export const HOLY_FACE_STEPS: HFStep[] = (() => {
   });
 
   // Centre large bead — the three years of His public life, then three small beads
-  steps.push(mk("center", "The Public Life of Our Lord", "Three Years of Public Life", "Center Large Bead", [
+  steps.push(mk("center", "The Public Life of Our Lord", "Three Years of Public Life", "Large bead", [
     { text: "In honor of the three years of His public life:" },
     { a: "℣.", text: GLORY_V },
     { a: "℟.", text: GLORY_R + MERCY },
@@ -113,26 +101,4 @@ export const HOLY_FACE_STEPS: HFStep[] = (() => {
   steps.push(mk("conclude", "The Holy Face", "The Sign of the Cross", "To Conclude", [{ text: SIGN }]));
 
   return steps;
-})();
-
-export interface HFSection { id: string; label: string; index: number }
-
-const SECTION_LABEL: Record<string, string> = {
-  open: "Opening",
-  "sense-touch": "Sense of Touch", "sense-hearing": "Sense of Hearing", "sense-sight": "Sense of Sight",
-  "sense-smell": "Sense of Smell", "sense-taste": "Sense of Taste",
-  center: "Public Life", sorrows: "Seven Sorrows", words: "Seven Last Words",
-  medal: "On the Medal", conclude: "Concluding Prayers",
-};
-
-/** First step index of each section, for the jump list. */
-export const HOLY_FACE_SECTIONS: HFSection[] = (() => {
-  const out: HFSection[] = [];
-  const seen = new Set<string>();
-  HOLY_FACE_STEPS.forEach((s, i) => {
-    if (seen.has(s.group)) return;
-    seen.add(s.group);
-    out.push({ id: s.group, label: SECTION_LABEL[s.group] ?? s.group, index: i });
-  });
-  return out;
 })();
