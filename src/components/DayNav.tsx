@@ -23,7 +23,7 @@ export function DayNav({ small, title, before, after, onBefore, onAfter }: {
       <button type="button" className="pw-iconbtn" style={ARROW} onClick={onBefore} aria-label={before}><ChevronLeft size={22} strokeWidth={1.8} /></button>
       <div aria-live="polite" style={{ textAlign: "center", minWidth: 0 }}>
         {small && <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 14, color: "var(--ink-500)" }}>{small}</div>}
-        <div style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: "calc(14px + 10px / var(--text-zoom, 1))", letterSpacing: "-.01em", color: "var(--ink)", lineHeight: 1.2, hyphens: "auto", wordBreak: "normal" }}>{title}</div>
+        <div style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: "calc(8px + 16px / var(--text-zoom, 1))", letterSpacing: "-.01em", color: "var(--ink)", lineHeight: 1.2, wordBreak: "normal" }}>{title}</div>
       </div>
       <button type="button" className="pw-iconbtn" style={ARROW} onClick={onAfter} aria-label={after}><ChevronRight size={22} strokeWidth={1.8} /></button>
     </div>
