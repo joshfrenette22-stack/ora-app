@@ -67,12 +67,12 @@ export const ROSARY_PRAYERS = {
 
 export const HOURS = [
   { name: "Office of Readings", en: "Matins · Vigils", time: "Any hour", lucide: "book-open" as const },
-  { name: "Lauds", en: "Morning Prayer", time: "6:00", lucide: "sunrise" as const },
-  { name: "Terce", en: "Mid-Morning", time: "9:00", lucide: "sun" as const },
-  { name: "Sext", en: "Midday Prayer", time: "12:00", lucide: "sun" as const },
-  { name: "None", en: "Mid-Afternoon", time: "15:00", lucide: "sun" as const },
-  { name: "Vespers", en: "Evening Prayer", time: "18:00", lucide: "sunset" as const },
-  { name: "Compline", en: "Night Prayer", time: "21:00", lucide: "moon" as const },
+  { name: "Lauds", en: "Morning Prayer", time: "6 AM", lucide: "sunrise" as const },
+  { name: "Terce", en: "Mid-Morning", time: "9 AM", lucide: "sun" as const },
+  { name: "Sext", en: "Midday Prayer", time: "Noon", lucide: "sun" as const },
+  { name: "None", en: "Mid-Afternoon", time: "3 PM", lucide: "sun" as const },
+  { name: "Vespers", en: "Evening Prayer", time: "6 PM", lucide: "sunset" as const },
+  { name: "Compline", en: "Night Prayer", time: "9 PM", lucide: "moon" as const },
 ] as const;
 
 export const WEEKDAY_SET = ["Glorious", "Joyful", "Sorrowful", "Glorious", "Luminous", "Sorrowful", "Joyful"] as const;

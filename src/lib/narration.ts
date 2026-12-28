@@ -3,7 +3,7 @@
 // recognises the same words with them (src/lib/oraText.ts). Change how something
 // is read aloud here, not in a page, or the server will turn the new words away.
 
-import type { OfficePart } from "@/data/office";
+import type { HourPart } from "./hoursTypes";
 import type { Section } from "./lectionary";
 import type { Reading } from "./readings";
 import type { SaintDay } from "./dayTypes";
@@ -14,9 +14,9 @@ export const SPEEDS = [0.75, 1, 1.25, 1.5];
 /** What a voice says when it is tried out in Settings. */
 export const PREVIEW_TEXT = "The Lord be with you, and with your spirit.";
 
-/** One part of an hour of the Office: its antiphon, then its text. */
-export function officeSpeech(p: OfficePart): string {
-  return (p.antiphon ? `${p.antiphon} ` : "") + p.text;
+/** One part of an hour of the Liturgy of the Hours. */
+export function hourPartSpeech(p: HourPart): string {
+  return p.blocks.filter((b) => !b.silent).map((b) => b.text).join(" ");
 }
 
 /** One reading as it is proclaimed at Mass: introduction, text, closing words. */

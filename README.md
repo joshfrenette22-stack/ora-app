@@ -10,7 +10,7 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 
 - **Today** — liturgical season/colour, a daily verse, community prayer stats, and quick links.
 - **Daily Mass** — the day's readings with a follow-along audio player.
-- **Liturgy of the Hours** — the current hour's antiphon, read aloud.
+- **Liturgy of the Hours** — all seven hours for every day of the Church year, with their own psalms, readings and prayers, to read or hear.
 - **The Holy Rosary** — guided or interactive, with per-bead artwork and hands-free narration that auto-advances the beads.
 - **Devotions** — the Angelus (the Regina Caeli from Easter to Pentecost), St. Michael prayer, Memorare, and more.
 - **Divine Mercy Chaplet** — all five decades bead by bead, in silence or read aloud, keeping your place.
@@ -30,6 +30,16 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **Saint lives** — `src/data/saintLives.json`: a short life for each of the 222 celebrations
   from November 29, 2026 to December 31, 2027, written for Ora from the sources each one lists.
   Days outside those dates show their name and season.
+- **Liturgy of the Hours** — `src/data/hours/` says which psalms, antiphons, readings and prayers
+  belong to each hour from November 29, 2026 to December 31, 2027, for the US calendar. The official
+  English book is under copyright and none of it is here: Scripture is the Douay–Rheims; hymns are
+  Edward Caswall's and other public-domain translations; the second readings are public-domain
+  translations of the Church Fathers; antiphons, responses and prayers were translated for Ora or
+  come from older public-domain books; the intercessions were written for Ora. Which text is used on
+  which day was checked against two independent open projects,
+  [liturgia-horarum-engine](https://github.com/Clemensdsh/liturgia-horarum-engine) and
+  [liturgia-horarum-texts](https://github.com/buliasz/liturgia-horarum-texts).
+  `node scripts/check-hours.mjs` opens every hour of every day.
 - **Mass readings** — which passages are read each day is stored in
   `src/data/lectionary.json` (November 29, 2026 to December 31, 2027), taken from
   the USCCB liturgical calendars. Outside those dates the *citations* are looked up
