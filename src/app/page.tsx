@@ -78,7 +78,7 @@ export default function TodayPage() {
   const { verse, saint, church, readings } = data ?? {};
   const today = data && keeping(data);
   const gospelMeta = readings
-    ? `${readings.first.cite} · ${readings.psalm.cite} · ${readings.gospel.title}`
+    ? `${readings.first.cite} · ${readings.psalm.cite} · ${readings.gospel.cite}`
     : "The readings for today’s Mass";
 
   return (

@@ -110,7 +110,7 @@ export default function SaintsPage() {
   return (
     <div className="pw-saints-pad" style={{ maxWidth: 560, margin: "0 auto", padding: "28px 20px 64px", position: "relative", overflow: "hidden", display: "grid", gap: 26 }}>
       <div style={{ position: "absolute", top: 40, right: -60, pointerEvents: "none", zIndex: 0 }}>
-        <Illustration name="splash-altar" alt="" size={320} invertOnDark opacity={0.28} />
+        <Illustration name="splash-altar" alt="" size={320} invertOnDark opacity={0.12} />
       </div>
 
       <div style={{ position: "relative" }}>

@@ -65,13 +65,13 @@ export function BeadPrayer({ steps, storageKey, name, about, art }: {
   if (view === "start") {
     return (
       <div style={{ maxWidth: 520, margin: "0 auto", padding: "24px 18px 64px", display: "grid", gap: 20 }}>
-        <div style={{ textAlign: "center" }}><Illustration name={art} alt="" size={180} feather={false} opacity={0.85} style={{ margin: "0 auto" }} /></div>
+        <div style={{ textAlign: "center" }}><Illustration name={art} alt="" size={300} opacity={0.9} style={{ margin: "0 auto" }} /></div>
         <p style={{ ...BODY, textAlign: "center" }}>{about}</p>
 
         <div role="group" aria-label="How you’d like to pray" style={{ display: "grid", gridTemplateColumns: "1fr 1fr", gap: 4, background: "var(--paper-edge)", borderRadius: 14, padding: 4 }}>
           {([[false, "In silence"], [true, "Read to me"]] as const).map(([value, label]) => (
             <button key={label} type="button" aria-pressed={aloud === value} onClick={() => setAloud(value)}
-              style={{ minHeight: 48, border: "none", borderRadius: 11, cursor: "pointer", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 16, background: aloud === value ? "var(--bone-raised)" : "transparent", color: "var(--ink)", boxShadow: aloud === value ? "var(--shadow-sm)" : "none" }}>
+              style={{ minHeight: 48, border: "none", borderRadius: 11, cursor: "pointer", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 16, background: aloud === value ? "var(--ink)" : "transparent", color: aloud === value ? "var(--bone)" : "var(--ink)" }}>
               {label}
             </button>
           ))}
@@ -96,7 +96,7 @@ export function BeadPrayer({ steps, storageKey, name, about, art }: {
   if (view === "done") {
     return (
       <div style={{ maxWidth: 520, margin: "0 auto", padding: "40px 18px 64px", display: "grid", gap: 18, textAlign: "center" }}>
-        <Illustration name={art} alt="" size={200} feather={false} opacity={0.85} style={{ margin: "0 auto" }} />
+        <Illustration name={art} alt="" size={300} opacity={0.9} style={{ margin: "0 auto" }} />
         <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 30, color: "var(--ink)", margin: 0 }}>You’ve prayed the {name}</h2>
         <p style={BODY}>Go in peace.</p>
         <Link href="/devotions" style={{ ...MAIN, display: "grid", placeItems: "center", textDecoration: "none" }}>Done</Link>
