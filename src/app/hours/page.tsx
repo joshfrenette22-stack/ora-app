@@ -190,7 +190,6 @@ export default function HoursPage() {
                 <HourPartView
                   key={`${key}-${i}`}
                   part={p}
-                  active={i === activePart}
                   speaking={i === activePart && narration.status !== "idle"}
                   wordIndex={narration.wordIndex}
                   onClick={() => narration.seek(i)}
@@ -263,7 +262,7 @@ function Skeleton() {
 }
 
 // ── A single part of the hour ─────────────────────────────────────────────────
-function HourPartView({ part, active, speaking, wordIndex, onClick }: { part: HourPart; active: boolean; speaking: boolean; wordIndex: number; onClick: () => void }) {
+function HourPartView({ part, speaking, wordIndex, onClick }: { part: HourPart; speaking: boolean; wordIndex: number; onClick: () => void }) {
   // "Psalm 23" says it all; "Canticle of Mary" needs its reference beside it.
   const heading = part.label === "Psalm" && part.ref ? part.ref : part.label;
   const sub = part.label === "Psalm" ? undefined : part.ref;
@@ -286,7 +285,7 @@ function HourPartView({ part, active, speaking, wordIndex, onClick }: { part: Ho
       tabIndex={0}
       aria-label={`Play ${heading}`}
       onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}
-      style={{ padding: "14px 16px", borderRadius: 12, background: active ? "var(--gold-faint)" : "transparent", cursor: "pointer", transition: "background .15s", display: "grid", gap: 8 }}
+      style={{ padding: "14px 16px", borderRadius: 12, background: speaking ? "var(--gold-faint)" : "transparent", cursor: "pointer", transition: "background .15s", display: "grid", gap: 8 }}
     >
       {!plain && (
         <div style={{ marginBottom: 2 }}>
