@@ -1,8 +1,10 @@
 // Local-first record of the user's own prayer life, powering the streak and
 // "today's plan" card on the Today page. Community totals live in Supabase
 // (prayer_logs); this is the personal ledger, kept on-device so it works
-// offline and needs no account.
+// offline and needs no account. With a code (carry.ts) it's kept in step
+// with the person's other phones.
 
+import { KEEP_DAYS } from "./carried";
 import { localDateISO } from "./clientDate";
 
 export type JourneyKey = "readings" | "rosary" | "hours" | "devotion";
@@ -17,7 +19,6 @@ type Store = Record<string, DayRecord>;
 
 const KEY = "ora-journey";
 const EVENT = "ora-journey-change";
-const KEEP_DAYS = 400;
 
 function load(): Store {
   if (typeof window === "undefined") return {};
@@ -42,6 +43,10 @@ function save(store: Store) {
     window.dispatchEvent(new Event(EVENT));
   } catch {}
 }
+
+/** Every day, for carrying to another phone. */
+export const savedDays = load;
+export const saveDays = save;
 
 function day(store: Store, iso: string): DayRecord {
   const d = store[iso];
