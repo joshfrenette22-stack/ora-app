@@ -133,3 +133,15 @@ self.addEventListener("message", (event) => {
   // If it fails, the signal went: the next time the app is opened it carries on.
   event.waitUntil(keeping.then((through) => event.source?.postMessage({ type: "kept", through }), () => {}));
 });
+
+// ── TEST BRANCH ONLY: pretends the signal is gone while the cache "ora-cut" exists ──
+const realFetch = self.fetch.bind(self);
+self.fetch = async (...args) => {
+  if (await caches.has("ora-cut")) throw new TypeError("cut");
+  return realFetch(...args);
+};
+self.addEventListener("fetch", (event) => {
+  try {
+    event.respondWith((async () => ((await caches.has("ora-cut")) ? Response.error() : realFetch(event.request)))());
+  } catch { /* already answered above */ }
+});
