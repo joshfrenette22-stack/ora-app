@@ -37,8 +37,9 @@ async function carry(args: { p_do: string; p_id?: string; p_who?: string; p_vers
   throw new Error(error.message);
 }
 
-/** Are codes switched on? */
+/** Are codes switched on? 501: no server key here. 503: the database step hasn't been run. */
 export async function GET() {
+  if (!serviceDb()) return reply(null, 501);
   try {
     return (await carry({ p_do: "ready" })) ? reply(null, 204) : reply(null, 503);
   } catch {

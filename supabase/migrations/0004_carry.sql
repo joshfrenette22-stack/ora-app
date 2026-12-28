@@ -10,7 +10,7 @@ begin;
 
 create table if not exists public.carried (
   id text primary key check (id ~ '^[0-9a-f]{64}$'), -- the code's fingerprint, never the code
-  data jsonb not null check (octet_length(data::text) <= 100000),
+  data jsonb check (octet_length(data::text) <= 100000), -- null once the code is turned off
   version integer not null default 1,
   updated_at timestamptz not null default now()
 );
@@ -58,6 +58,7 @@ begin
       on conflict (who, hour) do update set wrong = carry_tries.wrong + 1;
     return '{"state": "unknown"}';
   end if;
+  if saved.data is null then return '{"state": "ended"}'; end if;
 
   if p_do = 'open' then
     return pg_catalog.jsonb_build_object('state', 'ok', 'version', saved.version, 'data', saved.data);
@@ -69,7 +70,8 @@ begin
     update public.carried set data = p_data, version = saved.version + 1, updated_at = pg_catalog.now() where id = p_id;
     return pg_catalog.jsonb_build_object('state', 'ok', 'version', saved.version + 1);
   elsif p_do = 'end' then
-    delete from public.carried where id = p_id;
+    -- The copy goes; that the code was turned off stays, so the other phones hear of it.
+    update public.carried set data = null, updated_at = pg_catalog.now() where id = p_id;
     return '{"state": "ended"}';
   end if;
   raise exception 'carry: %', p_do;
