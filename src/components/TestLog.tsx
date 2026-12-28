@@ -11,7 +11,7 @@ export function TestLog() {
     let last = "", t0 = 0;
     const t = setInterval(() => {
       const n = get().narration; if (!n) return;
-      const now = `${n.status}${n.loading ? " loading" : ""} ${n.index + 1}/${n.count} ${n.current?.label ?? ""} (${n.current?.text.length ?? 0}ch)${(n as { notice?: string }).notice ? ` NOTICE ${(n as { notice?: string }).notice}` : ""}`;
+      const now = `${n.status}${n.loading ? " loading" : ""} ${n.index + 1}/${n.count} ${n.current?.label ?? ""} (${n.current?.text.length ?? 0}ch)${(n as unknown as { notice?: string }).notice ? ` NOTICE ${(n as unknown as { notice?: string }).notice}` : ""}`;
       if (now === last) return;
       if (n.status !== "idle" && !t0) t0 = Date.now();
       last = now; const at = t0 ? ((Date.now() - t0) / 1000).toFixed(1) : "0";
