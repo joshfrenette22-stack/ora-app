@@ -46,8 +46,8 @@ export interface HourOfDay {
   title: string;
   /** The day being kept: "Saint Agnes", "Tuesday of the First Week of Advent". */
   name: string;
-  /** "Feast", "Sunday", "Holy Week"… */
-  rank: string;
+  /** "Feast", "Sunday", "Holy Week"… Missing on an ordinary weekday. */
+  rank?: string;
   color: string;
   /** Where the day falls in the year: "Advent · Week 2". */
   label: string;

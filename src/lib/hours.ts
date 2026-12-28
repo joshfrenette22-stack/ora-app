@@ -230,10 +230,12 @@ function versicle(id: string): HourBlock[] {
 
 /** Response, repeated; a verse; the end of the response; Glory be; the response again. */
 function shortResponsory(id: string): HourBlock[] {
-  const [a, b = "", c = ""] = TEXTS.responsories[plain(id)].split(" | ").map((t) => t.trim());
+  const [a, half = "", c = ""] = TEXTS.responsories[plain(id)].split(" | ").map((t) => t.trim());
   if (!c) return [block("answer", a)];
+  // The second half begins with a capital only where it stands alone.
+  const b = /,$/.test(a) && !/^(?:I|God|Lord|Jesus|Christ|Mary|Israel|Alleluia)\b/.test(half) ? half.charAt(0).toLowerCase() + half.slice(1) : half;
   const e = isEasterText(id) && !/alleluia/i.test(b);
-  const end = e ? "Alleluia, alleluia." : b;
+  const end = e ? "Alleluia, alleluia." : half.charAt(0).toUpperCase() + half.slice(1);
   const whole = e ? withAlleluia([a, b].filter(Boolean).join(" "), 2) : `${a} ${b}`.trim();
   return [
     block("lead", whole), block("answer", whole),
@@ -443,7 +445,8 @@ export async function hourOfDay(date: Date, hour: HourKey): Promise<HourOfDay> {
     hour,
     title: eve && hour === "evening" ? "Evening Prayer I" : TITLES[hour],
     name: kind.name,
-    rank: kind.rankLabel,
+    // An ordinary weekday has no rank worth naming.
+    ...(kind.rank !== "feria" || kind.feast || kind.rankLabel === kind.label ? { rank: kind.rankLabel } : {}),
     color: kind.color,
     label: kind.label,
     psalterWeek: day.w,

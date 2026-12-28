@@ -152,7 +152,7 @@ export default function HoursPage() {
               <div style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 18, lineHeight: 1.4, color: "#F3EEE2" }}>{data.name}</div>
               <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13.5, color: "var(--gold-bright)", marginTop: 4, display: "flex", alignItems: "center", gap: 8, flexWrap: "wrap" }}>
                 <LitDot color={data.color} />
-                {[...new Set([data.rank, data.label])].join(" · ")}
+                {[...new Set([data.rank, data.label])].filter(Boolean).join(" · ")}
               </div>
             </>
           )}
