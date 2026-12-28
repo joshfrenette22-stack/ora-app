@@ -21,7 +21,7 @@ export function NameField() {
   }
 
   return (
-    <form onSubmit={save} style={{ display: "grid", gap: 10, padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)", marginBottom: 10 }}>
+    <form onSubmit={save} style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 10, padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)", marginBottom: 10 }}>
       <label htmlFor="ora-name" style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, color: "var(--ink)" }}>Your first name</label>
       <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
         <input id="ora-name" value={name} maxLength={40} autoComplete="given-name" onChange={(e) => { setName(e.target.value); setNote(""); }}

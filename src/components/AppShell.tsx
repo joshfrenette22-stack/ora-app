@@ -58,19 +58,19 @@ function lectionaryYear(now: Date): string {
 const TITLES: Record<string, [string, string | null]> = {
   "/": ["Today", null],
   "/pray": ["Pray", null],
-  "/readings": ["Daily Mass Readings", null],
+  "/readings": ["Readings", null],
   "/hours": ["The Hours", "Liturgy of the Hours"],
-  "/rosary": ["The Holy Rosary", null],
-  "/holy-face": ["Chaplet of the Holy Face", null],
-  "/divine-mercy": ["Divine Mercy Chaplet", null],
-  "/saints": ["Saint of the Day", null],
+  "/rosary": ["The Rosary", null],
+  "/holy-face": ["Holy Face", "Chaplet"],
+  "/divine-mercy": ["Divine Mercy", "Chaplet"],
+  "/saints": ["About this day", null],
   "/calendar": ["The Church year", null],
-  "/playlist": ["My Playlist", "Build your prayer sequence"],
+  "/playlist": ["My playlist", "Build your prayer sequence"],
   "/devotions": ["Devotions", "Prayers for every hour"],
   "/auxilium": ["Auxilium Christianorum", "Help of Christians · Daily Prayers"],
   "/practice-love": ["The Practice of the Love of Jesus Christ", "St. Alphonsus Liguori · Audiobook"],
   "/confession": ["Confession", "Examine · prepare · be cleansed"],
-  "/settings": ["Settings", "Voice & display"],
+  "/settings": ["Settings", "Screen & voice"],
 };
 
 function Sidebar({ active, pathname }: { active: string; pathname: string }) {
