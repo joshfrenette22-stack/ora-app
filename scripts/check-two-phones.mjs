@@ -36,7 +36,8 @@ function standIn({ p_do, p_id, p_who, p_version, p_data }) {
   }
   const row = rows.get(p_id);
   if (!row) { mine.wrong++; return { state: "unknown" }; }
-  if (p_do === "end") { rows.delete(p_id); return { state: "ended" }; }
+  if (row.data === null) return { state: "ended" };
+  if (p_do === "end") { row.data = null; return { state: "ended" }; }
   if (p_do === "open") return { state: "ok", ...row };
   if (row.version !== p_version) return { state: "changed", ...row };
   rows.set(p_id, { version: ++row.version, data: p_data });
@@ -225,8 +226,21 @@ await at(a, async (app) => assert.equal(await app.stopCarrying(true), "ok"));
 await at(b, async (app) => {
   await app.catchUp();
   assert.deepEqual({ ...app.carryState(), at: 0 }, { code: null, at: 0, behind: false, ended: true });
+  assert.equal(await app.joinCode(theCode), "ended");
 });
 assert.deepEqual(sees(b), kept, "each phone keeps what it has");
+
+// ── A server that has never heard of the code: the phone keeps it and tries again ──
+await at(b, async (app) => {
+  assert.equal(await app.makeCode(), "ok");
+  const { rpc } = globalThis;
+  globalThis.rpc = async () => ({ data: { state: "unknown" }, error: null });
+  await app.catchUp();
+  assert.ok(app.carryState().code && app.carryState().behind);
+  globalThis.rpc = rpc;
+  await app.catchUp();
+  assert.equal(app.carryState().behind, false);
+});
 
 // ── Only days and prayers are stored, and nothing private is sent ──
 const odd = await (await call({ do: "new", data: { days: { [DAY(1)]: { done: ["rosary", "<b>"], seconds: 1e9 }, bad: {} }, playlist: ["our-father", "<script>", 5], confession: "x" } })).json();

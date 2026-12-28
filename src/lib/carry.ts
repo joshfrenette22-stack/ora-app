@@ -106,7 +106,8 @@ async function catchUpOnce() {
   for (let tries = 0; tries < 5; tries++) {
     const now = link();
     if (now?.code !== code) return; // stopped while we were asking
-    if (answer.state === "unknown") return setLink({ ended: true });
+    if (answer.state === "ended") return setLink({ ended: true });
+    // "unknown" would be the server's mistake, so the code stays and is tried again.
     if (answer.state !== "ok" && answer.state !== "changed") break;
     const theirs = clean(answer.data);
     const both = merge(now.base, mine(), theirs);
@@ -174,12 +175,12 @@ export async function makeCode(): Promise<"ok" | "wait" | "later"> {
 export interface Joined { streak: number; there: number; here: number }
 
 /** Put this phone on a code from another one. What both phones had is kept. */
-export async function joinCode(typed: string): Promise<Joined | "typo" | "unknown" | "wait" | "later"> {
+export async function joinCode(typed: string): Promise<Joined | "typo" | "unknown" | "ended" | "wait" | "later"> {
   const code = readCode(typed);
   if (!code) return "typo";
   try {
     const answer = await ask({ do: "open", code });
-    if (answer.state !== "ok") return answer.state === "unknown" ? "unknown" : "wait";
+    if (answer.state !== "ok") return answer.state === "changed" ? "later" : answer.state;
     const there = clean(answer.data).playlist;
     const here = savedPlaylist() ?? [];
     setLink({ code, base: NOTHING, at: 0 });

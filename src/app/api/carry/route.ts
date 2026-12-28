@@ -40,7 +40,8 @@ function standIn({ p_do, p_id, p_who, p_version, p_data }: any): any {
   }
   const row = rows.get(p_id);
   if (!row) { mine.wrong++; return { state: "unknown" }; }
-  if (p_do === "end") { rows.delete(p_id); return { state: "ended" }; }
+  if (row.data === null) return { state: "ended" };
+  if (p_do === "end") { row.data = null; return { state: "ended" }; }
   if (p_do === "open") return { state: "ok", ...row };
   if (row.version !== p_version) return { state: "changed", ...row };
   rows.set(p_id, { version: ++row.version, data: p_data });
@@ -60,8 +61,9 @@ async function carry(args: { p_do: string; p_id?: string; p_who?: string; p_vers
   throw new Error(error.message);
 }
 
-/** Are codes switched on? */
+/** Are codes switched on? 501: no server key here. 503: the database step hasn't been run. */
 export async function GET() {
+  if (!serviceDb()) return reply(null, 501);
   try {
     return (await carry({ p_do: "ready" })) ? reply(null, 204) : reply(null, 503);
   } catch {

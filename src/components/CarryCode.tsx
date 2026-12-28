@@ -46,6 +46,7 @@ export function CarryCode() {
       const joined = await joinCode(typed);
       if (joined === "typo") return "A code has 12 letters and numbers. Check it against the other phone.";
       if (joined === "unknown") return "No phone has that code. Check it against the other phone.";
+      if (joined === "ended") return "That code was turned off. Get a new one on the other phone.";
       if (joined === "wait") return WAIT;
       if (joined === "later") return NO_SIGNAL;
       setTyping(false);
@@ -68,9 +69,10 @@ export function CarryCode() {
 
   return (
     <section aria-label="Another phone" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, marginTop: 10, padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)" }}>
+      <div style={TITLE}>{code ? "Your code for another phone" : "Your streak and playlist on another phone"}</div>
+      <p role="status" style={{ ...NOTE, color: "var(--ink)", fontWeight: 600, marginTop: note ? 0 : -12 }}>{note}</p>
       {code ? (
         <>
-          <div style={TITLE}>Your code for another phone</div>
           <div style={{ ...ROW, alignItems: "center", justifyContent: "space-between" }}>
             <span style={{ fontFamily: "ui-monospace, Menlo, monospace", fontWeight: 600, fontSize: 22, letterSpacing: ".04em", color: "var(--ink)", userSelect: "all", WebkitUserSelect: "all" }}>{showCode(code)}</span>
             <button type="button" onClick={copy} style={QUIET}>Copy</button>
@@ -94,7 +96,6 @@ export function CarryCode() {
         </>
       ) : (
         <>
-          <div style={TITLE}>Your streak and playlist on another phone</div>
           <p style={NOTE}>
             {ended && !note
               ? "The code this phone was using was turned off. Your streak and playlist are still here."
@@ -119,7 +120,6 @@ export function CarryCode() {
           )}
         </>
       )}
-      <p role="status" style={{ ...NOTE, color: "var(--ink)" }}>{note}</p>
     </section>
   );
 }
