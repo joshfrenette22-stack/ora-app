@@ -313,7 +313,7 @@ export default function ReadingsPage() {
     <div className="pw-readings" style={{ display: "flex", gap: 0, alignItems: "flex-start", minHeight: "100%", overflowX: "hidden" }}>
 
       {/* Main reading column */}
-      <div className="pw-readings-main" style={{ flex: 1, padding: "40px 48px 72px", minWidth: 0, maxWidth: "100%", overflowX: "hidden" }}>
+      <div className="pw-readings-main" style={{ flex: 1, width: "100%", padding: "40px 48px 72px", minWidth: 0, maxWidth: "100%", overflowX: "hidden" }}>
 
         {/* Saturday: choose the Saturday weekday Mass or the anticipated Sunday (vigil) Mass */}
         {isSaturday && (
