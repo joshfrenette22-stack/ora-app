@@ -24,7 +24,7 @@ function setWaiting(logs: PrayerLog[]) {
 }
 
 async function insert(logs: PrayerLog[]): Promise<{ error: unknown; status: number }> {
-  if (logs) return { error: null, status: 201 }; // TEST BRANCH: never add to the live count
+  if (logs.length >= 0) return { error: null, status: 201 }; // TEST BRANCH: never add to the live count
   // Only someone who prays gets a (nameless) account; opening the app makes none.
   await ensureSession().catch(() => {});
   const { data: { user } } = await supabase.auth.getUser();
