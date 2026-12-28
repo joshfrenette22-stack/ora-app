@@ -236,7 +236,7 @@ export default function TodayPage() {
           <SurfaceCard
             kicker="Chaplet"
             title="Holy Face of Jesus"
-            meta="Guided or interactive"
+            meta="Bead by bead, silent or read aloud"
             lucide="cross"
             motif={<Illustration name="section-devotions" alt="" size={180} invertOnDark opacity={0.55} />}
           />

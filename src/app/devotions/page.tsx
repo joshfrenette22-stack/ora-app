@@ -168,7 +168,7 @@ export default function DevotionsPage() {
       ))}
 
       <DevotionLink href="/divine-mercy" lucide="heart" kicker="Chaplet · at three o’clock" title="Divine Mercy" />
-      <DevotionLink href="/holy-face" lucide="cross" kicker="Chaplet · Guided or Interactive" title="Chaplet of the Holy Face" />
+      <DevotionLink href="/holy-face" lucide="cross" kicker="Chaplet · bead by bead" title="Chaplet of the Holy Face" />
       <DevotionLink href="/auxilium" lucide="shield" kicker="Help of Christians · Daily" title="Auxilium Christianorum" />
       <DevotionLink href="/practice-love" lucide="book-open" kicker="Audiobook · St. Alphonsus Liguori" title="The Practice of the Love of Jesus Christ" />
     </div>

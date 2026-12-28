@@ -78,7 +78,7 @@ export function Illustration({
   const h = size ?? heightOverride ?? entry.defaultHeight;
   const isDecorative = resolvedAlt === "";
 
-  const maskValue = feather === true ? FEATHER_MASK : typeof feather === "string" ? feather : undefined;
+  const maskValue = feather === true ? (entry.feather ?? FEATHER_MASK) : typeof feather === "string" ? feather : undefined;
 
   const filterStyle: React.CSSProperties = {
     filter: invertOnDark && night ? DARK_FILTER : undefined,

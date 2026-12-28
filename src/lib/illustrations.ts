@@ -33,6 +33,8 @@ export interface IllustrationEntry {
   alt: string;
   defaultWidth: number;
   defaultHeight: number;
+  /** The soft edge this picture needs when the usual oval would cut into it. */
+  feather?: string;
 }
 
 export const ILLUSTRATIONS: Record<IllustrationKey, IllustrationEntry> = {
@@ -149,6 +151,9 @@ export const ILLUSTRATIONS: Record<IllustrationKey, IllustrationEntry> = {
     alt: "Divine Mercy",
     defaultWidth: 500,
     defaultHeight: 500,
+    // The figure fills the middle third from top to bottom, inside a ruled frame. Fade
+    // only the sides, so the frame goes and the head stays.
+    feather: "linear-gradient(to right, transparent 34%, #000 39%, #000 61%, transparent 66%)",
   },
   "devotion-st-michael": {
     src: "/illustrations/devotion-st-michael.webp",

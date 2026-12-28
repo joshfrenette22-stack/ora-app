@@ -9,19 +9,19 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 ## Features
 
 - **Today** — liturgical season/colour, a daily verse, community prayer stats, and quick links.
-- **Daily Mass** — the day's readings with a follow-along audio player.
+- **Daily Mass** — any day's readings, with arrows to the day before and after and a follow-along audio player.
 - **Liturgy of the Hours** — all seven hours for every day of the Church year, with their own psalms, readings and prayers, to read or hear.
-- **The Holy Rosary** — guided or interactive, with per-bead artwork and hands-free narration that auto-advances the beads.
+- **The Holy Rosary** — the whole Rosary or one decade, in silence or read aloud, with per-bead artwork. It keeps your place.
 - **Devotions** — the Angelus (the Regina Caeli from Easter to Pentecost), St. Michael prayer, Memorare, and more.
 - **Divine Mercy Chaplet** — all five decades bead by bead, in silence or read aloud, keeping your place.
-- **Chaplet of the Holy Face** — guided or interactive.
+- **Chaplet of the Holy Face** — bead by bead, in silence or read aloud, keeping your place.
 - **Auxilium Christianorum** — the daily prayers for spiritual protection, with each weekday's proper prayer.
 - **The Practice of the Love of Jesus Christ** — St. Alphonsus Liguori, as a narrated audiobook.
 - **Confession** — how to prepare, plus a checkable examination of conscience.
 - **My Playlist** — build a personal prayer sequence and pray through it in one session.
 - **Saints** — the life of each day's saint, with its sources, day by day.
 - **Calendar** — every day of the month with its feast, color, fast days and holy days, and its readings.
-- **Settings** — pick a narration voice (with live previews), reading speed, night mode, and force-refresh the app.
+- **Settings** — pick a narration voice (with live previews), reading speed, text size, night mode, and force-refresh the app.
 - Installable PWA with an app icon; responsive (sidebar on desktop, bottom bar on phones).
 
 ## Data sources

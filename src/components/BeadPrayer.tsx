@@ -9,7 +9,7 @@ import { Segmented } from "./Segmented";
 import { SpokenText, useNarration, useRegisterNarration } from "./PrayerPlayer";
 import { countWords } from "@/lib/words";
 import type { BeadStep } from "@/lib/beads";
-import type { IllustrationKey } from "@/lib/illustrations";
+import { ILLUSTRATIONS, type IllustrationKey } from "@/lib/illustrations";
 import { markPrayed, type JourneyKey } from "@/lib/journey";
 
 const META: React.CSSProperties = { fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 15, color: "var(--ink-500)", lineHeight: 1.4 };
@@ -22,6 +22,16 @@ const QUIET: React.CSSProperties = {
   ...MAIN, background: "var(--bone-raised)", color: "var(--ink)", border: "1px solid var(--stone-300)",
 };
 const ALOUD_KEY = "ora-read-aloud";
+
+/** The prayer's picture. One with its own soft edge has blank sides, which are cut off. */
+function Art({ name }: { name: IllustrationKey }) {
+  const blankSides = !!ILLUSTRATIONS[name].feather;
+  return (
+    <div style={{ display: "grid", justifyItems: "center", overflow: "hidden" }}>
+      <Illustration name={name} alt="" size={blankSides ? 600 : 300} opacity={0.9} style={blankSides ? { maxWidth: "none" } : undefined} />
+    </div>
+  );
+}
 
 /**
  * A prayer on beads, one screen at a time, in silence or read aloud. The place is
@@ -101,7 +111,7 @@ export function BeadPrayer({ steps, storageKey, name, about, art, journey = "dev
             <button type="button" style={MAIN} onClick={() => begin(false)}>Carry on</button>
           </div>
         ) : (
-          <div style={{ textAlign: "center" }}><Illustration name={art} alt="" size={300} opacity={0.9} style={{ margin: "0 auto" }} /></div>
+          <Art name={art} />
         )}
         <p style={{ ...BODY, textAlign: "center" }}>{about}</p>
         {options}
@@ -114,7 +124,7 @@ export function BeadPrayer({ steps, storageKey, name, about, art, journey = "dev
   if (view === "done") {
     return (
       <div style={{ maxWidth: 520, margin: "0 auto", padding: "40px 18px 64px", display: "grid", gap: 18, textAlign: "center" }}>
-        <Illustration name={art} alt="" size={300} opacity={0.9} style={{ margin: "0 auto" }} />
+        <Art name={art} />
         <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 30, color: "var(--ink)", margin: 0 }}>You’ve prayed {name}</h2>
         <p style={BODY}>Go in peace.</p>
         {after}
