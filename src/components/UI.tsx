@@ -2,7 +2,7 @@
 import type { ReactNode, CSSProperties } from "react";
 import {
   ALargeSmall, Anchor, ArrowLeft, ArrowRight, Bell, BookOpen, Bookmark, Calendar, Check,
-  ChevronDown, ChevronRight, ChevronUp, Clock, Cross, Crown, Feather, Flame, Flower, Gauge, Heart,
+  ChevronDown, ChevronRight, ChevronUp, Clock, Cross as CrossIcon, Crown, Feather, Flame, Flower, Gauge, Heart,
   List, ListMusic, Loader, Mic, Moon, Music, Pause, Play, Plus, RefreshCw, Search, Settings,
   Shield, SkipBack, SkipForward, Sparkles, Square, Star, Sun, Sunrise, Sunset, Trash2, Utensils,
   Volume2, Wine, X,
@@ -96,7 +96,7 @@ const ICONS: Record<string, React.ComponentType<LucideProps>> = {
   "chevron-right": ChevronRight,
   "chevron-up": ChevronUp,
   clock: Clock,
-  cross: Cross,
+  cross: CrossIcon,
   crown: Crown,
   feather: Feather,
   flame: Flame,

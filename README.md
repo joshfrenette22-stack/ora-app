@@ -8,7 +8,8 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 
 ## Features
 
-- **Today** — liturgical season/colour, a daily verse, community prayer stats, and quick links.
+- **Today** — the day in the Church, one prayer that fits the hour (or the Rosary you left halfway), and four prayers to tick.
+- **Pray** — every prayer in the app, each in one place.
 - **Daily Mass** — any day's readings, with arrows to the day before and after and a follow-along audio player.
 - **Liturgy of the Hours** — all seven hours for every day of the Church year, with their own psalms, readings and prayers, to read or hear.
 - **The Holy Rosary** — the whole Rosary or one decade, in silence or read aloud, with per-bead artwork. It keeps your place.
@@ -20,9 +21,9 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **Confession** — how to prepare, plus a checkable examination of conscience.
 - **My Playlist** — build a personal prayer sequence and pray through it in one session.
 - **Saints** — the life of each day's saint, with its sources, day by day.
-- **Calendar** — every day of the month with its feast, color, fast days and holy days, and its readings.
-- **Settings** — pick a narration voice (with live previews), reading speed, text size, night mode, and force-refresh the app.
-- Installable PWA with an app icon; responsive (sidebar on desktop, bottom bar on phones).
+- **The Church year** — every day of the month with its feast, color, fast days and holy days, and its readings.
+- **Settings** — pick a narration voice (with live previews), your name if you like, reading speed, text size, night mode, and force-refresh the app.
+- Installable PWA with an app icon; responsive (sidebar on desktop, four tabs on phones).
 
 ## Data sources
 
