@@ -18,8 +18,8 @@ export class ClipError extends Error {
 }
 
 const AT_ONCE = 3;
-/** One request. Making a long passage takes a while; asked again, the server has it by then. */
-const TRY_MS = 30_000;
+/** One request, a little less than the server allows itself: a long passage takes a while to make. */
+const TRY_MS = 55_000;
 const WAITS_MS = [500, 1500, 3000, 6000];
 /** How soon a clip that failed is asked for again, when nobody is waiting for it. */
 const REST_MS: Record<NoClip, number> = { refused: 600_000, limit: 300_000, broken: 15_000, unreachable: 15_000 };
