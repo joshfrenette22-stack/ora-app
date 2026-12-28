@@ -196,7 +196,8 @@ export async function stopCarrying(everywhere: boolean): Promise<"ok" | "later">
   if (on && everywhere) {
     try {
       const answer = await ask({ do: "end", code: on.code });
-      if (answer.state === "wait") return "later";
+      // Say it's off only when the server says so.
+      if (answer.state !== "ended") return "later";
     } catch { return "later"; }
   }
   setLink(null);
