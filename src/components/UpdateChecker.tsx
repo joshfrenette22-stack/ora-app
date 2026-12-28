@@ -27,19 +27,9 @@ export function UpdateChecker() {
       }
     };
 
-    async function doReload(targetId: string) {
+    // What's kept for no signal stays: the new version replaces it once it has its own.
+    function doReload(targetId: string) {
       try { sessionStorage.setItem(RELOAD_KEY, targetId); } catch { /* ignore */ }
-      // Best-effort: drop any service worker / caches.
-      try {
-        if ("serviceWorker" in navigator) {
-          const regs = await navigator.serviceWorker.getRegistrations();
-          await Promise.all(regs.map((r) => r.unregister()));
-        }
-        if ("caches" in window) {
-          const keys = await caches.keys();
-          await Promise.all(keys.map((k) => caches.delete(k)));
-        }
-      } catch { /* ignore */ }
       // A unique URL forces iOS to fetch the latest shell instead of the cache.
       const url = new URL(window.location.href);
       url.searchParams.set("_v", String(Date.now()));

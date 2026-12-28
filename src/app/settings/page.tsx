@@ -1,13 +1,15 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Kicker, LucideIcon } from "@/components/UI";
 import { useVoice } from "@/components/VoiceProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { NameField } from "@/components/NameField";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
 import { VOICES, VOICE_TIERS, TIER_NAME, TIER_NOTE, type Voice } from "@/lib/voices";
+import { fromISO, localDateISO } from "@/lib/clientDate";
 import { PREVIEW_TEXT, SPEEDS } from "@/lib/narration";
+import { forgetKept, keptThrough, onKeptChange } from "@/lib/noSignal";
 
 // Decorative coral "voice track" shown while a voice is previewing.
 const WAVE = Array.from({ length: 38 }, (_, i) => {
@@ -35,22 +37,13 @@ export default function SettingsPage() {
   const [refreshing, setRefreshing] = useState(false);
   const audioRef = useRef<HTMLAudioElement | null>(null);
 
+  const through = useSyncExternalStore(onKeptChange, keptThrough, () => null);
+
   // Force the freshest deployed build: drop any cached service worker / caches,
   // then reload so the latest version comes down from the server.
   async function refreshApp() {
     setRefreshing(true);
-    try {
-      if ("serviceWorker" in navigator) {
-        const regs = await navigator.serviceWorker.getRegistrations();
-        await Promise.all(regs.map((r) => r.unregister()));
-      }
-      if ("caches" in window) {
-        const keys = await caches.keys();
-        await Promise.all(keys.map((k) => caches.delete(k)));
-      }
-    } catch {
-      /* best effort — reload regardless */
-    }
+    await forgetKept().catch(() => { /* best effort: reload regardless */ });
     // Navigate to a unique URL so iOS (which caches the installed app's shell
     // and ignores a plain reload) is forced to fetch the latest build.
     window.location.replace(`/?_r=${Date.now()}`);
@@ -137,7 +130,7 @@ export default function SettingsPage() {
           fontFamily: "var(--font-body)", fontSize: 14, color: "var(--ink-700)", lineHeight: 1.55,
         }}>
           These premium voices activate once the cloud voice is enabled. Until then the app uses your
-          device&rsquo;s built-in voice — your selection here is saved for when it&rsquo;s ready.
+          device&rsquo;s built-in voice, and your selection here is saved for when it&rsquo;s ready.
         </div>
       )}
 
@@ -266,6 +259,24 @@ export default function SettingsPage() {
       {/* App section */}
       <div style={{ height: 1, background: "var(--stone-200)", margin: "10px 0 26px" }} />
       <Kicker style={{ marginBottom: 14 }}>App</Kicker>
+      <div style={{
+        display: "flex", alignItems: "center", gap: 12, marginBottom: 10,
+        padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
+      }}>
+        <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--gold-faint)", color: "var(--gold-deep)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+          <LucideIcon name="check" size={18} />
+        </span>
+        <div>
+          <div style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, color: "var(--ink)" }}>
+            When there&rsquo;s no signal
+          </div>
+          <div role="status" style={{ fontFamily: "var(--font-body)", fontSize: 14, lineHeight: 1.5, color: "var(--stone-400)", marginTop: 1 }}>
+            {through && through >= localDateISO()
+              ? `Every prayer still opens, with the readings and the Hours through ${fromISO(through).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}. Your phone\u2019s own voice reads aloud.`
+              : "Leave Ora open for a minute with a signal, and it keeps every prayer and the week ahead on your phone."}
+          </div>
+        </div>
+      </div>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",
         padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
