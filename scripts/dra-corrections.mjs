@@ -119,6 +119,7 @@ export const CORRECTIONS = [
   ["Isaiah", 9, 4, "oppressor thou best overcome, as", "oppressor thou hast overcome, as"],
   ["Isaiah", 9, 4, "day of Median", "day of Madian"],
   ["Isaiah", 52, 8, "voice, they shah praise together", "voice, they shall praise together"],
+  ["Isaiah", 52, 8, "shall convert Sion", "shall convert Sion."],
   ["Psalm", 98, 6, "sound of comet. Make a", "sound of cornet. Make a"],
   ["Psalm", 31, 8, "For thou best regarded my", "For thou hast regarded my"],
   ["Genesis", 15, 5, "And he thought him forth", "And he brought him forth"],
