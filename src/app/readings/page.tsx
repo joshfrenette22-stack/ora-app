@@ -110,16 +110,20 @@ export default function ReadingsPage() {
   // first render see `mounted = false`, then the client re-renders with `true`.
   const mounted = useSyncExternalStore(() => () => {}, () => true, () => false);
   // Captured once at mount; the day/hour checks don't need a live clock.
-  const now = useMemo(() => new Date(), []);
+  // "/readings?date=2027-05-09" opens another day, to check it ahead of time.
+  const now = useMemo(() => {
+    const asked = mounted ? new URLSearchParams(window.location.search).get("date") : null;
+    return asked && /^\d{4}-\d{2}-\d{2}$/.test(asked) ? new Date(`${asked}T09:00:00`) : new Date();
+  }, [mounted]);
   const isSaturday = mounted && now.getDay() === 6;
   const vigil = vigilOverride ?? (isSaturday && now.getHours() >= 15);
 
   // The calendar day whose readings we show — Saturday + 1 when reading the vigil.
   const readingDate = useMemo(() => {
-    const d = new Date();
+    const d = new Date(now);
     if (vigil) d.setDate(d.getDate() + 1);
     return d;
-  }, [vigil]);
+  }, [vigil, now]);
 
   // A Saturday evening Mass has its own readings before some feasts (Pentecost, the
   // Assumption); the server falls back to the Sunday Mass when there are none.
