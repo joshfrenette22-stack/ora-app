@@ -7,6 +7,7 @@ import { SeasonBadge, LucideIcon } from "./UI";
 import { useTheme } from "./ThemeProvider";
 import { fetchToday } from "@/lib/todayData";
 import { FloatingPlayer, MediaSessionManager } from "./PrayerPlayer";
+import { TestLog } from "./TestLog";
 import { SearchOverlay } from "./SearchOverlay";
 
 /** The four places of the app. Everything prayed lives under Pray. */
@@ -300,7 +301,7 @@ export function AppShell({ children }: { children: ReactNode }) {
         </div>
       </div>
       <FloatingPlayer />
-      <MediaSessionManager />
+      <MediaSessionManager /><TestLog />
       <BottomNav active={active} />
       {searchOpen && <SearchOverlay onClose={() => setSearchOpen(false)} />}
     </div>

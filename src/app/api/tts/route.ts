@@ -21,6 +21,14 @@ export async function GET(request: NextRequest) {
 
   if (!cloudTtsEnabled()) return refuse("TTS not configured", 503);
 
+  // TEST BRANCH: "25|Lamb of God,502|Glory be" is slow or fails for passages holding those words.
+  for (const fault of (request.cookies.get("oratest")?.value ?? "").split(",")) {
+    const [what, words] = decodeURIComponent(fault).split("|");
+    if (!words || !params.get("text")?.includes(words)) continue;
+    if (Number(what) >= 400) return refuse("test", Number(what));
+    await new Promise((r) => setTimeout(r, Number(what) * 1000));
+  }
+
   const text = params.get("text")?.trim();
   if (!text) return refuse("Missing text", 400);
   if (text.length > 15000) return refuse("Text too long", 413);
@@ -44,7 +52,7 @@ export async function GET(request: NextRequest) {
       "Content-Type": "audio/mpeg",
       // The text is the cache key (it's in the URL), and a passage never changes,
       // so cache forever — repeated prayers cost one synthesis, then come from cache.
-      "Cache-Control": "public, max-age=31536000, s-maxage=31536000, immutable",
+      "Cache-Control": "no-store",
     },
   });
 }
