@@ -734,7 +734,65 @@ export const CORRECTIONS = [
   ["1 Corinthians", 16, 13, "faith,do", "faith, do"],
   ["2 Corinthians", 1, 8, "ignorant,brethren", "ignorant, brethren"],
   ["2 Thessalonians", 2, 15, "hathloved", "hath loved"],
+
+  // ── Stray marks and slips found while checking the 2027 readings ───────────
+  ["Isaiah", 39, 5, "Rear the word", "Hear the word"],
+  ["Jeremiah", 25, 27, "Dring ye", "Drink ye"],
+  ["Jeremiah", 32, 8, "Buy my held, which is in in", "Buy my field, which is in"],
+  ["Jeremiah", 6, 10, "and and they", "and they"],
+  ["Matthew", 1, 10, "And Manesses begot", "And Manasses begot"],
+  ["Matthew", 16, 1, "Sadduccees", "Sadducees"],
+  ["Matthew", 12, 12, "it it lawful", "it is lawful"],
+  ["1 Corinthians", 8, 3, "if any any love", "if any man love"],
+  ["1 Samuel", 15, 2, "to Israel: I how", "to Israel: how"],
+  ["Genesis", 37, 25, "Calaad", "Galaad"],
+  ["Genesis", 19, 27, "with the Lord, U", "with the Lord,"],
+  ["Judith", 7, 19, "with our fathers we have done unjustly, we have commited", "with our fathers, we have done unjustly, we have committed"],
+  ["Psalm", 109, 11, "userer", "usurer"],
+  ["Isaiah", 60, 5, "the. strength", "the strength"],
+  ["Isaiah", 58, 4, "strife. and strike", "strife, and strike"],
+  ["Genesis", 17, 4, "a father. of", "a father of"],
+  ["Genesis", 45, 2, "heard. \\", "heard."],
+  ["Genesis", 45, 15, ",peak", "speak"],
+  ["Genesis", 40, 20, "a. great", "a great"],
+  ["Joshua", 3, 14, "covenant. went", "covenant, went"],
+  ["Ezra", 1, 4, "place. with", "place, with"],
+  ["Jeremiah", 13, 13, "Jerusalem. with", "Jerusalem, with"],
+  ["Ezekiel", 47, 5, "thousand. and", "thousand, and"],
+  ["Daniel", 3, 42, "deal. with", "deal with"],
+  ["Daniel", 7, 19, "beast. which", "beast, which"],
+  ["Zechariah", 2, 13, " .holy", " holy"],
+  ["Sirach", 17, 11, "glory. and", "glory, and"],
+  ["Psalm", 12, 8, "us.: and", "us: and"],
+  ["Psalm", 113, 7, "dunghill::", "dunghill:"],
+  ["Jeremiah", 50, 3, "beast::", "beast:"],
+  ["Jeremiah", 2, 11, "gods,:", "gods:"],
+  ["Jeremiah", 42, 21, ";you have", "you have"],
+  ["Ephesians", 4, 25, ";ye the", "ye the"],
+  ["Deuteronomy", 1, 45, ";your", "your"],
+  ["Deuteronomy", 31, 18, "gods..", "gods."],
+  ["Job", 13, 5, "men..", "men."],
+  ["Leviticus", 14, 12, "a. lamb", "a lamb"],
+  ["Leviticus", 14, 15, "left. hand", "left hand"],
+  ["Numbers", 28, 6, "sweet. odour", "sweet odour"],
+  ["Numbers", 32, 10, "saying:.", "saying:"],
+  ["Numbers", 34, 29, "Israel,.", "Israel."],
+  ["1 Kings", 14, 27, "the. hand", "the hand"],
+  ["1 Kings", 4, 21, "Philistines,. even", "Philistines, even"],
+  ["1 Chronicles", 25, 1, " .officers", " officers"],
+  ["1 Chronicles", 4, 13, "Othoniel,. and", "Othoniel, and"],
+  ["1 Chronicles", 27, 29, "the. oxen", "the oxen"],
+  ["Genesis", 34, 12, "dowery,,", "dowery,"],
+  ["Genesis", 45, 19, "for/ the", "for the"],
+  ["2 Chronicles", 6, 37, "led / captive", "led captive"],
+  ["2 Chronicles", 30, 11, "ZabuloI", "Zabulon"],
+  ["Genesis", 6, 10, "Japheth.\\", "Japheth."],
+  ["Genesis", 43, 17, "house.\\", "house."],
+  ["Genesis", 44, 8, "silver?\\", "silver?"],
 ];
+
+/** The scans leave a space before many colons and question marks. */
+const tidy = (text) => text.replace(/\s+([,;:?!])/g, "$1");
 
 /**
  * Apply CORRECTIONS to a `{ book: { chapter: { verse: text } } }` bible in place.
@@ -760,7 +818,7 @@ export function applyCorrections(bible) {
     }
     const hits = text.split(wrong).length - 1;
     if (hits === 0) {
-      if (text.includes(right)) skipped++;
+      if (text.includes(tidy(right))) skipped++;
       else problems.push(`${ref} — no match for ${JSON.stringify(wrong)}`);
       continue;
     }
@@ -771,6 +829,13 @@ export function applyCorrections(bible) {
     bible[book][String(chapter)][String(verse)] = text.replace(wrong, right);
     applied++;
   }
+
+  for (const chapters of Object.values(bible))
+    for (const verses of Object.values(chapters))
+      for (const [verse, text] of Object.entries(verses)) {
+        const tidied = tidy(text);
+        if (tidied !== text) { verses[verse] = tidied; applied++; }
+      }
 
   return { applied, skipped, problems };
 }

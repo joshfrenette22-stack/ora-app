@@ -86,6 +86,9 @@ export function Illustration({
     opacity: opacity ?? undefined,
     maskImage: maskValue,
     WebkitMaskImage: maskValue,
+    // Where a picture has two fades, both apply.
+    WebkitMaskComposite: "source-in",
+    maskComposite: "intersect",
     ...style,
   };
 

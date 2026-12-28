@@ -178,7 +178,7 @@ export default function SettingsPage() {
 
       {/* Narration speed */}
       <div style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12,
+        display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12,
         padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
         marginBottom: 26,
       }}>
@@ -190,7 +190,7 @@ export default function SettingsPage() {
             Reading Speed
           </span>
         </div>
-        <div style={{ display: "flex", gap: 6, flexShrink: 0 }}>
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 6 }}>
           {SPEEDS.map((s) => {
             const on = speed === s;
             const label = `${Number.isInteger(s) ? s : String(s).replace(/0+$/, "")}×`;
@@ -219,7 +219,7 @@ export default function SettingsPage() {
       <div style={{ height: 1, background: "var(--stone-200)", margin: "10px 0 26px" }} />
       <Kicker style={{ marginBottom: 14 }}>Display</Kicker>
       <div style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10,
+        display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10,
         padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
       }}>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>

@@ -376,7 +376,7 @@ export default function ReadingsPage() {
           gap: 2,
           marginBottom: 24,
           maxWidth: "100%",
-          overflowX: "auto",
+          flexWrap: "wrap",
         }}>
           {parts.map(({ id, tab }, i) => {
             const on = part.id === id;
@@ -444,16 +444,18 @@ export default function ReadingsPage() {
             color: "var(--stone-400)",
             marginBottom: 18,
           }}>
-            Also Today
+            {isToday ? "Also today" : "Also in Ora"}
           </div>
 
           <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
             {ALSO_TODAY.map((item, i) => {
               const Tag = (item.href ? "a" : "button") as React.ElementType;
+              // The saint follows the day whose readings are open.
+              const href = item.href === "/saints" && day && !isToday ? `/saints?date=${day}` : item.href;
               return (
               <Tag
                 key={i}
-                {...(item.href ? { href: item.href } : {})}
+                {...(href ? { href } : {})}
                 style={{
                   display: "flex",
                   alignItems: "center",

@@ -229,7 +229,6 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
   .pw-hours-list button { padding: 14px 16px !important; }
 
   /* Readings segmented control scrollable */
-  .pw-reading-tabs { overflow-x: auto; -webkit-overflow-scrolling: touch; }
   .pw-reading-body { font-size: 17px !important; }
 
   /* Saints page */

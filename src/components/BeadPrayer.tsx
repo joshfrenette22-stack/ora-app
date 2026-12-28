@@ -23,12 +23,19 @@ const QUIET: React.CSSProperties = {
 };
 const ALOUD_KEY = "ora-read-aloud";
 
+/** Fades only the two ruled lines at the sides of the Rosary picture. */
+const NO_RULES = "linear-gradient(to right, transparent 12%, #000 17%, #000 83%, transparent 88%)";
+
 /** The prayer's picture. One with its own soft edge has blank sides, which are cut off. */
 function Art({ name }: { name: IllustrationKey }) {
   const blankSides = !!ILLUSTRATIONS[name].feather;
   return (
-    <div style={{ display: "grid", justifyItems: "center", overflow: "hidden" }}>
-      <Illustration name={name} alt="" size={blankSides ? 600 : 300} opacity={0.9} style={blankSides ? { maxWidth: "none" } : undefined} />
+    <div style={{ display: "flex", justifyContent: "center", overflow: "hidden" }}>
+      <Illustration
+        name={name} alt="" size={blankSides ? 600 : 300} opacity={0.9}
+        feather={name === "section-rosary" ? NO_RULES : true}
+        style={{ flexShrink: 0, maxWidth: "none" }}
+      />
     </div>
   );
 }
