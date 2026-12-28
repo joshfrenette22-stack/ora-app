@@ -77,7 +77,54 @@ export default function SettingsPage() {
   return (
     <div className="pw-settings-pad" style={{ padding: "40px 28px 80px", maxWidth: 640, margin: "0 auto" }}>
 
+      {/* Display section */}
+      <Kicker style={{ marginBottom: 14 }}>You and the screen</Kicker>
+      <NameField />
+      <div style={{
+        display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10,
+        padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--gold-faint)", color: "var(--gold-deep)", display: "grid", placeItems: "center", flexShrink: 0 }}>
+            <LucideIcon name="a-large-small" size={20} />
+          </span>
+          <span style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, color: "var(--ink)" }}>
+            Text Size
+          </span>
+        </div>
+        <TextSizeButtons />
+      </div>
+      <div style={{
+        display: "flex", alignItems: "center", justifyContent: "space-between",
+        padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
+      }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--gold-faint)", color: "var(--gold-deep)", display: "grid", placeItems: "center" }}>
+            <LucideIcon name={night ? "moon" : "sun"} size={18} />
+          </span>
+          <span style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, color: "var(--ink)" }}>
+            Night Mode
+          </span>
+        </div>
+        <button
+          onClick={() => setNight(!night)}
+          role="switch"
+          aria-checked={night}
+          aria-label="Night mode"
+          style={{
+            width: 52, height: 30, borderRadius: 999, border: "none", cursor: "pointer", position: "relative",
+            background: night ? "var(--gilt)" : "var(--stone-200)", transition: "background .18s",
+          }}
+        >
+          <span style={{
+            position: "absolute", top: 3, left: night ? 25 : 3, width: 24, height: 24, borderRadius: "50%",
+            background: "#fff", boxShadow: "var(--shadow-sm)", transition: "left .18s",
+          }} />
+        </button>
+      </div>
+
       {/* Voice section */}
+      <div style={{ height: 1, background: "var(--stone-200)", margin: "26px 0" }} />
       <Kicker style={{ marginBottom: 6 }}>Narration Voice</Kicker>
       <p style={{ fontFamily: "var(--font-body)", fontSize: 15, color: "var(--stone-400)", margin: "0 0 20px", lineHeight: 1.6 }}>
         Choose the voice that reads the readings, prayers, and the Rosary aloud.
@@ -216,55 +263,8 @@ export default function SettingsPage() {
         </div>
       </div>
 
-      {/* Display section */}
-      <div style={{ height: 1, background: "var(--stone-200)", margin: "10px 0 26px" }} />
-      <Kicker style={{ marginBottom: 14 }}>You and the screen</Kicker>
-      <NameField />
-      <div style={{
-        display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 10,
-        padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--gold-faint)", color: "var(--gold-deep)", display: "grid", placeItems: "center", flexShrink: 0 }}>
-            <LucideIcon name="a-large-small" size={20} />
-          </span>
-          <span style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, color: "var(--ink)" }}>
-            Text Size
-          </span>
-        </div>
-        <TextSizeButtons />
-      </div>
-      <div style={{
-        display: "flex", alignItems: "center", justifyContent: "space-between",
-        padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)",
-      }}>
-        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
-          <span style={{ width: 38, height: 38, borderRadius: "50%", background: "var(--gold-faint)", color: "var(--gold-deep)", display: "grid", placeItems: "center" }}>
-            <LucideIcon name={night ? "moon" : "sun"} size={18} />
-          </span>
-          <span style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, color: "var(--ink)" }}>
-            Night Mode
-          </span>
-        </div>
-        <button
-          onClick={() => setNight(!night)}
-          role="switch"
-          aria-checked={night}
-          aria-label="Night mode"
-          style={{
-            width: 52, height: 30, borderRadius: 999, border: "none", cursor: "pointer", position: "relative",
-            background: night ? "var(--gilt)" : "var(--stone-200)", transition: "background .18s",
-          }}
-        >
-          <span style={{
-            position: "absolute", top: 3, left: night ? 25 : 3, width: 24, height: 24, borderRadius: "50%",
-            background: "#fff", boxShadow: "var(--shadow-sm)", transition: "left .18s",
-          }} />
-        </button>
-      </div>
-
       {/* App section */}
-      <div style={{ height: 1, background: "var(--stone-200)", margin: "26px 0" }} />
+      <div style={{ height: 1, background: "var(--stone-200)", margin: "10px 0 26px" }} />
       <Kicker style={{ marginBottom: 14 }}>App</Kicker>
       <div style={{
         display: "flex", alignItems: "center", justifyContent: "space-between",

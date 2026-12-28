@@ -51,7 +51,7 @@ export default function PrayPage() {
   ];
 
   return (
-    <div className="pw-today-pad" style={{ padding: "28px 44px 64px", maxWidth: 640, margin: "0 auto", display: "grid", gap: 26 }}>
+    <div className="pw-today-pad" style={{ padding: "28px 44px 64px", maxWidth: 640, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 26 }}>
       {groups.map(([title, rows]) => (
         <section key={title} style={{ display: "grid", gap: 12 }}>
           <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 24, lineHeight: 1.2, color: "var(--ink)", margin: 0 }}>{title}</h2>

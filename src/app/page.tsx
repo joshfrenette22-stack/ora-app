@@ -56,7 +56,7 @@ export default function TodayPage() {
     : goodFor(time, here.reginaCaeli);
 
   return (
-    <div className="pw-today-pad" style={{ padding: "32px 44px 64px", maxWidth: 640, margin: "0 auto", display: "grid", gap: 22 }}>
+    <div className="pw-today-pad" style={{ padding: "32px 44px 64px", maxWidth: 640, margin: "0 auto", display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 22 }}>
       {/* The day in the Church */}
       <section style={{ display: "grid", gap: 10, minHeight: 182, alignContent: "start" }}>
         {data ? (
@@ -80,7 +80,7 @@ export default function TodayPage() {
         {suggestion && (
           <>
             <div style={{ display: "grid", gap: 6 }}>
-              <div style={{ ...META, color: "#CFC4B2" }}>{carryOn ? "Carry on" : picked ? GOOD_FOR[picked] : "Good for now"}{here?.name && !picked ? `, ${here.name}` : ""}</div>
+              <div style={{ ...META, color: "#CFC4B2" }}>{carryOn ? "Where you left off" : picked ? GOOD_FOR[picked] : "Good for now"}{here?.name && !picked ? `, ${here.name}` : ""}</div>
               <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 31, lineHeight: 1.15, letterSpacing: "-.01em", color: "#F6F0E6", margin: 0 }}>{suggestion.title}</h2>
               <p style={{ ...BODY, fontSize: 16, color: "#E0D6C6" }}>{suggestion.line}</p>
             </div>
