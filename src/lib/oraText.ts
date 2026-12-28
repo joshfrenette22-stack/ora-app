@@ -2,7 +2,7 @@
 //
 // The app sends the words to read aloud in the address, and new audio costs money,
 // so the server only reads what one of Ora's own pages would send: the fixed
-// prayers and books, the Mass readings around today, and today's saint. Every text
+// prayers and books, and the Mass readings, saint and Hours of the days around today. Every text
 // is built by the same code the pages use, and must match in full.
 //
 // Something new to read aloud has to be added here too, or it will be read by the
@@ -12,12 +12,11 @@ import { AUXILIUM_CONCLUDING, AUXILIUM_DAILY, AUXILIUM_PROPERS, auxBlockSpeech }
 import { DEVOTIONS } from "@/data/content";
 import { DIVINE_MERCY_STEPS } from "@/data/divineMercy";
 import { HOLY_FACE_STEPS } from "@/data/holyFace";
-import { OFFICE } from "@/data/office";
 import { PRACTICE_LOVE, chapterSegments } from "@/data/practiceLove";
 import { PRAYER_CATALOG } from "@/data/prayers";
 import { isTodaySomewhere } from "./liturgical";
 import type { Section } from "./lectionary";
-import { officeSpeech, PREVIEW_TEXT, readingSpeech, saintSpeeches } from "./narration";
+import { hourPartSpeech, PREVIEW_TEXT, readingSpeech, saintSpeeches } from "./narration";
 import { readingsForDate, type DailyReadings } from "./readings";
 import { buildSteps, SET_KEYS } from "./rosarySteps";
 
@@ -36,13 +35,12 @@ function massSpeeches(r: DailyReadings): string[] {
 
 let fixed: Set<string> | undefined;
 
-/** The words that never change: prayers, devotions, the Office, the audiobook. */
+/** The words that never change: prayers, devotions, the audiobook. */
 export function fixedTexts(): Set<string> {
   return (fixed ??= setOf([
     PREVIEW_TEXT,
     ...PRAYER_CATALOG.map((p) => p.text),
     ...SET_KEYS.flatMap((k) => buildSteps(k).map((s) => s.speech)),
-    ...Object.values(OFFICE).flatMap((parts) => parts.map(officeSpeech)),
     ...Object.values(DEVOTIONS).flatMap((d) => (d.blocks as readonly { type: string; text?: string }[]).map((b) => b.text)),
     ...HOLY_FACE_STEPS.map((s) => s.speech),
     ...DIVINE_MERCY_STEPS.map((s) => s.speech),
@@ -53,7 +51,7 @@ export function fixedTexts(): Set<string> {
   ]));
 }
 
-// How far a day's readings and saint may be from today: yesterday's left open, or a look ahead.
+// How far a day's readings, saint and Hours may be from today: yesterday's left open, or a look ahead.
 const DAYS_BACK = 7;
 const DAYS_AHEAD = 14;
 
@@ -90,6 +88,12 @@ function saintTexts(date: Date): Promise<Set<string>> {
     setOf(saintSpeeches(await (await import("./saintOfDay")).saintOfDay(date)).map((s) => s.text)));
 }
 
+/** The Hours page of a day, all seven hours. */
+function hoursTexts(date: Date): Promise<Set<string>> {
+  return remember(`hours ${date.toISOString().slice(0, 10)}`, 360, async () =>
+    setOf((await (await import("./hours")).hoursOfDay(date)).flatMap((h) => [...(h.invitatory ?? []), ...h.parts].map(hourPartSpeech))));
+}
+
 /** True when `text` is something Ora itself would read aloud. */
 export async function isOraText(text: string, now: Date = new Date()): Promise<boolean> {
   if (fixedTexts().has(text)) return true;
@@ -101,6 +105,7 @@ export async function isOraText(text: string, now: Date = new Date()): Promise<b
   for (const d of offsets) {
     if ((await saintTexts(new Date(today + d * DAY)).catch(() => null))?.has(text)) return true;
     if ((await readingTexts(new Date(today + d * DAY)).catch(() => null))?.has(text)) return true;
+    if ((await hoursTexts(new Date(today + d * DAY)).catch(() => null))?.has(text)) return true;
   }
   return false;
 }

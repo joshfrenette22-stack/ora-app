@@ -21,9 +21,10 @@ delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 const { fixedTexts, isOraText } = await import("../src/lib/oraText.ts");
 const { getDailyReadings } = await import("../src/lib/usccb.ts");
 const { massDay } = await import("../src/lib/massReadings.ts");
-const { readingSpeech, saintSpeeches, PREVIEW_TEXT } = await import("../src/lib/narration.ts");
+const { hourPartSpeech, readingSpeech, saintSpeeches, PREVIEW_TEXT } = await import("../src/lib/narration.ts");
 const { buildSteps } = await import("../src/lib/rosarySteps.ts");
 const { saintOfDay } = await import("../src/lib/saintOfDay.ts");
+const { hoursOfDay } = await import("../src/lib/hours.ts");
 const { DIVINE_MERCY_STEPS } = await import("../src/data/divineMercy.ts");
 const { DEVOTIONS } = await import("../src/data/content.ts");
 const { PRAYER_CATALOG } = await import("../src/data/prayers.ts");
@@ -64,6 +65,15 @@ for (let d = utc("2026-11-29"); d <= utc("2027-12-31"); d.setUTCDate(d.getUTCDat
   }
 const [{ text: innocents }] = saintSpeeches(await saintOfDay(utc("2026-12-28")));
 
+// Every part of every hour can be read aloud on its day, and when looking a few days ahead.
+let hourParts = 0;
+for (let d = utc("2026-11-29"); d <= utc("2027-12-31"); d.setUTCDate(d.getUTCDate() + 1))
+  for (const h of await hoursOfDay(new Date(d)))
+    for (const p of [...(h.invitatory ?? []), ...h.parts]) {
+      hourParts++;
+      assert.ok(await isOraText(hourPartSpeech(p).trim(), new Date(+d - 2 * 86_400_000)), `${h.date} ${h.hour} ${p.label}`);
+    }
+
 // ── Anyone else's ──
 const hail = PRAYER_CATALOG.find((p) => /^Hail Mary/.test(p.text)).text;
 for (const text of ["Buy cheap watches", "a".repeat(15000), `${hail} `.repeat(2).trim(), `${hail} 1`, hail.toUpperCase(), hail.replace(" ", "  "), hail.slice(0, 40)])
@@ -86,4 +96,4 @@ assert.equal(got, 6, "clips at $0.16 on a $1 day"); // 6 × $0.16 = $0.96
 assert.equal(await reserveAudio(10, "en-US-Neural2-D", new Date(+NOW + 86_400_000)), true, "a new day starts fresh");
 
 const fixed = [...fixedTexts()].reduce((n, t) => n + t.length, 0);
-console.log(`OK: ${fixedTexts().size} fixed passages (${fixed.toLocaleString("en-US")} characters) ${passages} Mass readings and ${lives} lines about the day are read; strangers' text isn't. ${got} of 40 rushed clips fit a $1 day.`);
+console.log(`OK: ${fixedTexts().size} fixed passages (${fixed.toLocaleString("en-US")} characters) ${passages} Mass readings ${lives} lines about the day and ${hourParts.toLocaleString("en-US")} parts of the Hours are read; strangers' text isn't. ${got} of 40 rushed clips fit a $1 day.`);
