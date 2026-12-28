@@ -22,7 +22,7 @@ import { ROSARY_PRAYERS } from "@/data/content";
 import { PRAYER_CATALOG } from "@/data/prayers";
 import { churchDay } from "./calendar";
 import { easter } from "./churchYear";
-import { renderPassage } from "./dra";
+import { renderPassage, withoutHebrewLetter } from "./dra";
 import { shortName } from "./saintLives";
 import type { HourBlock, HourKey, HourOfDay, HourPart } from "./hoursTypes";
 import { massDay } from "./massReadings";
@@ -123,6 +123,7 @@ function scripture(ref: string, separator: string): string {
           let text = DRA[book]?.[chapter]?.[String(v)];
           // A few verses are printed as one with the verse before them.
           if (!text) continue;
+          text = withoutHebrewLetter(book, text);
           if (book === "Psalm") {
             if (v === 1) text = text.replace(HEADING, "");
             // The Alleluia printed after the last psalms belongs to the one that follows.

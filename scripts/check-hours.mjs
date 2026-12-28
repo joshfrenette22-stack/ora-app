@@ -52,6 +52,7 @@ for (let iso = FIRST; iso <= LAST; iso = shift(iso, 1)) {
       for (const b of p.blocks) {
         if (!b.text?.trim() || /\bundefined\b|\bnull\b|\bNaN\b|\[object|  |[~{}<>\\|]/.test(b.text)) bad(`${h.hour} ${p.label}: broken text "${b.text?.slice(0, 80)}"`);
       }
+      if (/^Lam/.test(p.ref ?? "") && /\b(Aleph|Beth|Ghimel|Daleth|He|Vau|Zain|Heth|Teth|Jod|Caph|Lamed|Mem|Nun|Samech|Ain|Phe|Sade|Coph|Res|Sin|Thau)\. /.test(text)) bad(`${h.hour} ${p.ref}: a Hebrew letter is read aloud`);
       if (/^Psalm/.test(p.ref ?? "") && p.label === "Psalm") {
         seenPsalms.add(Number(p.ref.match(/\d+/)[0]));
         const verses = p.blocks.find((b) => b.style === "verse")?.text ?? "";

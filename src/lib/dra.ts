@@ -175,10 +175,14 @@ export function parseRefs(cite: string): { book: string; refs: Ref[] } | null {
 const PSALM_HEADING =
   /^(?:(?:Unto the end|An? (?:psalm|canticle|prayer)|The (?:psalm|prayer|praise|inscription)|For (?:David|the same David|the sons of Core)|To David|On the first day|Understanding for|Of the sons of|Alleluia)[^.]*\.\s*)+/;
 
+/** Lamentations 1 to 4 print a Hebrew letter ahead of each verse ("Aleph. How doth…"). They number the verses, and aren't read. */
+export const withoutHebrewLetter = (book: string, text: string) => (book === "Lamentations" ? text.replace(/^[A-Z][a-z]+\. (?=[A-Z])/, "") : text);
+
 /** One verse as read at Mass, or null if this edition doesn't have it. */
 function verseText(book: string, { chapter, verse, firstSentence }: Ref): string | null {
   let text = DRA[book]?.[String(chapter)]?.[String(verse)];
   if (!text) return null;
+  text = withoutHebrewLetter(book, text);
   if (book === "Psalm" && verse === 1) text = text.replace(PSALM_HEADING, "");
   if (firstSentence) text = text.match(/^.*?[.?!]/)?.[0] ?? text;
   return text;
@@ -210,5 +214,5 @@ export function renderPassage(cite: string): Rendered | null {
 /** Render a single verse (used for the psalm refrain). */
 export function renderVerse(book: string, chapter: number, verse: number): string | null {
   const text = DRA[book]?.[String(chapter)]?.[String(verse)];
-  return text && text !== PLACEHOLDER ? text : null;
+  return text && text !== PLACEHOLDER ? withoutHebrewLetter(book, text) : null;
 }
