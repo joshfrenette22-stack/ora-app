@@ -59,7 +59,7 @@ const TITLES: Record<string, [string, string | null]> = {
   "/": ["Today", null],
   "/pray": ["Pray", null],
   "/readings": ["Daily Mass Readings", null],
-  "/hours": ["Liturgy of the Hours", "The Divine Office"],
+  "/hours": ["The Hours", "Liturgy of the Hours"],
   "/rosary": ["The Holy Rosary", null],
   "/holy-face": ["Chaplet of the Holy Face", null],
   "/divine-mercy": ["Divine Mercy Chaplet", null],

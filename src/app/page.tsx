@@ -27,6 +27,10 @@ function readHere(): Here {
   };
 }
 
+const GOOD_FOR: Record<TimeOfDay, string> = {
+  Morning: "Good for the morning", Noon: "Good for noon", "3 PM": "Good for 3 PM", Evening: "Good for the evening", Night: "Good for the night",
+};
+
 export default function TodayPage() {
   // Nothing stands in for the day while it loads: a sample would be read as today's.
   const [data, setData] = useState<TodayData | null>(null);
@@ -76,7 +80,7 @@ export default function TodayPage() {
         {suggestion && (
           <>
             <div style={{ display: "grid", gap: 6 }}>
-              <div style={{ ...META, color: "#CFC4B2" }}>{carryOn ? "Carry on" : picked ? `Good for ${picked === "3 PM" ? "3 PM" : picked.toLowerCase()}` : "Good for now"}{here?.name && !picked ? `, ${here.name}` : ""}</div>
+              <div style={{ ...META, color: "#CFC4B2" }}>{carryOn ? "Carry on" : picked ? GOOD_FOR[picked] : "Good for now"}{here?.name && !picked ? `, ${here.name}` : ""}</div>
               <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 31, lineHeight: 1.15, letterSpacing: "-.01em", color: "#F6F0E6", margin: 0 }}>{suggestion.title}</h2>
               <p style={{ ...BODY, fontSize: 16, color: "#E0D6C6" }}>{suggestion.line}</p>
             </div>
