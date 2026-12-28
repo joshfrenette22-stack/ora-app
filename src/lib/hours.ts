@@ -449,7 +449,7 @@ export async function hourOfDay(date: Date, hour: HourKey): Promise<HourOfDay> {
     ...(kind.rank !== "feria" || kind.feast || kind.rankLabel === kind.label ? { rank: kind.rankLabel } : {}),
     color: kind.color,
     label: kind.label,
-    psalterWeek: day.w,
+    psalterWeek: (eve && DAYS.dates[isoOf(kept)]?.w) || day.w,
     optional: eve ? [] : kind.optional.map(shortName),
     ...(note ? { note } : {}),
     parts,

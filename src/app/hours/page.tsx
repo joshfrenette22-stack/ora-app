@@ -168,7 +168,7 @@ export default function HoursPage() {
         {data ? (
           <>
             <div style={{ display: "grid", gap: 14, marginBottom: 22 }}>
-              <div style={META}>{data.title} · Week {data.psalterWeek} of the psalms</div>
+              <div style={META}>{data.title}{data.hour !== "night" && ` · Week ${data.psalterWeek} of the psalms`}</div>
               {data.note && <p style={PANEL}>{data.note}</p>}
               {data.optional.length > 0 && (
                 <p style={PANEL}>You may also remember {listOf(data.optional)} today. The prayers here are the weekday&rsquo;s own.</p>
