@@ -5,6 +5,7 @@ import { Kicker, LucideIcon } from "@/components/UI";
 import { useVoice } from "@/components/VoiceProvider";
 import { useTheme } from "@/components/ThemeProvider";
 import { NameField } from "@/components/NameField";
+import { ReminderPicker } from "@/components/ReminderPicker";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
 import { VOICES, VOICE_TIERS, TIER_NAME, TIER_NOTE, type Voice } from "@/lib/voices";
 import { fromISO, localDateISO } from "@/lib/clientDate";
@@ -115,6 +116,11 @@ export default function SettingsPage() {
           }} />
         </button>
       </div>
+
+      {/* Reminders */}
+      <div style={{ height: 1, background: "var(--stone-200)", margin: "26px 0" }} />
+      <Kicker style={{ marginBottom: 14 }}>Reminders</Kicker>
+      <ReminderPicker />
 
       {/* Voice section */}
       <div style={{ height: 1, background: "var(--stone-200)", margin: "26px 0" }} />

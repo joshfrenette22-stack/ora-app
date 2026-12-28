@@ -23,6 +23,7 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **Saints** — the life of each day's saint, with its sources, day by day.
 - **The Church year** — every day of the month with its feast, color, fast days and holy days, and its readings.
 - **No signal** — every page, and the readings and Hours for the week ahead, are kept on the phone (`public/sw.js`); prayers said meanwhile are counted later.
+- **Reminders** — pick prayers and times in Settings; the phone's own calendar adds them (`/api/reminders`), so they need no account.
 - **Settings** — pick a narration voice (with live previews), your name if you like, reading speed, text size, night mode, and force-refresh the app.
 - Installable PWA with an app icon; responsive (sidebar on desktop, four tabs on phones).
 
