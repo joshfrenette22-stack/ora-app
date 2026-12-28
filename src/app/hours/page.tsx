@@ -106,7 +106,8 @@ export default function HoursPage() {
   function pickHour(name: HourName) {
     setSelected(name);
     if (!browsing) setDate(dayFor(name));
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    // At once: a smooth scroll loses its way when the new hour's text arrives.
+    window.scrollTo({ top: 0 });
   }
 
   function go(days: number) {
@@ -171,7 +172,7 @@ export default function HoursPage() {
               <div style={META}>{data.title}{data.hour !== "night" && ` · Week ${data.psalterWeek} of the psalms`}</div>
               {data.note && <p style={PANEL}>{data.note}</p>}
               {data.optional.length > 0 && (
-                <p style={PANEL}>You may also remember {listOf(data.optional)} today. The prayers here are the weekday&rsquo;s own.</p>
+                <p style={PANEL}>You may also remember {listOf(data.optional.map((n) => (/^Saturday/.test(n) ? "Our Lady" : n)))} today. The prayers here are the weekday&rsquo;s own.</p>
               )}
               {data.invitatory && (
                 <label style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 44, cursor: "pointer", fontFamily: "var(--font-body)", fontSize: 16.5, color: "var(--ink)" }}>
