@@ -22,6 +22,9 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **My Playlist** — build a personal prayer sequence and pray through it in one session.
 - **Saints** — the life of each day's saint, with its sources, day by day.
 - **The Church year** — every day of the month with its feast, color, fast days and holy days, and its readings.
+- **No signal** — every page, and the readings and Hours for the week ahead, are kept on the phone (`public/sw.js`); prayers said meanwhile are counted later.
+- **Reminders** — pick prayers and times in Settings; the phone's own calendar adds them (`/api/reminders`), so they need no account.
+- **Another phone** — a code from Settings, typed once, keeps the streak and playlist the same on every phone (`src/lib/carry.ts`, `/api/carry`). Offered once `supabase/migrations/0004_carry.sql` has been run; confession marks never leave the phone.
 - **Settings** — pick a narration voice (with live previews), your name if you like, reading speed, text size, night mode, and force-refresh the app.
 - Installable PWA with an app icon; responsive (sidebar on desktop, four tabs on phones).
 
@@ -94,6 +97,7 @@ new celebration, and check that every day has its name, color, rules and life:
 node scripts/check-lectionary.mjs
 node scripts/check-church-days.mjs
 node scripts/check-narration.mjs
+node scripts/check-two-phones.mjs
 ```
 
 Citations use the Lectionary's verse numbers. Where the Douay–Rheims numbers a

@@ -77,4 +77,13 @@ for (const [name, l] of Object.entries(LIVES)) {
 assert.equal((await monthDays(2027, 3)).length, 31);
 assert.deepEqual((await upcomingDays(utc("2027-02-01"), 3)).map((d) => d.name), ["The Presentation of the Lord", "Ash Wednesday", "The Chair of Saint Peter the Apostle"]);
 
+// ── Reminders: what 2027 asks, and lines short enough for any calendar ──
+const { calendarFile } = await import("../src/lib/reminders.ts");
+const year = await Promise.all(Array.from({ length: 365 }, (_, i) => churchDay(new Date(+utc("2027-01-01") + i * 86_400_000))));
+const file = calendarFile({ times: { angelus: "12:00" }, days: year, from: "2027-01-01", site: "https://ora.test" });
+assert.deepEqual([...file.matchAll(/DTSTART;VALUE=DATE:2027(\d{4})/g)].map((m) => m[1]),
+  ["0101", "0210", "0212", "0219", "0226", "0305", "0312", "0326", "1208", "1225"]);
+assert.match(file, /DTSTART:20270101T120000\r\n/);
+assert.ok(file.split("\r\n").every((line) => Buffer.byteLength(line) <= 75));
+
 console.log(`OK: ${days} days named and colored as in the bishops' calendar, ${Object.keys(LIVES).length} lives, none missing.`);

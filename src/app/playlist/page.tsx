@@ -7,22 +7,7 @@ import { ListenButton, SpokenText, useNarration, useRegisterNarration, type Narr
 import { PRAYER_CATALOG, CATEGORIES, type Prayer } from "@/data/prayers";
 import { Illustration } from "@/components/Illustration";
 import { markPrayed } from "@/lib/journey";
-
-// ── Persistence ──────────────────────────────────────────────────────────────
-
-const STORAGE_KEY = "ora-playlist";
-
-function loadPlaylist(): string[] {
-  if (typeof window === "undefined") return [];
-  try {
-    const raw = localStorage.getItem(STORAGE_KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch { return []; }
-}
-
-function savePlaylist(ids: string[]) {
-  try { localStorage.setItem(STORAGE_KEY, JSON.stringify(ids)); } catch {}
-}
+import { onPlaylistChange, savedPlaylist, savePlaylist } from "@/lib/playlist";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -400,9 +385,12 @@ export default function PlaylistPage() {
   const [ids, setIds] = useState<string[]>([]);
   const [pickerOpen, setPickerOpen] = useState(false);
 
-  // Load from localStorage on mount
-  // eslint-disable-next-line react-hooks/set-state-in-effect
-  useEffect(() => { setIds(loadPlaylist()); }, []);
+  // Kept on the phone, and changed from another one when there's a code.
+  useEffect(() => {
+    const read = () => setIds(savedPlaylist() ?? []);
+    read();
+    return onPlaylistChange(read);
+  }, []);
 
   const updateIds = useCallback((next: string[]) => {
     setIds(next);
@@ -462,7 +450,7 @@ export default function PlaylistPage() {
             fontFamily: "var(--font-body)", fontSize: 15, color: "var(--stone-400)",
             margin: "0 0 24px", lineHeight: 1.5,
           }}>
-            Build your own prayer sequence — add, reorder, and pray through them in one session.
+            Put your prayers in your own order, then pray them through in one go.
           </p>
 
           {/* Controls bar */}
