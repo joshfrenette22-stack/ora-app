@@ -144,7 +144,7 @@ function Sidebar({ active, onChange }: { active: string; onChange: (id: string) 
         <div style={{ height: 1, background: "var(--stone-200)", margin: "0 0 16px" }} />
         <SeasonBadge season={lit?.badgeSeason}>{lit?.label ?? " "}</SeasonBadge>
         <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 7 }}>
-          {dateLabel ? `${dateLabel} · ${dayLabel}` : " "}
+          {dateLabel ? [dateLabel, dayLabel].filter(Boolean).join(" · ") : " "}
         </div>
         <button
           onClick={() => setNight(!night)}
