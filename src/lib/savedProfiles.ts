@@ -42,6 +42,7 @@ export async function savedProfile(slug: string): Promise<SaintProfile | null> {
       .select("slug,name,feast_day,canonization,history,contributions,patronage,feast_engagement,summary,sources,verified")
       .eq("slug", slug)
       .maybeSingle();
+    if (error) console.error(`[saints] couldn't read saved profiles: ${error.code} ${error.message}`);
     if (error || !data) return null;
     return rowToProfile(data as ProfileRow);
   } catch {
@@ -68,6 +69,7 @@ export async function saveProfile(p: Omit<SaintProfile, "source" | "generatedAt"
       p_summary: p.summary,
       p_sources: p.sources,
     });
+    if (error) console.error(`[saints] couldn't save ${p.slug}: ${error.code} ${error.message}`);
     return !error;
   } catch {
     return false;
