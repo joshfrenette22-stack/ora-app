@@ -1,4 +1,7 @@
-// Daily Mass readings scraped from the USCCB lectionary (server-side only).
+// Daily Mass readings: stored references first, then the USCCB site (server-side only).
+//
+// Days in src/data/lectionary.json never touch the network for their citations. For
+// any other day we look the citations up on the USCCB site.
 //
 // USCCB pages are server-rendered HTML, so a plain `fetch` + parse is enough —
 // no headless browser needed. The page lives at:
@@ -18,13 +21,14 @@ import { readingsForDate, type DailyReadings, type Reading } from "./readings";
 import { renderPassage, parseRefs } from "./dra";
 import { renderEsv, ESV_ATTRIBUTION } from "./esv";
 import { frameFor } from "./lectionary";
+import { storedReadings } from "./massReadings";
 
 const UA =
   "Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Safari/537.36";
 
 const SOURCE_NABRE = "USCCB Lectionary for Mass · NABRE © Confraternity of Christian Doctrine, USCCB";
 
-const GENERIC_REFLECT: Record<string, string> = {
+const GENERIC_REFLECT = {
   first: "What word or phrase in this reading stays with you? Sit with it before God.",
   psalm: "Pray the refrain slowly. What does it ask you to trust today?",
   second: "How does the apostle's exhortation meet a struggle you carry right now?",
@@ -171,26 +175,30 @@ async function translateCitation(cite: string): Promise<Translated | null> {
 
 const SECTIONS: Exclude<Section, null>[] = ["first", "psalm", "second", "gospel"];
 
-/** Replace each scraped reading's text with the best available translation. */
+/** Replace each reading's text with the best available translation. */
 export async function translateReadings(readings: DailyReadings): Promise<DailyReadings> {
   let esv = 0, dra = 0, nabre = 0;
-  for (const key of SECTIONS) {
-    const r = readings[key];
-    if (!r || !r.cite) continue;
+  const all = readings.parts
+    ? readings.parts.map((p) => p.reading)
+    : SECTIONS.map((key) => readings[key]).filter((r): r is Reading => !!r);
+
+  await Promise.all(all.map(async (r) => {
+    const { refrainVerse, refrainCite } = r;
+    delete r.refrainVerse;
+    delete r.refrainCite;
+    if (!r.cite) return;
     const t = await translateCitation(r.cite);
     if (!t) {
       nabre++; // keep the scraped NABRE text for this reading
-      delete r.refrainVerse;
-      continue;
+      return;
     }
     r.body = t.text;
     if (t.provider === "esv") esv++; else dra++;
-    if (key === "psalm" && r.refrainVerse && t.book && t.chapter) {
-      const rf = await translateCitation(`${t.book} ${t.chapter}:${r.refrainVerse}`);
-      r.refrain = rf?.text ?? undefined; // refrain in the same translation as the body
-    }
-    delete r.refrainVerse;
-  }
+    // The refrain, in the same translation as the body.
+    const from = refrainCite ?? (refrainVerse && t.book && t.chapter ? `${t.book} ${t.chapter}:${refrainVerse}` : null);
+    if (from) r.refrain = (await translateCitation(from))?.text ?? undefined;
+  }));
+
   readings.source = buildSource(esv, dra, nabre);
   return readings;
 }
@@ -220,8 +228,20 @@ export async function fetchUsccbReadings(date: Date): Promise<DailyReadings | nu
   }
 }
 
-/** Authentic USCCB readings (translated), else the public-domain fallback. */
-export async function getDailyReadings(date: Date): Promise<DailyReadings> {
+/**
+ * The day's readings: the stored Lectionary, else the USCCB site, else the
+ * public-domain samples. `mass` picks one Mass on days that have several.
+ */
+export async function getDailyReadings(date: Date, mass?: string | null): Promise<DailyReadings> {
+  const stored = storedReadings(date.toISOString().slice(0, 10), mass);
+  if (stored) {
+    const { second, ...reflect } = GENERIC_REFLECT;
+    return translateReadings({
+      ...stored,
+      source: "",
+      reflect: { ...reflect, ...(stored.second ? { second } : {}) },
+    });
+  }
   const scraped = await fetchUsccbReadings(date);
   if (scraped) return translateReadings(scraped);
   return readingsForDate(date);

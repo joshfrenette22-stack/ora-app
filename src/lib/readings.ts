@@ -1,7 +1,10 @@
 // Daily Mass readings.
 //
+// The day's real readings come from src/data/lectionary.json (see massReadings.ts).
+// This module holds the types, and the last-resort fallback for days outside it.
+//
 // NOTE ON AUTHENTICITY: the authentic day-by-day Lectionary is a licensed text.
-// This module serves a small pool of public-domain (Douay–Rheims) reading sets
+// The fallback serves a small pool of public-domain (Douay–Rheims) reading sets
 // and selects one deterministically by date, so the API always returns coherent,
 // stable content. Responses are flagged `representative: true` so the UI/clients
 // can be honest that this is sample data, not the official daily lectionary.
@@ -24,6 +27,16 @@ export interface Reading {
   refrain?: string;
   /** Internal: psalm refrain verse number, used to re-render the refrain in the chosen translation. */
   refrainVerse?: number;
+  /** Internal: citation the refrain comes from, for stored readings. */
+  refrainCite?: string;
+}
+
+/** One step of a Mass whose readings don't fit the usual four (the Easter Vigil). */
+export interface MassPart {
+  id: string;
+  tab: string;
+  section: Section;
+  reading: Reading;
 }
 
 export interface ReadingSet {
@@ -132,6 +145,11 @@ export interface DailyReadings {
   second?: Reading;
   gospel: Reading;
   reflect: { first: string; psalm: string; second?: string; gospel: string };
+  /** Every reading in order, when there are more than the usual four. */
+  parts?: MassPart[];
+  /** The day's Masses to choose from, and the one shown. Absent when there is only one. */
+  masses?: { key: string; label: string }[];
+  mass?: string;
 }
 
 export function readingsForDate(date: Date): DailyReadings {

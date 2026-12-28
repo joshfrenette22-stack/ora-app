@@ -1,19 +1,20 @@
 // Render scripture passages from the public-domain Douay–Rheims (server-side).
 //
 // Given a USCCB-style citation (e.g. "Lk 13:10-17", "Ps 68:2 and 4, 6-7ab")
-// we resolve the book, expand the verse ranges, and return the DRA text. If the
-// book is absent from this edition (it lacks Sirach and 1 Maccabees), the
-// citation can't be resolved, or it runs through a verse the source file lost,
-// we return null and the caller keeps the original.
+// we resolve the book, expand the verse ranges, move them to the Douay–Rheims
+// numbering (see versification.ts), and return the DRA text. If the citation can't
+// be resolved, or it runs through a verse the source file lost, we return null and
+// the caller keeps the original.
 
 import draData from "@/data/dra.json";
+import { douayPassage, toDouay, type Ref } from "./versification";
 
 type Bible = Record<string, Record<string, Record<string, string>>>;
 const DRA = draData as Bible;
 
 // The upstream file stands this text in for verses it lost. scripts/build-dra.mjs
-// restores the chapters it can, but a few still carry it (Genesis 49, Numbers 7:34,
-// Psalm 149). Never show it to a reader.
+// and scripts/dra-repairs.mjs restore them all today; never show it to a reader if
+// a rebuild brings one back.
 const PLACEHOLDER = "dummy verses inserted by amos";
 
 // Normalised USCCB/NAB abbreviation → Douay–Rheims book name used in the data.
@@ -47,9 +48,6 @@ const BOOK_MAP: Record<string, string> = {
   is: "Isaiah", isa: "Isaiah",
   jer: "Jeremiah",
   lam: "Lamentations",
-  // Baruch is absent from both public-domain DRA sources, so its text falls back
-  // to the scraped reading — but it still has to resolve here for the Lectionary
-  // introduction ("A reading from the Book of the Prophet Baruch").
   bar: "Baruch",
   ez: "Ezekiel", ezek: "Ezekiel",
   dn: "Daniel", dan: "Daniel",
@@ -116,9 +114,10 @@ function lastVerse(book: string, chapter: number): number {
   return Math.max(0, ...Object.keys(ch).map(Number));
 }
 
-interface Ref { chapter: number; verse: number }
-
-/** Expand a USCCB citation into an ordered list of (chapter, verse) refs. */
+/**
+ * Expand a citation into an ordered list of (chapter, verse) refs, in the
+ * citation's own numbering. A verse marked "9*" keeps its first sentence only.
+ */
 export function parseRefs(cite: string): { book: string; refs: Ref[] } | null {
   const m = cite.trim().match(/^((?:[1-4]\s)?[A-Za-z]+)\s+(.+)$/);
   if (!m) return null;
@@ -134,14 +133,17 @@ export function parseRefs(cite: string): { book: string; refs: Ref[] } | null {
 
   const refs: Ref[] = [];
   let chapter = 0;
-  for (const tokenRaw of body.split(",")) {
-    const token = tokenRaw.trim();
+  for (const tokenRaw of body.split(/[,;]/)) {
+    const firstSentence = tokenRaw.endsWith("*");
+    const token = tokenRaw.replace("*", "").trim();
     if (!token) continue;
 
-    // Cross-chapter range, e.g. "1:1-2:2".
-    const cross = token.match(/^(\d+):(\d+)-(\d+):(\d+)$/);
+    // Cross-chapter range, e.g. "1:1-2:2", or "25-14:1" after "13:1-2,".
+    const cross = token.match(/^(?:(\d+):)?(\d+)-(\d+):(\d+)$/);
     if (cross) {
-      const [c1, v1, c2, v2] = cross.slice(1).map(Number);
+      const c1 = Number(cross[1] ?? chapter);
+      const [v1, c2, v2] = cross.slice(2).map(Number);
+      if (!c1) continue;
       for (let c = c1; c <= c2; c++) {
         const start = c === c1 ? v1 : 1;
         const end = c === c2 ? v2 : lastVerse(book, c);
@@ -161,27 +163,48 @@ export function parseRefs(cite: string): { book: string; refs: Ref[] } | null {
     if (range) {
       for (let v = Number(range[1]); v <= Number(range[2]); v++) refs.push({ chapter, verse: v });
     } else if (/^\d+$/.test(versePart)) {
-      refs.push({ chapter, verse: Number(versePart) });
+      refs.push({ chapter, verse: Number(versePart), ...(firstSentence ? { firstSentence } : {}) });
     }
   }
 
   return refs.length ? { book, refs } : null;
 }
 
+// The Douay–Rheims prints a psalm's heading inside its first verse ("A psalm for
+// David. The Lord ruleth me…"). The Lectionary leaves headings out.
+const PSALM_HEADING =
+  /^(?:(?:Unto the end|An? (?:psalm|canticle|prayer)|The (?:psalm|prayer|praise|inscription)|For (?:David|the same David|the sons of Core)|To David|On the first day|Understanding for|Of the sons of|Alleluia)[^.]*\.\s*)+/;
+
+/** One verse as read at Mass, or null if this edition doesn't have it. */
+function verseText(book: string, { chapter, verse, firstSentence }: Ref): string | null {
+  let text = DRA[book]?.[String(chapter)]?.[String(verse)];
+  if (!text) return null;
+  if (book === "Psalm" && verse === 1) text = text.replace(PSALM_HEADING, "");
+  if (firstSentence) text = text.match(/^.*?[.?!]/)?.[0] ?? text;
+  return text;
+}
+
 export interface Rendered { text: string; book: string; chapter: number }
 
 /** Render a citation as Douay–Rheims text, or null if it can't be resolved. */
 export function renderPassage(cite: string): Rendered | null {
-  const parsed = parseRefs(cite);
+  const rewritten = douayPassage(cite);
+  const parsed = parseRefs(rewritten ?? cite);
   if (!parsed) return null;
+  const { book, refs } = parsed;
+  const verses = rewritten ? refs : refs.flatMap((r) => toDouay(book, r));
   const lines: string[] = [];
-  for (const { chapter, verse } of parsed.refs) {
-    const text = DRA[parsed.book]?.[String(chapter)]?.[String(verse)];
+  let previous = "";
+  for (const ref of verses) {
+    const id = `${ref.chapter}:${ref.verse}`;
+    if (id === previous) continue; // "2-3, 3-4", or two verses this edition prints as one
+    previous = id;
+    const text = verseText(book, ref);
     if (text === PLACEHOLDER) return null;
     if (text) lines.push(text);
   }
   if (!lines.length) return null;
-  return { text: lines.join(" "), book: parsed.book, chapter: parsed.refs[0].chapter };
+  return { text: lines.join(" "), book, chapter: refs[0].chapter };
 }
 
 /** Render a single verse (used for the psalm refrain). */

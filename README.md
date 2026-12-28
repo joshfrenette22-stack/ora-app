@@ -26,8 +26,10 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 ## Data sources
 
 - **Liturgical calendar** — [`romcal`](https://github.com/romcal/romcal) (General Roman Calendar, US).
-- **Mass readings** — the day's *citations* are read from the USCCB lectionary,
-  then the scripture text is rendered from a chosen translation:
+- **Mass readings** — which passages are read each day is stored in
+  `src/data/lectionary.json` (November 29, 2026 to December 31, 2027), taken from
+  the USCCB liturgical calendars. Outside those dates the *citations* are looked up
+  on the USCCB site. The file holds references only, no scripture. The text is rendered from a chosen translation:
   **ESV** (if configured) → **Douay–Rheims 1899** (public domain, bundled) →
   the scraped text as a last resort. Using only the citations plus a
   public-domain translation keeps the default fully license-clean.
@@ -64,6 +66,19 @@ sources:
 ```bash
 node scripts/build-dra.mjs
 ```
+
+## Adding the next year's readings
+
+The USCCB publishes each year's liturgical calendar well ahead. Add its days to
+`src/data/lectionary.json`, one line per day, then check that every day is there and
+every reference opens real text:
+
+```bash
+node scripts/check-lectionary.mjs
+```
+
+Citations use the Lectionary's verse numbers. Where the Douay–Rheims numbers a
+passage differently, `src/lib/versification.ts` translates.
 
 ## Licensing notes
 

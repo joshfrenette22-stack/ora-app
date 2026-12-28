@@ -5,7 +5,7 @@ import { Fleuron } from "@/components/Sacred";
 import { Kicker } from "@/components/UI";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
-import type { DailyReadings } from "@/lib/readings";
+import type { DailyReadings, MassPart } from "@/lib/readings";
 import { localDateISO } from "@/lib/clientDate";
 import { markPrayed } from "@/lib/journey";
 import { Flame, Clock, BookOpen } from "lucide-react";
@@ -22,6 +22,47 @@ const TAB_LABEL: Record<Tab, string> = {
 
 // Canonical proclamation order; the second reading only appears on Sundays/solemnities.
 const TAB_ORDER: Tab[] = ["first", "psalm", "second", "gospel"];
+
+// A row of choices: which Mass of the day, or Saturday against the Sunday vigil.
+function Choice({ options }: { options: { label: string; on: boolean; set: () => void }[] }) {
+  return (
+    <div style={{
+      display: "flex",
+      flexWrap: "wrap",
+      background: "var(--paper-edge)",
+      borderRadius: 12,
+      padding: 4,
+      gap: 2,
+      marginBottom: 16,
+      width: "fit-content",
+      maxWidth: "100%",
+    }}>
+      {options.map(({ label, on, set }) => (
+        <button
+          key={label}
+          onClick={set}
+          aria-pressed={on}
+          style={{
+            fontFamily: "var(--font-display)",
+            fontWeight: on ? 600 : 500,
+            fontSize: 11.5,
+            letterSpacing: ".01em",
+            padding: "9px 20px",
+            borderRadius: 9,
+            border: "none",
+            cursor: "pointer",
+            background: on ? "var(--ink)" : "transparent",
+            color: on ? "var(--gold-bright)" : "var(--stone-400)",
+            transition: "background 0.18s, color 0.18s",
+            whiteSpace: "nowrap",
+          }}
+        >
+          {label}
+        </button>
+      ))}
+    </div>
+  );
+}
 
 // The spoken dialogue framing a reading — what the reader says, and the reply.
 const DIALOGUE: React.CSSProperties = {
@@ -55,13 +96,15 @@ const FALLBACK: DailyReadings = {
 };
 
 export default function ReadingsPage() {
-  const [active, setActive] = useState<Tab>("first");
+  const [active, setActive] = useState<string>("first");
   const [data, setData] = useState<DailyReadings>(FALLBACK);
   // On Saturday, the evening Mass is the anticipated (vigil) Sunday Mass — it
   // uses the upcoming Sunday's readings, not Saturday's weekday Mass. Offer a
   // toggle, defaulting to the vigil from mid-afternoon on. `null` means the user
   // hasn't overridden the default for this visit.
   const [vigilOverride, setVigilOverride] = useState<boolean | null>(null);
+  // On days with several Masses (Christmas, Holy Thursday…), the one picked here.
+  const [mass, setMass] = useState<string | null>(null);
 
   // Read the client clock without a hydration mismatch: both server and client
   // first render see `mounted = false`, then the client re-renders with `true`.
@@ -78,43 +121,50 @@ export default function ReadingsPage() {
     return d;
   }, [vigil]);
 
+  // A Saturday evening Mass has its own readings before some feasts (Pentecost, the
+  // Assumption); the server falls back to the Sunday Mass when there are none.
+  const massKey = mass ?? (vigil ? "vigil" : null);
+
   useEffect(() => {
     let alive = true;
-    fetch(`/api/readings?date=${localDateISO(readingDate)}`)
+    fetch(`/api/readings?date=${localDateISO(readingDate)}${massKey ? `&mass=${massKey}` : ""}`)
       .then((r) => (r.ok ? r.json() : null))
       .then((d) => { if (alive && d) setData(d); })
       .catch(() => {});
     return () => { alive = false; };
-  }, [readingDate]);
+  }, [readingDate, massKey]);
 
-  // Tabs present today (second reading is omitted on weekdays).
-  const order = useMemo<Tab[]>(() => TAB_ORDER.filter((k) => data[k]), [data]);
-  const activeTab = order.includes(active) ? active : "first";
-  const reading = data[activeTab]!;
-  const isPsalm = activeTab === "psalm";
+  // Tabs present today (second reading is omitted on weekdays). The Easter Vigil
+  // brings its own longer list.
+  const parts = useMemo<MassPart[]>(
+    () => data.parts ?? TAB_ORDER.filter((k) => data[k]).map((k) => ({ id: k, tab: TAB_LABEL[k], section: k, reading: data[k]! })),
+    [data],
+  );
+  const part = parts.find((p) => p.id === active) ?? parts[0];
+  const reading = part.reading;
+  const isPsalm = part.section === "psalm";
 
   // Narrate the whole Mass in order; follow along by switching tabs. Each segment
   // is proclaimed as it is at Mass — introduction, text, closing acclamation —
   // so the spoken order matches what's on the page. The people's replies stay on
   // the page rather than in the narrator's mouth.
   const segments = useMemo<NarrationSegment[]>(() => {
-    return order.map((key) => {
-      const r = data[key]!;
+    return parts.map(({ id, tab, section, reading: r }) => {
       const text = [
         `${r.title}.`,
         r.greeting?.say,
         r.intro,
-        key === "psalm" ? r.refrain : undefined,
+        section === "psalm" ? r.refrain : undefined,
         r.body,
         r.acclamation?.say,
       ].filter(Boolean).join(" ");
-      return { id: key, label: r.cite || TAB_LABEL[key], text };
+      return { id, label: r.cite || tab, text };
     });
-  }, [data, order]);
+  }, [parts]);
 
   const narration = useNarration({
     segments,
-    onSegmentChange: (i) => setActive(order[i]),
+    onSegmentChange: (i) => setActive(parts[i].id),
     onComplete: () => markPrayed("readings"),
     storageKey: "readings",
   });
@@ -142,43 +192,15 @@ export default function ReadingsPage() {
 
         {/* Saturday: choose the Saturday weekday Mass or the anticipated Sunday (vigil) Mass */}
         {isSaturday && (
-          <div style={{
-            display: "flex",
-            flexWrap: "wrap",
-            background: "var(--paper-edge)",
-            borderRadius: 12,
-            padding: 4,
-            gap: 2,
-            marginBottom: 16,
-            width: "fit-content",
-            maxWidth: "100%",
-          }}>
-            {[
-              { on: !vigil, label: "Saturday", set: () => setVigilOverride(false) },
-              { on: vigil, label: "Sunday Vigil", set: () => setVigilOverride(true) },
-            ].map(({ on, label, set }) => (
-              <button
-                key={label}
-                onClick={set}
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: on ? 600 : 500,
-                  fontSize: 11.5,
-                  letterSpacing: ".01em",
-                  padding: "9px 20px",
-                  borderRadius: 9,
-                  border: "none",
-                  cursor: "pointer",
-                  background: on ? "var(--ink)" : "transparent",
-                  color: on ? "var(--gold-bright)" : "var(--stone-400)",
-                  transition: "background 0.18s, color 0.18s",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {label}
-              </button>
-            ))}
-          </div>
+          <Choice options={[
+            { label: "Saturday", on: !vigil, set: () => { setVigilOverride(false); setMass(null); } },
+            { label: "Sunday Vigil", on: vigil, set: () => { setVigilOverride(true); setMass(null); } },
+          ]} />
+        )}
+
+        {/* Days with more than one Mass, or a choice of readings */}
+        {data.masses && (
+          <Choice options={data.masses.map(({ key, label }) => ({ label, on: key === data.mass, set: () => setMass(key) }))} />
         )}
 
         {/* Segmented control */}
@@ -190,13 +212,14 @@ export default function ReadingsPage() {
           gap: 2,
           marginBottom: 24,
           maxWidth: "100%",
+          overflowX: "auto",
         }}>
-          {order.map((key) => {
-            const on = activeTab === key;
+          {parts.map(({ id, tab }, i) => {
+            const on = part.id === id;
             return (
               <button
-                key={key}
-                onClick={() => narration.seek(order.indexOf(key))}
+                key={id}
+                onClick={() => narration.seek(i)}
                 style={{
                   fontFamily: "var(--font-display)",
                   fontWeight: on ? 600 : 500,
@@ -212,7 +235,7 @@ export default function ReadingsPage() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {TAB_LABEL[key]}
+                {tab}
               </button>
             );
           })}
@@ -421,7 +444,7 @@ export default function ReadingsPage() {
             lineHeight: 1.62,
             color: "var(--ink-700)",
           }}>
-            {data.reflect[activeTab]}
+            {data.reflect[part.section]}
           </div>
         </div>
 

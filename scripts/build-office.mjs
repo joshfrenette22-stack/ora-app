@@ -82,7 +82,7 @@ const CFG = {
     psalms: [
       { label: "Psalm 63", ref: "Psalm 63", antiphon: "O God, my God, to thee do I watch at the break of day.", book: "Psalm", ch: 63, a: 2, b: 200 },
       { label: "Psalm 100", ref: "Psalm 100", antiphon: "Serve the Lord with gladness; come before him with joyful song.", book: "Psalm", ch: 100, a: 2, b: 200 },
-      { label: "Psalm 148", ref: "Psalm 148", antiphon: "Praise the Lord from the heavens; praise him in the heights.", book: "Psalm", ch: 150, a: 1, b: 200 },
+      { label: "Psalm 148", ref: "Psalm 148", antiphon: "Praise the Lord from the heavens; praise him in the heights.", book: "Psalm", ch: 148, a: 1, b: 200 },
     ],
     reading: { ref: "Romans 13 · 12", text: "The night is passed, and the day is at hand. Let us therefore cast off the works of darkness, and put on the armour of light." },
     responsory: "I will bless the Lord at all times; his praise shall be ever in my mouth.",
@@ -107,8 +107,8 @@ const CFG = {
     open: OPEN_DEFAULT,
     hymn: HYMN.sext,
     psalms: [
-      { label: "Psalm 121", ref: "Psalm 121", antiphon: "My help is from the Lord, who made heaven and earth.", book: "Psalm", ch: 122, a: 1, b: 200 },
-      { label: "Psalm 122", ref: "Psalm 122", antiphon: "I rejoiced when they said to me: Let us go to the house of the Lord.", book: "Psalm", ch: 123, a: 1, b: 200 },
+      { label: "Psalm 121", ref: "Psalm 121", antiphon: "My help is from the Lord, who made heaven and earth.", book: "Psalm", ch: 121, a: 1, b: 200 },
+      { label: "Psalm 122", ref: "Psalm 122", antiphon: "I rejoiced when they said to me: Let us go to the house of the Lord.", book: "Psalm", ch: 122, a: 1, b: 200 },
       { label: "Psalm 84", ref: "Psalm 84", antiphon: "How lovely is thy dwelling place, O Lord of hosts!", book: "Psalm", ch: 84, a: 2, b: 200 },
     ],
     reading: { ref: "2 Corinthians 6 · 2", text: "Behold, now is the acceptable time; behold, now is the day of salvation." },
@@ -119,8 +119,8 @@ const CFG = {
     open: OPEN_DEFAULT,
     hymn: HYMN.none,
     psalms: [
-      { label: "Psalm 125", ref: "Psalm 125", antiphon: "They that trust in the Lord shall be as Mount Sion, which cannot be moved.", book: "Psalm", ch: 126, a: 1, b: 200 },
-      { label: "Psalm 130", ref: "Psalm 130 · De Profundis", antiphon: "Out of the depths I have cried to thee, O Lord.", book: "Psalm", ch: 131, a: 1, b: 200 },
+      { label: "Psalm 125", ref: "Psalm 125", antiphon: "They that trust in the Lord shall be as Mount Sion, which cannot be moved.", book: "Psalm", ch: 125, a: 1, b: 200 },
+      { label: "Psalm 130", ref: "Psalm 130 · De Profundis", antiphon: "Out of the depths I have cried to thee, O Lord.", book: "Psalm", ch: 130, a: 1, b: 200 },
       { label: "Psalm 16", ref: "Psalm 16", antiphon: "Preserve me, O God, for in thee have I taken refuge.", book: "Psalm", ch: 16, a: 1, b: 200 },
     ],
     reading: { ref: "Colossians 3 · 17", text: "All whatsoever you do in word or in work, do all in the name of the Lord Jesus Christ, giving thanks to God and the Father by him." },
@@ -148,7 +148,7 @@ const CFG = {
     psalms: [
       { label: "Psalm 4", ref: "Psalm 4", antiphon: "Have mercy on me, O Lord, and hear my prayer.", book: "Psalm", ch: 4, a: 2, b: 200 },
       { label: "Psalm 91", ref: "Psalm 91", antiphon: "He that dwelleth in the aid of the Most High shall abide under the protection of the God of heaven.", book: "Psalm", ch: 91, a: 1, b: 200 },
-      { label: "Psalm 133", ref: "Psalm 133", antiphon: "Behold how good and pleasant it is for brethren to dwell together in unity.", book: "Psalm", ch: 134, a: 1, b: 200 },
+      { label: "Psalm 133", ref: "Psalm 133", antiphon: "Behold how good and pleasant it is for brethren to dwell together in unity.", book: "Psalm", ch: 133, a: 1, b: 200 },
     ],
     reading: { ref: "1 Peter 5 · 8–9", text: "Be sober and watch: because your adversary the devil, as a roaring lion, goeth about seeking whom he may devour: whom resist ye, strong in faith." },
     responsory: "Into thy hands, O Lord, I commend my spirit.",

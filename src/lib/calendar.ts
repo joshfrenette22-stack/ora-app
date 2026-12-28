@@ -7,6 +7,7 @@
 import Romcal from "romcal";
 import type { LitColor } from "./liturgical";
 import type { Rank } from "./saints";
+import { massDay } from "./massReadings";
 
 interface RomcalDay {
   moment: string;
@@ -69,7 +70,7 @@ function toInfo(e: RomcalDay): LiturgicalInfo {
   const rank = RANK[e.type] ?? "feria";
   const wk = e.name.match(/(\d+)(?:st|nd|rd|th)/);
   const label = wk ? `${season} · Week ${wk[1]}` : season;
-  return {
+  return official({
     date: String(e.moment).slice(0, 10),
     season,
     color,
@@ -77,6 +78,26 @@ function toInfo(e: RomcalDay): LiturgicalInfo {
     name: e.name,
     rank,
     titles: e.data?.meta?.titles ?? [],
+  });
+}
+
+/**
+ * romcal 1.3 predates some US calendar changes (it puts the Ascension on Thursday
+ * and gives the apostles white). Where src/data/lectionary.json covers the day, take
+ * the day's color, and any corrected name or rank, from the USCCB calendar instead.
+ */
+function official(info: LiturgicalInfo): LiturgicalInfo {
+  const day = massDay(info.date);
+  if (!day) return info;
+  const name = day.calendar?.name ?? info.name;
+  const week = name.match(/(\d+)(?:st|nd|rd|th)/);
+  return {
+    ...info,
+    color: day.color,
+    name,
+    rank: day.calendar?.rank ?? info.rank,
+    label: week ? `${info.season} · Week ${week[1]}` : info.season,
+    titles: day.calendar ? [] : info.titles,
   };
 }
 
@@ -102,13 +123,9 @@ export async function feastsForMonth(year: number, month: number): Promise<Recor
   for (const e of cal) {
     const m = String(e.moment).slice(0, 10).split("-").map(Number);
     if (m[1] !== month) continue;
-    const rank = RANK[e.type] ?? "feria";
+    const { name, color, rank } = toInfo(e);
     if (rank === "feria") continue; // skip plain weekdays and Sundays
-    out[`${m[0]}-${m[1]}-${m[2]}`] = {
-      name: e.name,
-      color: COLOR[e.data?.meta?.liturgicalColor?.key ?? "WHITE"] ?? "white",
-      rank,
-    };
+    out[`${m[0]}-${m[1]}-${m[2]}`] = { name, color, rank };
   }
   return out;
 }

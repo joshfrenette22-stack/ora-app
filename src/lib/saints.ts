@@ -35,6 +35,8 @@ const SAINTS: Record<string, Saint> = {
   "5-14": { name: "St. Matthias, Apostle", color: "red", rank: "feast", monogram: "M" },
   "5-31": { name: "The Visitation", color: "white", rank: "feast", monogram: "V" },
   "6-1": { name: "St. Justin, Martyr", color: "red", rank: "memorial", monogram: "J", title: "Martyr · c. 100–165", bio: "Philosopher and apologist who, after seeking truth among the schools of his day, found it in Christ. He defended the faith with reasoned argument and sealed his witness with martyrdom in Rome.", collect: "O God, who through the folly of the Cross wondrously taught Saint Justin the Martyr the surpassing knowledge of Jesus Christ, grant us, through his intercession, that, having rejected deception, we may become steadfast in the faith. Through Christ our Lord. Amen." },
+  // Moves with Easter: June 4 in 2027.
+  "6-4": { name: "Sacred Heart of Jesus", color: "white", rank: "solemnity", monogram: "✝" },
   "6-5": { name: "St. Boniface", color: "red", rank: "memorial", monogram: "B", title: "Bishop & Martyr" },
   "6-9": {
     name: "St. Ephrem",
@@ -47,7 +49,6 @@ const SAINTS: Record<string, Saint> = {
   },
   "6-11": { name: "St. Barnabas, Apostle", color: "red", rank: "feast", monogram: "B", title: "Apostle", bio: "A Levite of Cyprus who sold his field for the early Church and stood surety for the newly converted Paul. Called a “son of encouragement,” he carried the Gospel to Antioch and beyond on the first missionary journeys.", collect: "O God, who decreed that Saint Barnabas, a man filled with faith and the Holy Spirit, should be set apart to convert the nations, grant that the Gospel of Christ, which he strenuously preached, may be faithfully proclaimed by word and by deed. Through Christ our Lord. Amen." },
   "6-13": { name: "St. Anthony of Padua", color: "white", rank: "memorial", monogram: "A", title: "Priest & Doctor · 1195–1231", bio: "Franciscan preacher of such power that crowds filled the squares to hear him. A Doctor of the Church, he is remembered as a finder of what is lost and a friend of the poor.", collect: "Almighty ever-living God, who gave Saint Anthony of Padua to your people as an outstanding preacher and an intercessor in their need, grant that, with his assistance, as we follow the teachings of the Christian life, we may know your help in every trial. Through Christ our Lord. Amen." },
-  "6-19": { name: "Sacred Heart of Jesus", color: "white", rank: "solemnity", monogram: "✝" },
   "6-21": { name: "St. Aloysius Gonzaga", color: "white", rank: "memorial", monogram: "A", title: "Religious · 1568–1591" },
   "6-22": { name: "Sts. John Fisher & Thomas More", color: "red", rank: "memorial", monogram: "M", title: "Martyrs" },
   "6-24": { name: "Birth of St. John the Baptist", color: "white", rank: "solemnity", monogram: "J" },

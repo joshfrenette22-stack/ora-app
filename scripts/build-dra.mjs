@@ -6,8 +6,8 @@
 //   • Deuterocanon: wldeh/bible-api "en-dra" (the Zefania file's deuterocanon
 //     books are mislabelled/jumbled, so we take those from wldeh instead)
 //
-// Baruch is absent from both public-domain sources; citations to it fall back
-// to the scraped text at runtime.
+// Baruch is absent from both; it comes from the DRC extract that dra-repairs.mjs
+// uses, along with the chapters and psalm numbers neither source has right.
 //
 // The Zefania file is damaged in places: it pads some chapters with the literal
 // verse text "dummy verses inserted by amos" and, in the same chapters, hoists the
@@ -18,6 +18,7 @@
 
 import { writeFileSync } from "node:fs";
 import { applyCorrections } from "./dra-corrections.mjs";
+import { applyRepairs } from "./dra-repairs.mjs";
 
 const ZEFANIA = "https://raw.githubusercontent.com/seven1m/open-bibles/master/eng-dra.zefania.xml";
 const WLDEH = "https://raw.githubusercontent.com/wldeh/bible-api/main/bibles/en-dra";
@@ -119,10 +120,8 @@ const PSALM_REPAIRS = [
   { chapter: 116, last: 19, src: (v) => (v <= 9 ? [114, v] : [115, v - 9]) },
 ];
 
-// Not repaired, and left to the runtime fallback: Genesis 49 and Numbers 7 (the
-// Zefania and wldeh versifications disagree), and Psalm 149, whose text is
-// really Vulgate Psalm 147 — the Zefania file numbers the end of the Psalter
-// differently from the Hebrew numbering the lectionary uses.
+// Genesis 49, Numbers 7 and the end of the Psalter (Psalms 119–150) need more than
+// this: dra-repairs.mjs restores them below.
 
 const wldehId = (book) => (book === "Psalm" ? "psalms" : book.toLowerCase().replace(/\s+/g, ""));
 const straighten = (s) =>
@@ -206,6 +205,7 @@ async function repairPlaceholderChapters(bible) {
 }
 
 await repairPlaceholderChapters(out);
+applyRepairs(out);
 
 // Both sources are OCR of the same printed edition; repair the verses we've
 // verified by hand (see dra-corrections.mjs) before writing.
