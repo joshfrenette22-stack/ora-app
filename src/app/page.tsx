@@ -54,7 +54,7 @@ export default function TodayPage() {
   return (
     <div className="pw-today-pad" style={{ padding: "32px 44px 64px", maxWidth: 640, margin: "0 auto", display: "grid", gap: 22 }}>
       {/* The day in the Church */}
-      <section style={{ display: "grid", gap: 10, minHeight: 132, alignContent: "start" }}>
+      <section style={{ display: "grid", gap: 10, minHeight: 182, alignContent: "start" }}>
         {data ? (
           <>
             <div style={{ ...META, display: "flex", alignItems: "center", gap: 9, flexWrap: "wrap" }}>
@@ -87,12 +87,12 @@ export default function TodayPage() {
         )}
       </section>
 
-      <div role="group" aria-label="Another time of day" style={{ display: "flex", flexWrap: "wrap", gap: 6, marginTop: -8 }}>
+      <div role="group" aria-label="Another time of day" style={{ display: "flex", flexWrap: "wrap", gap: 5, marginTop: -8 }}>
         {TIMES.map((t) => {
           const on = t === time && !carryOn;
           return (
             <button key={t} type="button" aria-pressed={on} onClick={() => setPicked(t)}
-              style={{ flex: "1 0 auto", minHeight: 44, padding: "8px 10px", borderRadius: 12, cursor: "pointer", border: "1px solid", borderColor: on ? "var(--ink)" : "var(--stone-200)", background: on ? "var(--ink)" : "var(--bone-raised)", color: on ? "var(--bone)" : "var(--ink)", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 15 }}>
+              style={{ flex: "1 0 auto", minHeight: 44, padding: "8px 6px", borderRadius: 12, cursor: "pointer", border: "1px solid", borderColor: on ? "var(--ink)" : "var(--stone-200)", background: on ? "var(--ink)" : "var(--bone-raised)", color: on ? "var(--bone)" : "var(--ink)", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 14.5 }}>
               {t}
             </button>
           );
