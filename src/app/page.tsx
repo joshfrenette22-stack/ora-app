@@ -33,7 +33,7 @@ interface TodayData {
     first: { cite: string; title: string };
     psalm: { cite: string; title: string };
     gospel: { cite: string; title: string };
-  };
+  } | null;
 }
 
 const WAYS = [
@@ -47,11 +47,7 @@ const FALLBACK: TodayData = {
   liturgical: { label: "Ordinary Time", badgeSeason: "green" },
   verse: { text: "Put on the full armour of God, that you may be able to stand against the wiles of the devil.", cite: "Ephesians 6 · 11" },
   saint: { name: "St. Ephrem", title: "Doctor of the Church · June 9", monogram: "E" },
-  readings: {
-    first: { cite: "1 Kings 17", title: "Elijah by the Brook" },
-    psalm: { cite: "Psalm 4", title: "In Peace I Will Lie Down" },
-    gospel: { cite: "Matthew 5 · 1–12", title: "The Beatitudes" },
-  },
+  readings: null, // never a sample: it would read as today's
 };
 
 export default function TodayPage() {
@@ -103,7 +99,9 @@ export default function TodayPage() {
   }, []);
 
   const { liturgical, verse, saint, readings } = data;
-  const gospelMeta = `${readings.first.cite} · ${readings.psalm.cite} · ${readings.gospel.title}`;
+  const gospelMeta = readings
+    ? `${readings.first.cite} · ${readings.psalm.cite} · ${readings.gospel.title}`
+    : "The readings for today’s Mass";
 
   return (
     <>
