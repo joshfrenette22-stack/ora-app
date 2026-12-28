@@ -6,6 +6,7 @@ const ARROW: React.CSSProperties = {
   width: 48, height: 48, borderRadius: "50%", border: "1px solid var(--stone-200)",
   background: "var(--bone-raised)", color: "var(--ink)", cursor: "pointer",
   display: "grid", placeItems: "center", flexShrink: 0,
+  zoom: "calc(1 / var(--text-zoom, 1))", // bigger text needs the room between the arrows
 };
 
 /** A heading with an arrow on each side: the day (or month) before and after. */
@@ -18,11 +19,11 @@ export function DayNav({ small, title, before, after, onBefore, onAfter }: {
   onAfter: () => void;
 }) {
   return (
-    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, width: "100%" }}>
+    <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, width: "100%" }}>
       <button type="button" className="pw-iconbtn" style={ARROW} onClick={onBefore} aria-label={before}><ChevronLeft size={22} strokeWidth={1.8} /></button>
       <div aria-live="polite" style={{ textAlign: "center", minWidth: 0 }}>
         {small && <div style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 14, color: "var(--ink-500)" }}>{small}</div>}
-        <div style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 24, letterSpacing: "-.01em", color: "var(--ink)", lineHeight: 1.2 }}>{title}</div>
+        <div style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: "calc(14px + 10px / var(--text-zoom, 1))", letterSpacing: "-.01em", color: "var(--ink)", lineHeight: 1.2, hyphens: "auto", wordBreak: "normal" }}>{title}</div>
       </div>
       <button type="button" className="pw-iconbtn" style={ARROW} onClick={onAfter} aria-label={after}><ChevronRight size={22} strokeWidth={1.8} /></button>
     </div>
