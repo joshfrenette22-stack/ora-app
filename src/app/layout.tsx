@@ -6,6 +6,7 @@ import { ThemeProvider } from "@/components/ThemeProvider";
 import { VoiceProvider } from "@/components/VoiceProvider";
 import { NowPlayingProvider } from "@/components/NowPlayingProvider";
 import { SplashScreen } from "@/components/SplashScreen";
+import { CarryOver } from "@/components/CarryOver";
 import { NoSignal } from "@/components/NoSignal";
 import { UpdateChecker } from "@/components/UpdateChecker";
 
@@ -53,6 +54,7 @@ export default function RootLayout({
           <SplashScreen />
           <UpdateChecker />
           <NoSignal />
+          <CarryOver />
         </ThemeProvider>
       </body>
     </html>

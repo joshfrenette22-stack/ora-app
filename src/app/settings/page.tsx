@@ -4,6 +4,7 @@ import { useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { Kicker, LucideIcon } from "@/components/UI";
 import { useVoice } from "@/components/VoiceProvider";
 import { useTheme } from "@/components/ThemeProvider";
+import { CarryCode } from "@/components/CarryCode";
 import { NameField } from "@/components/NameField";
 import { ReminderPicker } from "@/components/ReminderPicker";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
@@ -116,6 +117,8 @@ export default function SettingsPage() {
           }} />
         </button>
       </div>
+
+      <CarryCode />
 
       {/* Reminders */}
       <div style={{ height: 1, background: "var(--stone-200)", margin: "26px 0" }} />
