@@ -29,7 +29,8 @@ export function CarryCode() {
   useEffect(() => { void carryReady().then(setReady); }, []);
   useEffect(() => { if (typing) input.current?.focus(); }, [typing]);
 
-  if (!ready && !code) return null;
+  // Not offered before the server can do it; still here to say what just happened.
+  if (!ready && !code && !note) return null;
 
   async function act(work: () => Promise<string>) {
     setBusy(true);
@@ -69,8 +70,10 @@ export function CarryCode() {
 
   return (
     <section aria-label="Another phone" style={{ display: "grid", gridTemplateColumns: "minmax(0, 1fr)", gap: 12, marginTop: 10, padding: "14px 16px", borderRadius: 12, background: "var(--bone-raised)", border: "1px solid var(--stone-200)" }}>
-      <div style={TITLE}>{code ? "Your code for another phone" : "Your streak and playlist on another phone"}</div>
-      <p role="status" style={{ ...NOTE, color: "var(--ink)", fontWeight: 600, marginTop: note ? 0 : -12 }}>{note}</p>
+      <div>
+        <div style={TITLE}>{code ? "Your code for another phone" : "Your streak and playlist on another phone"}</div>
+        <p role="status" style={{ ...NOTE, color: "var(--ink)", fontWeight: 600, marginTop: note ? 6 : 0 }}>{note}</p>
+      </div>
       {code ? (
         <>
           <div style={{ ...ROW, alignItems: "center", justifyContent: "space-between" }}>
