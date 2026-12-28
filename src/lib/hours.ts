@@ -233,7 +233,7 @@ function shortResponsory(id: string): HourBlock[] {
   const [a, half = "", c = ""] = TEXTS.responsories[plain(id)].split(" | ").map((t) => t.trim());
   if (!c) return [block("answer", a)];
   // The second half begins with a capital only where it stands alone.
-  const b = /,$/.test(a) && !/^(?:I|God|Lord|Jesus|Christ|Mary|Israel|Alleluia)\b/.test(half) ? half.charAt(0).toLowerCase() + half.slice(1) : half;
+  const b = !/[.!?:]$/.test(a) && !/^(?:I|O|God|Lord|Jesus|Christ|Mary|Israel|Alleluia)\b/.test(half) ? half.charAt(0).toLowerCase() + half.slice(1) : half;
   const e = isEasterText(id) && !/alleluia/i.test(b);
   const end = e ? "Alleluia, alleluia." : half.charAt(0).toUpperCase() + half.slice(1);
   const whole = e ? withAlleluia([a, b].filter(Boolean).join(" "), 2) : `${a} ${b}`.trim();
