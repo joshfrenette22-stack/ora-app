@@ -7,7 +7,7 @@
 // rosary, devotions) never re-spend provider credits, even across deploys.
 
 import { createHash } from "crypto";
-import { reserveAudio } from "./audioBudget";
+import { releaseAudio, reserveAudio } from "./audioBudget";
 import { serviceDb as service } from "./serviceDb";
 import { synthesizeVoice } from "./tts";
 
@@ -88,9 +88,13 @@ export async function synthesizeCached(text: string, opts: { rate?: number; voic
   let job = making.get(key);
   if (!job) {
     job = (async () => {
-      if (!(await reserveAudio(text.length, opts.voice))) return "over-budget" as const;
+      const line = await reserveAudio(text.length, opts.voice).catch(() => undefined);
+      if (line === undefined) return null; // not made this time; the player asks again
+      if (!line) return "over-budget" as const;
       const audio = await synthesizeVoice(text, opts);
+      // The player asks again for a clip that failed; each try mustn't use up the day.
       if (audio) await writeCachedAudio(key, audio);
+      else await releaseAudio(line);
       return audio;
     })().finally(() => making.delete(key));
     making.set(key, job);

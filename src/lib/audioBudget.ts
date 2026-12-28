@@ -33,25 +33,35 @@ export function clipCostUsd(chars: number, voice = process.env.GOOGLE_TTS_VOICE 
 
 let full = { folder: "", until: 0 }; // this copy of the server saw the tab full; it looks again after `until`
 
-/** Put a new clip on today's tab. False means it doesn't fit: don't make it. */
-export async function reserveAudio(chars: number, voice?: string, now = new Date()): Promise<boolean> {
+/** Put a new clip on today's tab. Null means it doesn't fit: don't make it. Else its
+ *  line on the tab. Throws when the tab can't be read, which says nothing about the day's limit. */
+export async function reserveAudio(chars: number, voice?: string, now = new Date()): Promise<string | null> {
   // The time and the price (in millionths of a dollar) are in the name, so one
   // listing adds up the day, and each clip counts only those that came before it.
   const folder = `spend/${now.toISOString().slice(0, 10)}`;
-  if (full.folder === folder && Date.now() < full.until) return false;
+  if (full.folder === folder && Date.now() < full.until) return null;
   const price = Math.ceil(clipCostUsd(chars, voice) * 1_000_000);
   const name = `${Date.now()}-${price}-${randomUUID()}.json`;
-  if (!(await writeNote(`${folder}/${name}`, {}))) return false;
+  if (!(await writeNote(`${folder}/${name}`, {}))) throw new Error("today's audio tab can't be written");
 
   const names = await listNotes(folder);
-  const spent = names?.reduce((sum, n) => (n < name ? sum + (Number(n.split("-")[1]) || 0) : sum), 0) ?? Infinity;
+  if (!names) {
+    await removeNote(`${folder}/${name}`);
+    throw new Error("today's audio tab can't be read");
+  }
+  const spent = names.reduce((sum, n) => (n < name ? sum + (Number(n.split("-")[1]) || 0) : sum), 0);
   const budget = dailyBudgetUsd() * 1_000_000;
-  if (spent + price <= budget) return true;
+  if (spent + price <= budget) return `${folder}/${name}`;
 
   await removeNote(`${folder}/${name}`);
   if (spent > budget - 10_000) { // less than a cent left
     full = { folder, until: Date.now() + 60_000 };
     console.warn(`[tts] today's audio budget ($${dailyBudgetUsd()}) is used up`);
   }
-  return false;
+  return null;
+}
+
+/** Take a clip off the tab: it couldn't be made, so it cost nothing. */
+export async function releaseAudio(line: string): Promise<void> {
+  await removeNote(line);
 }

@@ -4,26 +4,14 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { LucideIcon } from "./UI";
 import { useVoice } from "./VoiceProvider";
 import { VOICES, voiceName } from "@/lib/voices";
-import { wordStarts, wordIndexAtChar, countWords } from "@/lib/words";
+import { countWords } from "@/lib/words";
 import { logPrayer } from "@/lib/prayers";
 import { addJourneySeconds } from "@/lib/journey";
 import { SPEEDS } from "@/lib/narration";
-import {
-  ensureVoices,
-  isSpeechPaused,
-  isSpeechSupported,
-  pauseSpeaking,
-  resumeSpeaking,
-  speak,
-  stopSpeaking,
-} from "@/lib/speech";
+import { Reader, type Passage, type ReaderSetup, type ReaderState, type ReaderStatus } from "@/lib/reader";
+import { ensureVoices, isSpeechSupported } from "@/lib/speech";
 
-export interface NarrationSegment {
-  id: string;
-  /** Optional short label shown in the player ("Gospel", "Hail Mary 3"). */
-  label?: string;
-  text: string;
-}
+export type NarrationSegment = Passage;
 
 /** Cloud-TTS audio URL for a segment. The text + voice form the cache key, so
  *  identical passages (every "Hail Mary") are synthesised once per voice and
@@ -35,7 +23,10 @@ function ttsUrl(text: string, rate?: number, voice?: string): string {
   return `/api/tts?${params.toString()}`;
 }
 
-type Status = "idle" | "playing" | "paused";
+// Seconds of sound to have ready. New audio in the dearer voices isn't made far ahead,
+// since the listener may stop before it's heard.
+const AHEAD = 15 * 60;
+const AHEAD_DEAR = 3 * 60;
 
 export interface UseNarrationOptions {
   segments: NarrationSegment[];
@@ -50,7 +41,7 @@ export interface UseNarrationOptions {
 
 export interface Narration {
   supported: boolean;
-  status: Status;
+  status: ReaderStatus;
   index: number;
   count: number;
   /** Overall playback position 0–1 across all segments (for the waveform). */
@@ -59,8 +50,10 @@ export interface Narration {
   duration: number;
   /** Estimated elapsed time, in seconds (0 → duration as it plays). */
   elapsed: number;
-  /** True from pressing play until audio/speech actually begins. */
+  /** True while sound is waited for. */
   loading: boolean;
+  /** Something the listener should know, in plain words, or null. */
+  notice: string | null;
   /** Live animated level 0–1 (device voice, which has no analysable stream). */
   getLevel: () => number;
   /** Decoded fine amplitude envelope of the current cloud segment, or null. */
@@ -82,10 +75,12 @@ export interface Narration {
   reset: (i?: number) => void;
 }
 
+const SILENT: ReaderState = { status: "idle", index: 0, frac: 0, word: -1, loading: false, notice: null, envelope: null };
+
 /**
- * Plays a linear list of segments aloud, auto-advancing through them. A
- * generation counter guards against the spurious `onend` that fires when we
- * cancel an utterance, so manual skips never trigger a double-advance.
+ * Plays a linear list of segments aloud, from the first to the last. The playing
+ * itself is lib/reader.ts; this ties it to the page, remembers the listener's place
+ * and counts the time prayed.
  */
 export function useNarration({
   segments,
@@ -96,50 +91,34 @@ export function useNarration({
   storageKey,
 }: UseNarrationOptions): Narration {
   // Optimistic: render controls on the server and at hydration (matching markup),
-  // then downgrade after mount only if the browser truly lacks speech support.
+  // then downgrade after mount only if there turns out to be no voice at all.
   const [supported, setSupported] = useState(true);
-  const [status, setStatus] = useState<Status>("idle");
-  const [index, setIndex] = useState(0);
-  const [frac, setFrac] = useState(0); // playback fraction within the current segment
-  const [wordIndex, setWordIndex] = useState(-1); // word being spoken within the segment
-  const [loading, setLoading] = useState(false); // play pressed → audio actually started
+  const [state, setState] = useState<ReaderState>(SILENT);
+  // Taken as there until the server says it isn't: a slow answer must not hold up a
+  // press of play, or send the listener to the device's own voice.
+  const [cloud, setCloud] = useState(true);
   const { voice, speed } = useVoice();
   // The chosen reading speed wins; a page may still pass an explicit rate.
   const rate = rateOption ?? speed;
 
-  const genRef = useRef(0);
-  const segmentsRef = useRef(segments);
+  const setup = useMemo<ReaderSetup>(() => ({
+    passages: segments,
+    clipUrl: cloud ? (text) => ttsUrl(text, rate, voice) : null,
+    rate,
+    ahead: VOICES.find((v) => v.id === voice)?.free ? AHEAD : AHEAD_DEAR,
+    loop,
+  }), [segments, cloud, rate, voice, loop]);
+
+  const readerRef = useRef<Reader | null>(null);
+  const setupRef = useRef(setup);
   const changeRef = useRef(onSegmentChange);
   const completeRef = useRef(onComplete);
-  // Holds the latest playIndex so onEnd can recurse without a render-time self-reference.
-  const playNextRef = useRef<(i: number) => void>(() => {});
-  // Audio engine: "google" = human cloud voice (when configured), else the
-  // browser's Web Speech API.
-  const engineRef = useRef<"browser" | "google">("browser");
-  const audioRef = useRef<HTMLAudioElement | null>(null);
-  // AudioContext is used only to DECODE the cloud audio into a real waveform
-  // (precomputed peaks). We deliberately do NOT route the <audio> element through
-  // a MediaElementSource analyser — on iOS Safari that feeds the analyser silence
-  // (and can mute the element), which is why the live wave read flat.
-  const audioCtxRef = useRef<AudioContext | null>(null);
-  // The current cloud segment's decoded amplitude envelope (fine resolution),
-  // used to drive a real-time scrolling scope synced to the audio position.
-  const [envelope, setEnvelope] = useState<number[] | null>(null);
-  const envGenRef = useRef(0);
-  const fracRef = useRef(0); // latest within-segment playback fraction
-  // The decoded buffer's exact duration. iOS often reports audio.duration as
-  // Infinity/NaN for streamed MP3, which froze the position at 0 (flat wave,
-  // stuck timestamp). The decoded duration is always reliable.
-  const decodedDurRef = useRef(0);
-  // Fraction of the decoded clip that is actual speech, used to keep word
-  // highlighting in sync. Cloud TTS pads each clip with leading/trailing
-  // silence; mapping words linearly across the *whole* clip makes the highlight
-  // drift behind. We trim to the spoken region (computed from the envelope).
-  const speechStartFracRef = useRef(0);
-  const speechEndFracRef = useRef(1);
-  // Whether speech/audio is currently producing sound (drives the animated
-  // fallback level for the browser voice, which has no analysable stream).
-  const soundingRef = useRef(false);
+  const storageKeyRef = useRef(storageKey);
+  // Keep mutable refs in sync via effects (writing refs during render is disallowed).
+  useEffect(() => { changeRef.current = onSegmentChange; }, [onSegmentChange]);
+  useEffect(() => { completeRef.current = onComplete; }, [onComplete]);
+  useEffect(() => { storageKeyRef.current = storageKey; }, [storageKey]);
+
   // ── Prayer-time tracking ──────────────────────────────────────────────────
   // Wall-clock time the current playing stretch began (0 when not timing). We
   // log the listened seconds to the community stats whenever playback stops,
@@ -147,55 +126,6 @@ export function useNarration({
   // when a prayer isn't played all the way to the end.
   const playStartTsRef = useRef(0);
   const prayerCountedRef = useRef(false); // counted one prayer for this sitting?
-  const storageKeyRef = useRef(storageKey);
-  useEffect(() => { storageKeyRef.current = storageKey; }, [storageKey]);
-  // Resolves once we know which engine to use (prevents the first segment
-  // falling back to the browser voice while the cloud probe is in-flight).
-  const engineReadyRef = useRef<Promise<void>>(Promise.resolve());
-  // Whether the probe has settled. Once it has, we start playback synchronously
-  // inside the click handler — iOS Safari silently drops speech/audio that is
-  // started from a deferred promise callback (it loses the user-gesture).
-  const engineResolvedRef = useRef(false);
-
-  // Keep mutable refs in sync via effects (writing refs during render is disallowed).
-  useEffect(() => { segmentsRef.current = segments; }, [segments]);
-  useEffect(() => { changeRef.current = onSegmentChange; }, [onSegmentChange]);
-  useEffect(() => { completeRef.current = onComplete; }, [onComplete]);
-
-  useEffect(() => {
-    // Capability detection runs on the client only, after mount, to avoid a
-    // hydration mismatch between the server and the browser.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
-    setSupported(isSpeechSupported());
-    ensureVoices();
-    audioRef.current = typeof Audio !== "undefined" ? new Audio() : null;
-    let alive = true;
-    // Prefer the cloud voice when the server reports it's configured.
-    engineReadyRef.current = fetch("/api/tts?probe=1")
-      .then((r) => {
-        if (alive && r.status === 204) {
-          engineRef.current = "google";
-          setSupported(true);
-        }
-      })
-      .catch(() => {})
-      .finally(() => { engineResolvedRef.current = true; });
-    return () => {
-      alive = false;
-      stopSpeaking();
-      if (audioRef.current) { audioRef.current.pause(); audioRef.current.src = ""; }
-    };
-  }, []);
-
-  // Track an estimation interval for browser speech progress.
-  const estimateRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const clearEstimate = useCallback(() => {
-    if (estimateRef.current) { clearInterval(estimateRef.current); estimateRef.current = null; }
-  }, []);
-
-  // Record the time listened since playback (re)started to the community stats.
-  // Called on pause / stop / completion / background / unmount, so prayer time
-  // is captured even when the screen locks mid-prayer.
   const flushListened = useCallback(() => {
     const start = playStartTsRef.current;
     playStartTsRef.current = 0;
@@ -216,19 +146,11 @@ export function useNarration({
   // which is why returning to the app always started from the beginning.
   //
   // Segment index alone is too coarse for a long reading, so the offset within
-  // the segment is stored too and re-applied on the cloud engine, which has a
-  // real <audio> element to seek. The device voice can't seek, so it restarts the
+  // the segment is stored too. The device voice can't seek, so it restarts the
   // segment — the closest it can get.
-  const pendingSeekRef = useRef(0); // seconds to seek to when the next segment starts
+  const keptRef = useRef<{ i: number; t: number } | null>(null); // where the next play picks up
   const lastSaveRef = useRef(0); // throttle for the during-playback save
   const finishedRef = useRef(false); // last run reached the end → next play starts over
-
-  /** Playback offset within the current segment, in seconds (cloud engine only). */
-  const currentOffset = useCallback(() => {
-    const a = audioRef.current;
-    if (engineRef.current !== "google" || !a) return 0;
-    return Number.isFinite(a.currentTime) ? a.currentTime : 0;
-  }, []);
 
   const savePosition = useCallback((i: number, seconds: number) => {
     const key = storageKeyRef.current;
@@ -244,6 +166,67 @@ export function useNarration({
     if (!key) return;
     try { localStorage.removeItem(`pw-pos:${key}`); } catch { /* ignore */ }
   }, []);
+
+  useEffect(() => {
+    let status: ReaderStatus = "idle";
+    const reader = new Reader(setupRef.current, {
+      change: (next) => {
+        if (next.status !== status) {
+          status = next.status;
+          if (status === "playing") playStartTsRef.current = Date.now();
+          else flushListened();
+        }
+        setState(next);
+      },
+      passage: (i) => changeRef.current?.(i),
+      // Kept fresh while she listens too, so a crash or a force-quit — neither of
+      // which fires pagehide — still resumes near the right spot.
+      place: (i, seconds, sure) => { if (sure || Date.now() - lastSaveRef.current > 5000) savePosition(i, seconds); },
+      finished: () => {
+        // The index stays put so the page doesn't jump; `finishedRef` tells the next
+        // play to start over rather than replay the closing segment.
+        finishedRef.current = true;
+        clearPosition();
+        completeRef.current?.();
+      },
+    });
+    readerRef.current = reader;
+    ensureVoices();
+    let alive = true;
+    fetch("/api/tts?probe=1")
+      .then((r) => {
+        if (!alive || r.status !== 503) return;
+        setCloud(false); // no voice is set up: the device's own reads
+        setSupported(isSpeechSupported());
+      })
+      .catch(() => {});
+
+    // Leaving the app is the moment her place matters most, so record it
+    // alongside the listened time whenever the page is hidden or torn down.
+    const persist = () => {
+      if (status === "idle") return;
+      flushListened();
+      if (status === "playing") playStartTsRef.current = Date.now(); // it may well play on
+      savePosition(reader.state.index, reader.placeNow());
+    };
+    const onVis = () => { if (document.hidden) persist(); else reader.wake(); };
+    document.addEventListener("visibilitychange", onVis);
+    window.addEventListener("pagehide", persist);
+    return () => {
+      alive = false;
+      document.removeEventListener("visibilitychange", onVis);
+      window.removeEventListener("pagehide", persist);
+      persist();
+      reader.close();
+      readerRef.current = null;
+    };
+  }, [flushListened, savePosition, clearPosition]);
+
+  // Other words, another voice or speed: the reader carries on with them.
+  useEffect(() => {
+    setupRef.current = setup;
+    readerRef.current?.change(setup);
+  }, [setup]);
 
   // Restore the saved position. Re-attempts while the segment list is still
   // filling in — pages that fetch their content (the readings) mount with a
@@ -268,478 +251,80 @@ export function useNarration({
     if (!saved || saved.i <= 0) { restoredRef.current = true; return; }
     if (saved.i >= segmentCount) return; // wait for the full list before giving up
     restoredRef.current = true;
-    pendingSeekRef.current = saved.t;
-    setIndex(saved.i);
+    if (readerRef.current?.state.status !== "idle") return; // already started
+    keptRef.current = saved;
+    readerRef.current.stop(saved.i);
     changeRef.current?.(saved.i);
   }, [segmentCount]);
 
-  // Flush time on background/close, and resume cloud audio when the screen
-  // comes back on (iOS pauses the <audio> element when the device locks).
-  useEffect(() => {
-    // Leaving the app is the moment her place matters most, so record it
-    // alongside the listened time whenever the page is hidden or torn down.
-    const persist = () => {
-      flushListened();
-      if (statusRef.current !== "idle") savePosition(indexRef.current, currentOffset());
-    };
-    const onVis = () => {
-      if (document.hidden) {
-        persist();
-      } else if (statusRef.current === "playing") {
-        if (playStartTsRef.current === 0) playStartTsRef.current = Date.now();
-        if (engineRef.current === "google") {
-          const a = audioRef.current;
-          if (a && a.paused && a.src) a.play().catch(() => {});
-        }
-      }
-    };
-    document.addEventListener("visibilitychange", onVis);
-    window.addEventListener("pagehide", persist);
-    return () => {
-      document.removeEventListener("visibilitychange", onVis);
-      window.removeEventListener("pagehide", persist);
-      persist();
-    };
-  }, [flushListened, savePosition, currentOffset]);
-
-  // Core segment player — separated so playSegment can await the engine probe.
-  const startSegmentRef = useRef<(text: string, onEnd: () => void, onError: () => void) => void>(() => {});
-
-  // Fetch + decode a cloud-audio segment into a fine amplitude envelope (peak
-  // per ~33ms). A real-time scope then scrolls a window of this in sync with the
-  // audio position — iOS-safe (decodeAudioData works; a live MediaElementSource
-  // analyser does not). The audio itself keeps playing from the <audio> element.
-  const POINTS_PER_SEC = 30;
-  const decodeEnvelope = useCallback((url: string, gen: number) => {
-    try {
-      if (!audioCtxRef.current) {
-        const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
-        if (!Ctx) return;
-        audioCtxRef.current = new Ctx();
-      }
-      const ctx = audioCtxRef.current;
-      if (ctx.state === "suspended") void ctx.resume();
-      fetch(url)
-        .then((r) => r.arrayBuffer())
-        // Callback form too — some iOS Safari versions only support that one.
-        .then((buf) => new Promise<AudioBuffer>((res, rej) => {
-          const p = ctx.decodeAudioData(buf, res, rej);
-          if (p && typeof p.then === "function") p.then(res, rej);
-        }))
-        .then((audio) => {
-          if (gen !== envGenRef.current) return; // superseded
-          decodedDurRef.current = audio.duration; // reliable duration for position
-          const ch = audio.getChannelData(0);
-          const n = Math.max(8, Math.round(audio.duration * POINTS_PER_SEC));
-          const bucket = Math.floor(ch.length / n) || 1;
-          const env: number[] = [];
-          let max = 0.0001;
-          for (let i = 0; i < n; i++) {
-            let peak = 0;
-            const start = i * bucket;
-            for (let j = 0; j < bucket && start + j < ch.length; j++) {
-              const v = Math.abs(ch[start + j]);
-              if (v > peak) peak = v;
-            }
-            env.push(peak);
-            if (peak > max) max = peak;
-          }
-          // Expand the dynamic range (gamma > 1) so syllables spike and pauses
-          // drop near zero — a lively, speech-shaped wave rather than a flat band.
-          const norm = env.map((v) => Math.max(0.03, Math.min(1, (v / max) ** 1.5)));
-          // Trim leading/trailing silence so word highlighting maps to the spoken
-          // region (the TTS pads clips, which otherwise makes the highlight lag).
-          const SIL = 0.12; // amplitude below this (of the peak) counts as silence
-          let s = 0;
-          while (s < env.length - 1 && env[s] / max < SIL) s++;
-          let e = env.length - 1;
-          while (e > s && env[e] / max < SIL) e--;
-          speechStartFracRef.current = s / env.length;
-          speechEndFracRef.current = (e + 1) / env.length;
-          if (gen === envGenRef.current) setEnvelope(norm);
-        })
-        .catch(() => {});
-    } catch {
-      /* best-effort — falls back to the animated wave */
-    }
-  }, []);
-
-  // Speak one segment through the active engine, falling back to the browser
-  // voice if the cloud audio can't play.
-  const playSegment = useCallback(
-    (text: string, onEnd: () => void, onError: () => void) => {
-      clearEstimate();
-      // Stop any previous playback before starting the new segment.
-      stopSpeaking();
-      if (audioRef.current) { audioRef.current.pause(); audioRef.current.onended = null; audioRef.current.onerror = null; audioRef.current.ontimeupdate = null; audioRef.current.onloadedmetadata = null; }
-
-      // Once the probe has settled, start synchronously so the call stays inside
-      // the user gesture (iOS requirement). Only the very first play — before the
-      // probe resolves — needs to wait, and that path may need a second tap.
-      if (engineResolvedRef.current) {
-        startSegmentRef.current(text, onEnd, onError);
-      } else {
-        engineReadyRef.current.then(() => startSegmentRef.current(text, onEnd, onError));
-      }
-    },
-    [clearEstimate],
-  );
-
-  const startSegment = useCallback(
-    (text: string, onEnd: () => void, onError: () => void) => {
-      const starts = wordStarts(text);
-      const wc = starts.length;
-
-      // Shared handler: when a boundary event fires (browser speech), update
-      // both wordIndex AND frac so the waveform tracks progress.
-      let boundaryFired = false;
-      const onBoundary = (ci: number) => {
-        boundaryFired = true;
-        setLoading(false);
-        soundingRef.current = true;
-        const wi = wordIndexAtChar(starts, ci);
-        setWordIndex(wi);
-        if (wc > 0) setFrac(Math.min(1, (wi + 1) / wc));
-      };
-
-      if (engineRef.current === "google" && audioRef.current) {
-        const a = audioRef.current;
-        const url = ttsUrl(text, rate, voice);
-        // New segment → drop the old waveform and decode the real one.
-        const gen = ++envGenRef.current;
-        setEnvelope(null);
-        decodedDurRef.current = 0;
-        speechStartFracRef.current = 0;
-        speechEndFracRef.current = 1;
-        decodeEnvelope(url, gen);
-        let settled = false;
-        const finish = () => { if (!settled) { settled = true; soundingRef.current = false; onEnd(); } };
-        const fallback = () => {
-          if (settled) return;
-          settled = true;
-          a.onended = null;
-          a.onerror = null;
-          // Cloud audio failed — invalidate its decode and animate the device voice.
-          envGenRef.current++;
-          setEnvelope(null);
-          if (!speak(text, { rate, onStart: () => { setLoading(false); soundingRef.current = true; }, onEnd, onError, onBoundary })) onError();
-        };
-        // Picking up where she left off: seek once the clip knows its length.
-        const seekTo = pendingSeekRef.current;
-        pendingSeekRef.current = 0;
-        a.onloadedmetadata = () => {
-          if (seekTo <= 0) return;
-          const dur = Number.isFinite(a.duration) ? a.duration : 0;
-          // Leave a second at the end so resuming never lands on the very edge
-          // and immediately fires `ended`.
-          if (dur > 0 && seekTo < dur - 1) { try { a.currentTime = seekTo; } catch { /* not seekable */ } }
-        };
-        a.onplaying = () => { setLoading(false); soundingRef.current = true; };
-        a.onended = finish;
-        a.onerror = fallback;
-        a.ontimeupdate = () => {
-          setLoading(false);
-          // Keep her place fresh while she listens, so a crash or a force-quit —
-          // neither of which fires pagehide — still resumes near the right spot.
-          if (Date.now() - lastSaveRef.current > 5000) savePosition(indexRef.current, a.currentTime);
-          // Prefer the decoded duration; audio.duration can be Infinity/NaN on iOS.
-          const dur = decodedDurRef.current > 0 ? decodedDurRef.current : (Number.isFinite(a.duration) ? a.duration : 0);
-          if (dur > 0) {
-            const f = Math.min(1, a.currentTime / dur);
-            setFrac(f); // waveform/progress use the true position
-            if (wc > 0) {
-              // Map words across the spoken region only (trimming TTS silence),
-              // with a small lead so the highlight lands on the word being said
-              // rather than trailing it.
-              const start = speechStartFracRef.current;
-              const span = Math.max(0.02, speechEndFracRef.current - start);
-              const lead = 0.18 / dur; // ~0.18s of anticipation
-              const wf = Math.min(1, Math.max(0, (f + lead - start) / span));
-              setWordIndex(Math.min(wc - 1, Math.floor(wf * wc)));
-            }
-          }
-        };
-        a.src = url;
-        a.play().catch(fallback);
-        return;
-      }
-
-      // Browser speech — set up a timer-based fallback that estimates progress
-      // in case the browser doesn't fire boundary events (common on mobile).
-      const effectiveRate = rate ?? 0.92;
-      // ~160 WPM base rate, scaled by speech rate
-      const estimatedDurationMs = wc > 0 ? (wc / (160 * effectiveRate / 60)) * 1000 : 5000;
-      const startTime = Date.now();
-      estimateRef.current = setInterval(() => {
-        if (boundaryFired) return; // real events are flowing — don't interfere
-        const elapsed = Date.now() - startTime;
-        const f = Math.min(0.98, elapsed / estimatedDurationMs);
-        setFrac(f);
-        if (wc > 0) setWordIndex(Math.min(wc - 1, Math.floor(f * wc)));
-      }, 120);
-
-      const wrappedStart = () => { setLoading(false); soundingRef.current = true; };
-      const wrappedEnd = () => { clearEstimate(); soundingRef.current = false; setFrac(1); onEnd(); };
-      const wrappedError = () => { clearEstimate(); soundingRef.current = false; setLoading(false); onError(); };
-
-      if (!speak(text, { rate, onStart: wrappedStart, onEnd: wrappedEnd, onError: wrappedError, onBoundary })) {
-        clearEstimate();
-        setLoading(false);
-        onError();
-      }
-    },
-    [rate, voice, clearEstimate, decodeEnvelope, savePosition],
-  );
-
-  useEffect(() => { startSegmentRef.current = startSegment; }, [startSegment]);
-
-  // Clean up estimation timer on unmount.
-  useEffect(() => clearEstimate, [clearEstimate]);
-
-  const playIndex = useCallback(
-    (i: number) => {
-      const list = segmentsRef.current;
-      if (i < 0 || i >= list.length) return;
-      const gen = ++genRef.current;
-      finishedRef.current = false;
-      setIndex(i);
-      setFrac(0);
-      setWordIndex(-1);
-      setLoading(true);
-      soundingRef.current = false;
-      changeRef.current?.(i);
-      setStatus("playing");
-      if (playStartTsRef.current === 0) playStartTsRef.current = Date.now();
-      // Record the segment now; the offset within it is refreshed as it plays.
-      savePosition(i, pendingSeekRef.current);
-      // Warm the next segment's audio so auto-advance is gapless.
-      if (engineRef.current === "google" && i + 1 < list.length) {
-        void fetch(ttsUrl(list[i + 1].text, rate, voice)).catch(() => {});
-      }
-      playSegment(
-        list[i].text,
-        () => {
-          if (gen !== genRef.current) return; // superseded by a manual action
-          const nextIdx = i + 1;
-          if (nextIdx < segmentsRef.current.length) playNextRef.current(nextIdx);
-          else if (loop) playNextRef.current(0);
-          else {
-            setStatus("idle");
-            // Reached the end — record the listened time and clear the saved spot.
-            // The index stays put so the page doesn't jump; `finishedRef` tells the
-            // next play to start over rather than replay the closing segment.
-            finishedRef.current = true;
-            flushListened();
-            clearPosition();
-            completeRef.current?.();
-          }
-        },
-        () => { if (gen === genRef.current) { setStatus("idle"); setLoading(false); } },
-      );
-    },
-    [rate, loop, voice, playSegment, flushListened, savePosition, clearPosition],
-  );
-
-  useEffect(() => { playNextRef.current = playIndex; }, [playIndex]);
-
-  // Re-speak the current segment at the new speed when it changes mid-prayer.
-  const statusRef = useRef(status);
-  const indexRef = useRef(index);
-  // Seeded on the effect's first run (not from the render value) so the
-  // compiler lint can verify the ref is only written inside effects.
-  const speedRef = useRef<number | null>(null);
-  const voiceRef = useRef(voice);
-  // Latest-value refs, written only in effects so mid-prayer speed/voice
-  // changes can read fresh state without re-running the engine.
-  // eslint-disable-next-line react-hooks/immutability
-  useEffect(() => { statusRef.current = status; }, [status]);
-  useEffect(() => { fracRef.current = frac; }, [frac]);
-  // Read by the visibility/pagehide effect above, which persists her place — so,
-  // like statusRef, the compiler can't verify the write-after-read on its own.
-  // eslint-disable-next-line react-hooks/immutability
-  useEffect(() => { indexRef.current = index; }, [index]);
-  useEffect(() => {
-    const first = speedRef.current === null;
-    if (speedRef.current === speed) return;
-    speedRef.current = speed;
-    if (!first && statusRef.current === "playing") playIndex(indexRef.current);
-  }, [speed, playIndex]);
-  // Re-read the current segment in the new voice when it changes mid-prayer.
-  useEffect(() => {
-    if (voiceRef.current === voice) return;
-    voiceRef.current = voice;
-    if (statusRef.current === "playing") playIndex(indexRef.current);
-  }, [voice, playIndex]);
-
   const play = useCallback((from?: number) => {
+    const reader = readerRef.current;
+    if (!reader) return;
     prayerCountedRef.current = false; // a fresh sitting
     // A finished narration starts over; otherwise pick up at the current segment
     // (which may have just been restored from a previous visit).
-    const start = from ?? (finishedRef.current ? 0 : index);
+    const start = from ?? (finishedRef.current ? 0 : reader.state.index);
+    const kept = keptRef.current;
     finishedRef.current = false;
-    playIndex(start);
-  }, [playIndex, index]);
-
-  const pause = useCallback(() => {
-    if (engineRef.current === "google") audioRef.current?.pause();
-    else pauseSpeaking();
-    soundingRef.current = false;
-    // Pausing mid-load must not strand the controls in the loading state — the
-    // play button is otherwise left disabled with nothing to re-enable it.
-    setLoading(false);
-    clearEstimate();
-    flushListened();
-    savePosition(indexRef.current, currentOffset());
-    setStatus("paused");
-  }, [flushListened, clearEstimate, savePosition, currentOffset]);
-
-  const resume = useCallback(() => {
-    if (engineRef.current === "google") {
-      const a = audioRef.current;
-      if (a && a.src) {
-        soundingRef.current = true;
-        if (playStartTsRef.current === 0) playStartTsRef.current = Date.now();
-        setStatus("playing");
-        // If the element was unloaded while backgrounded, play() rejects —
-        // restart the current segment from where it was so it always resumes.
-        a.play().catch(() => {
-          pendingSeekRef.current = a.currentTime || 0;
-          playIndex(indexRef.current);
-        });
-        return;
-      }
-      playIndex(indexRef.current);
-      return;
-    }
-    // Device voice. `speechSynthesis.pause()` leaves the synth paused even after
-    // `cancel()`, and a paused synth silently swallows new utterances — so
-    // un-pause first. If the original utterance survived the pause we just let it
-    // carry on; otherwise re-read the segment from its start (the device voice
-    // cannot seek).
-    resumeSpeaking();
-    if (isSpeechPaused()) {
-      // resume() didn't take — fall back to re-reading the segment.
-      playIndex(indexRef.current);
-      return;
-    }
-    if (window.speechSynthesis?.speaking) {
-      soundingRef.current = true;
-      if (playStartTsRef.current === 0) playStartTsRef.current = Date.now();
-      setLoading(false);
-      setStatus("playing");
-      return;
-    }
-    playIndex(indexRef.current);
-  }, [playIndex]);
-
-  const stop = useCallback(() => {
-    genRef.current++;
-    clearEstimate();
-    if (audioRef.current) audioRef.current.pause();
-    stopSpeaking();
-    resumeSpeaking(); // leave the synth un-paused, or the next utterance is swallowed
-    soundingRef.current = false;
-    flushListened();
-    prayerCountedRef.current = false;
-    finishedRef.current = false;
-    pendingSeekRef.current = 0;
-    clearPosition(); // stopping is deliberate — start fresh next time
-    setStatus("idle");
-    setFrac(0);
-    setWordIndex(-1);
-    setLoading(false);
-  }, [clearEstimate, flushListened, clearPosition]);
-
-  // Nothing may leave the controls stuck in "Loading…" forever. That state is
-  // normally cleared by the first audio/speech event, but a stalled TTS fetch or
-  // an utterance the engine never starts produces neither. Give up after a while,
-  // halt the stalled attempt so the UI and the audio agree, and leave it paused
-  // so pressing play tries again from the same spot.
-  useEffect(() => {
-    if (!loading) return;
-    const t = setTimeout(() => {
-      if (soundingRef.current) { setLoading(false); return; } // it did start after all
-      if (audioRef.current) audioRef.current.pause();
-      stopSpeaking();
-      resumeSpeaking();
-      clearEstimate();
-      setLoading(false);
-      if (statusRef.current === "playing") setStatus("paused");
-    }, 20000);
-    return () => clearTimeout(t);
-  }, [loading, clearEstimate]);
-
-  // Animated level (0–1) for the device/Siri voice, which gives no audio stream
-  // to analyse. The cloud voice instead renders its decoded waveform (`peaks`).
-  const getLevel = useCallback(() => {
-    if (statusRef.current === "playing") {
-      const t = performance.now() / 1000;
-      const v = 0.45 + 0.3 * Math.sin(t * 8.5) + 0.22 * Math.sin(t * 5.1) + 0.16 * Math.sin(t * 13.3);
-      return Math.max(0.12, Math.min(1, v));
-    }
-    return 0;
+    keptRef.current = null;
+    reader.play(start, kept?.i === start ? kept.t : 0);
   }, []);
 
-  // Within-segment playback fraction (0–1) for the real-time scope. The cloud
-  // <audio> currentTime is read live (smooth); the device voice uses the estimate.
-  const getPlayFrac = useCallback(() => {
-    if (engineRef.current === "google") {
-      const a = audioRef.current;
-      const dur = decodedDurRef.current > 0 ? decodedDurRef.current : (a && Number.isFinite(a.duration) ? a.duration : 0);
-      if (a && dur > 0) return Math.min(1, a.currentTime / dur);
-    }
-    return fracRef.current;
-  }, []);
-
-  const toggle = useCallback(() => {
-    if (status === "playing") pause();
-    else if (status === "paused") resume();
-    else play(index);
-  }, [status, pause, resume, play, index]);
-
-  const seek = useCallback(
-    (i: number) => {
-      const clamped = Math.max(0, Math.min(segmentsRef.current.length - 1, i));
-      if (status === "idle") {
-        genRef.current++;
-        finishedRef.current = false;
-        pendingSeekRef.current = 0;
-        setIndex(clamped);
-        setFrac(0);
-        setWordIndex(-1);
-        changeRef.current?.(clamped);
-        savePosition(clamped, 0); // a deliberate move — remember it
-      } else {
-        pendingSeekRef.current = 0; // skipping starts the new segment at its top
-        playIndex(clamped);
-      }
-    },
-    [status, playIndex, savePosition],
-  );
-
-  const next = useCallback(() => seek(index + 1), [seek, index]);
-  const prev = useCallback(() => seek(index - 1), [seek, index]);
+  const pause = useCallback(() => readerRef.current?.pause(), []);
+  const resume = useCallback(() => readerRef.current?.resume(), []);
 
   const reset = useCallback((i = 0) => {
-    genRef.current++;
-    clearEstimate();
-    if (audioRef.current) audioRef.current.pause();
-    stopSpeaking();
-    resumeSpeaking(); // leave the synth un-paused for the next utterance
-    soundingRef.current = false;
-    flushListened();
+    const reader = readerRef.current;
+    if (!reader) return;
+    reader.stop(i);
     prayerCountedRef.current = false;
     finishedRef.current = false;
-    pendingSeekRef.current = 0;
-    setStatus("idle");
-    const clamped = Math.max(0, Math.min(segmentsRef.current.length - 1, i));
-    setIndex(clamped);
-    setFrac(0);
-    setWordIndex(-1);
-    setLoading(false);
-    changeRef.current?.(clamped);
-  }, [clearEstimate, flushListened]);
+    keptRef.current = null;
+    changeRef.current?.(reader.state.index);
+  }, []);
 
+  const stop = useCallback(() => {
+    const reader = readerRef.current;
+    if (!reader) return;
+    reader.stop();
+    prayerCountedRef.current = false;
+    finishedRef.current = false;
+    keptRef.current = null;
+    clearPosition(); // stopping is deliberate — start fresh next time
+  }, [clearPosition]);
+
+  const toggle = useCallback(() => {
+    const status = readerRef.current?.state.status;
+    if (status === "playing") pause();
+    else if (status === "paused") resume();
+    else play();
+  }, [pause, resume, play]);
+
+  const seek = useCallback((i: number) => {
+    const reader = readerRef.current;
+    if (!reader) return;
+    const clamped = Math.max(0, Math.min(setupRef.current.passages.length - 1, i));
+    if (reader.state.status !== "idle") { reader.play(clamped); return; }
+    reset(clamped);
+    savePosition(clamped, 0); // a deliberate move — remember it
+  }, [reset, savePosition]);
+
+  const next = useCallback(() => seek((readerRef.current?.state.index ?? 0) + 1), [seek]);
+  const prev = useCallback(() => seek((readerRef.current?.state.index ?? 0) - 1), [seek]);
+
+  // Animated level (0–1) for the device/Siri voice, which gives no audio stream
+  // to analyse. The cloud voice instead renders its decoded waveform.
+  const getLevel = useCallback(() => {
+    if (readerRef.current?.state.status !== "playing") return 0;
+    const t = performance.now() / 1000;
+    const v = 0.45 + 0.3 * Math.sin(t * 8.5) + 0.22 * Math.sin(t * 5.1) + 0.16 * Math.sin(t * 13.3);
+    return Math.max(0.12, Math.min(1, v));
+  }, []);
+
+  // Within-segment playback fraction (0–1) for the real-time scope, read live.
+  const getPlayFrac = useCallback(() => readerRef.current?.fracNow() ?? 0, []);
+
+  const { status, index, frac } = state;
   const count = segments.length;
   const progress = count > 0 ? Math.min(1, (index + frac) / count) : 0;
 
@@ -761,11 +346,12 @@ export function useNarration({
     progress,
     duration,
     elapsed,
-    loading,
+    loading: state.loading,
+    notice: state.notice,
     getLevel,
-    envelope,
+    envelope: state.envelope,
     getPlayFrac,
-    wordIndex,
+    wordIndex: state.word,
     current: segments[index],
     play,
     pause,
@@ -1238,6 +824,15 @@ export function MediaSessionManager() {
   return null;
 }
 
+/** A word to the listener, like why another voice is reading. */
+function Notice({ text, dark = false, style }: { text: string; dark?: boolean; style?: React.CSSProperties }) {
+  return (
+    <div role="status" style={{ fontFamily: "var(--font-body)", fontSize: 14.5, lineHeight: 1.45, color: dark ? "rgba(239,230,214,0.85)" : "var(--ink-500)", ...style }}>
+      {text}
+    </div>
+  );
+}
+
 /** A "Listen to X" button that pages render instead of an inline PlayerBar. */
 export function ListenButton({
   narration,
@@ -1270,7 +865,7 @@ export function ListenButton({
   };
 
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 10 }}>
+    <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
       <button
         onClick={handleClick}
         // Never disabled: pressing it while loading cancels the pending segment.
@@ -1353,6 +948,8 @@ export function ListenButton({
       >
         {speedLabel}
       </button>
+      {/* While it plays, the floating player says it. */}
+      {!active && narration.notice && <Notice text={narration.notice} dark={dark} style={{ flexBasis: "100%" }} />}
     </div>
   );
 }
@@ -1506,6 +1103,7 @@ export function FloatingPlayer() {
           <LucideIcon name="x" size={15} />
         </button>
       </div>
+      {narration.notice && <Notice text={narration.notice} style={{ padding: "0 14px 12px" }} />}
     </div>
   );
 }
@@ -1827,6 +1425,8 @@ function FullScreenPlayer({
         position: "relative",
         zIndex: 1,
       }}>
+        {narration.notice && <Notice text={narration.notice} dark style={{ textAlign: "center", marginBottom: 14 }} />}
+
         {/* Waveform progress */}
         <div style={{ marginBottom: 8 }}>
           <FullScreenWaveform playing={playing} getLevel={narration.getLevel} envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} />

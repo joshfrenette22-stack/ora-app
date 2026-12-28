@@ -6,6 +6,7 @@ import { isOraText } from "@/lib/oraText";
 import { isValidVoice } from "@/lib/voices";
 
 export const dynamic = "force-dynamic";
+export const maxDuration = 60; // the longest passages are made in several pieces
 
 // Turned away: the player then reads the passage with the device's own voice.
 const refuse = (message: string, status: number) =>

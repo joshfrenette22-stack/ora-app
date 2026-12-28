@@ -1,0 +1,580 @@
+// Reads a list of passages aloud, from the first to the last.
+//
+// Once started it only stops when it is paused, or when nothing on the device can make
+// a sound. What makes that hold on a phone:
+//
+//   - Clips are fetched ahead, and tried again when they fail (clips.ts).
+//   - Those that are ready are joined and played as one sound, so there is no gap for
+//     the phone to go to sleep in when its screen locks.
+//   - While a clip is waited for, a silent sound keeps the phone's permission to play.
+//   - A passage the voice can't read is read by the device's own voice, or passed over
+//     with a word about it. It never ends the prayer.
+
+import { ClipError, Clips, type Clip } from "./clips";
+import { allowSpeech, isSpeaking, isSpeechPaused, pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "./speech";
+import { waveOf, type Wave } from "./waveform";
+import { wordIndexAtChar, wordStarts } from "./words";
+
+export interface Passage {
+  id: string;
+  /** Optional short label shown in the player ("Gospel", "Hail Mary 3"). */
+  label?: string;
+  text: string;
+}
+
+export type ReaderStatus = "idle" | "playing" | "paused";
+
+export interface ReaderState {
+  status: ReaderStatus;
+  index: number;
+  /** How far through the passage, 0 to 1. */
+  frac: number;
+  /** The word being said, or -1. */
+  word: number;
+  /** Waiting for sound. */
+  loading: boolean;
+  /** Something the listener should know, in plain words. */
+  notice: string | null;
+  /** The shape of the passage's sound, once it's drawn. */
+  envelope: number[] | null;
+}
+
+export interface ReaderSetup {
+  passages: Passage[];
+  /** Where a passage's clip is, or null when there is no voice but the device's own. */
+  clipUrl: ((text: string) => string) | null;
+  /** The reading speed; 1 is normal. */
+  rate: number;
+  /** Seconds of sound to have ready. */
+  ahead: number;
+  loop: boolean;
+}
+
+export interface ReaderEvents {
+  change: (state: ReaderState) => void;
+  passage: (index: number) => void;
+  /** The place reached: the passage and the seconds into it. `sure` when it must be kept now. */
+  place: (index: number, seconds: number, sure: boolean) => void;
+  finished: () => void;
+}
+
+/** Clips joined into one sound. */
+interface Run { first: number; clips: Clip[]; starts: number[]; seconds: number; url: string }
+
+/** A passage being read by the device's own voice. */
+interface OwnVoice { since: number; heard: boolean; quiet: number; starts: number[]; exact: boolean }
+
+const TICK_MS = 250;
+const LONGEST_RUN = 30 * 60; // seconds
+const PATIENCE_MS = 30_000; // for a clip, before the device's own voice reads the passage
+const LAST_PATIENCE_MS = 45_000; // when the device's own voice won't read it either
+const SLOW_MS = 6000; // before saying that it's slow
+const STUCK_MS = 6000; // sound that should be moving and isn't
+const SILENT_MS = 8000; // the device's own voice never began
+
+const NOTICE = {
+  slow: "Getting the next part ready…",
+  limit: "Today’s new audio is used up, so this device’s own voice is reading the parts that aren’t ready.",
+  own: "The voice can’t be reached, so this device’s own voice is reading for now.",
+  halted: "The voice can’t be reached right now. Press play to go on from here.",
+  tap: "The sound was stopped by this device. Press play to go on.",
+  skipped: (label?: string) => `${label ? `“${label}”` : "One part"} couldn’t be read aloud, so this went on to the next. Its words are on the page.`,
+};
+
+const later = (ms: number) => new Promise<"late">((resolve) => setTimeout(() => resolve("late"), ms));
+
+let silence: string | undefined;
+/** One second of silence. */
+function silentSound(): string {
+  if (silence) return silence;
+  const HZ = 8000, wav = new DataView(new ArrayBuffer(44 + HZ * 2));
+  const word = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
+  word(0, "RIFF"); wav.setUint32(4, 36 + HZ * 2, true); word(8, "WAVEfmt ");
+  wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
+  wav.setUint32(24, HZ, true); wav.setUint32(28, HZ * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
+  word(36, "data"); wav.setUint32(40, HZ * 2, true);
+  return (silence = URL.createObjectURL(new Blob([wav.buffer as ArrayBuffer], { type: "audio/wav" })));
+}
+
+export class Reader {
+  /** A page can hold several prayers, but only one is read at a time. */
+  private static reading: Reader | null = null;
+
+  state: ReaderState = { status: "idle", index: 0, frac: 0, word: -1, loading: false, notice: null, envelope: null };
+
+  private audio = new Audio();
+  private clips = new Clips();
+  private waves = new Map<string, Wave | null>();
+  /** Goes up with every new start, so that what an earlier one left running is ignored. */
+  private turn = 0;
+  private run: Run | null = null;
+  private own: OwnVoice | null = null;
+  /** Seconds into the passage to begin at, kept while its clip is on the way. */
+  private offset = 0;
+  /** The phone stopped the sound by itself while the app was out of sight. */
+  private interrupted = false;
+  /** Joined sound didn't play right on this device: one passage at a time from now on. */
+  private alone = false;
+  private shortAt = -1;
+  /** The last passage whose clip wouldn't play. */
+  private failedAt = -1;
+  /** Passages passed over since something was last heard. */
+  private missed = 0;
+  private passedOver: string | null = null;
+  private moved = { at: 0, to: -1, nudged: false };
+  private ticking: ReturnType<typeof setInterval> | undefined;
+  private slow: ReturnType<typeof setTimeout> | undefined;
+
+  constructor(private setup: ReaderSetup, private events: ReaderEvents) {
+    const a = this.audio;
+    a.preload = "auto";
+    a.addEventListener("ended", () => this.runEnded());
+    a.addEventListener("error", () => { if (this.run && this.state.status === "playing") this.runFailed(); });
+    a.addEventListener("timeupdate", () => this.follow());
+    a.addEventListener("pause", () => this.stoppedByDevice());
+    a.addEventListener("playing", () => this.startedByDevice());
+  }
+
+  // ── What a listener does ──────────────────────────────────────────────────
+
+  /** Start at a passage. Call it straight from the press: phones only allow sound from there. */
+  play(index: number, seconds = 0) {
+    if (!this.setup.passages[index]) return;
+    this.afresh();
+    this.begin(index, seconds);
+  }
+
+  pause() {
+    if (this.state.status !== "playing") return;
+    const waiting = this.state.loading;
+    this.keepPlace(true);
+    this.set({ status: "paused", loading: false });
+    this.interrupted = false;
+    if (waiting) this.turn++; // what was on the way starts again on resume
+    this.rest();
+    this.audio.pause();
+    if (this.own) pauseSpeaking();
+  }
+
+  resume() {
+    if (this.state.status !== "paused") return;
+    this.afresh();
+    this.interrupted = false;
+    if (this.run) {
+      this.set({ status: "playing" });
+      this.start(this.run, this.turn);
+      return;
+    }
+    if (this.own?.heard) {
+      resumeSpeaking();
+      if (!isSpeechPaused() && isSpeaking()) {
+        this.own.quiet = 0;
+        this.set({ status: "playing" });
+        this.watch();
+        return;
+      }
+    }
+    this.begin(this.state.index, this.offset);
+  }
+
+  private afresh() {
+    if (Reader.reading !== this) Reader.reading?.pause();
+    Reader.reading = this;
+    allowSpeech();
+    this.missed = 0;
+    this.failedAt = this.shortAt = -1;
+    this.passedOver = null;
+    this.set({ notice: null });
+  }
+
+  /** Back to silence, at a passage. */
+  stop(index = this.state.index) {
+    this.silence();
+    this.offset = 0;
+    this.set({ status: "idle", index: this.clamp(index), frac: 0, word: -1, loading: false, notice: null, envelope: null });
+  }
+
+  /** New passages, voice or speed. Whatever still holds goes on without a break. */
+  change(setup: ReaderSetup) {
+    const before = this.setup;
+    this.setup = setup;
+    const { status, index } = this.state;
+    if (status === "idle") return;
+    if (!setup.passages.length) { this.stop(0); return; }
+
+    const sample = before.passages[0]?.text ?? "";
+    const sameVoice = before.rate === setup.rate && before.clipUrl?.(sample) === setup.clipUrl?.(sample);
+    const same = (i: number) => before.passages[i]?.text === setup.passages[i]?.text;
+    const upTo = this.run ? this.run.first + this.run.clips.length : index + 1;
+    if (sameVoice && Array.from({ length: upTo - index }, (_, k) => index + k).every(same)) { this.fetchAhead(); return; }
+
+    if (!sameVoice) this.waves.clear();
+    const seconds = sameVoice && same(index) ? this.placeNow() : 0;
+    if (status === "playing") { this.begin(this.clamp(index), seconds); return; }
+    this.silence();
+    this.offset = seconds;
+    this.set({ index: this.clamp(index), envelope: null });
+  }
+
+  /** The app is in sight again. */
+  wake() {
+    const { status } = this.state;
+    if (this.interrupted && status === "paused") this.resume();
+    else if (status === "playing" && this.audio.paused && !this.own) void this.audio.play().catch(() => {});
+  }
+
+  /** Seconds into the passage. */
+  placeNow(): number {
+    const run = this.run;
+    return run ? Math.max(0, this.audio.currentTime - run.starts[this.state.index - run.first]) : this.offset;
+  }
+
+  /** 0 to 1 through the passage, as fresh as can be. */
+  fracNow(): number {
+    const run = this.run;
+    if (!run) return this.state.frac;
+    return Math.min(1, this.placeNow() / run.clips[this.state.index - run.first].seconds);
+  }
+
+  close() {
+    if (Reader.reading === this) Reader.reading = null;
+    this.silence();
+    this.audio.removeAttribute("src");
+  }
+
+  // ── Getting a passage to sound ────────────────────────────────────────────
+
+  private begin(index: number, seconds: number) {
+    const passage = this.setup.passages[index];
+    const turn = this.silence();
+    this.offset = seconds;
+    this.set({ status: "playing", loading: true, envelope: null, frac: 0, word: -1 });
+    this.arrive(index);
+    this.events.place(index, seconds, true);
+
+    if (!this.setup.clipUrl) { this.useOwnVoice(index, turn); return; }
+    const url = this.setup.clipUrl(passage.text);
+    if (this.clips.ready(url)) { this.join(index, turn); return; }
+
+    // Nothing to play yet. Silence holds the phone's permission until there is.
+    this.audio.loop = true;
+    this.audio.src = silentSound();
+    void this.audio.play().catch(() => {});
+    this.slow = setTimeout(() => { if (turn === this.turn) this.set({ notice: NOTICE.slow }); }, SLOW_MS);
+    const clip = this.clips.get(url);
+    this.fetchAhead();
+    Promise.race([clip, later(PATIENCE_MS)]).then(
+      (got) => {
+        if (turn !== this.turn) return;
+        if (got === "late") this.useOwnVoice(index, turn, "unreachable");
+        else this.join(index, turn);
+      },
+      (error) => { if (turn === this.turn) this.useOwnVoice(index, turn, (error as ClipError).why); },
+    );
+  }
+
+  /** Join the clips that are ready from here on, and play them as one sound. */
+  private join(first: number, turn: number) {
+    clearTimeout(this.slow);
+    const { passages, clipUrl } = this.setup;
+    const clips: Clip[] = [], starts: number[] = [];
+    let seconds = 0;
+    for (let i = first; i < passages.length && seconds < LONGEST_RUN; i++) {
+      const clip = this.clips.ready(clipUrl!(passages[i].text));
+      if (!clip) break;
+      starts.push(seconds);
+      clips.push(clip);
+      seconds += clip.seconds;
+      if (this.alone) break;
+    }
+    const url = URL.createObjectURL(new Blob(clips.map((c) => c.bytes as Uint8Array<ArrayBuffer>), { type: "audio/mpeg" }));
+    this.run = { first, clips, starts, seconds, url };
+    this.audio.loop = false;
+    this.audio.src = url;
+    if (this.offset > 0 && this.offset < clips[0].seconds - 1) {
+      const to = this.offset;
+      this.audio.addEventListener("loadedmetadata", () => { if (this.run?.url === url) this.audio.currentTime = to; }, { once: true });
+    }
+    this.start(this.run, turn);
+    this.fetchAhead();
+    this.draw();
+  }
+
+  private start(run: Run, turn: number) {
+    this.moved = { at: Date.now(), to: -1, nudged: false };
+    this.watch();
+    this.audio.play().catch((error: DOMException) => {
+      if (turn !== this.turn || run !== this.run || this.state.status !== "playing") return;
+      if (error.name === "NotAllowedError") this.halt(NOTICE.tap);
+      else if (error.name !== "AbortError") this.runFailed();
+    });
+  }
+
+  private fetchAhead() {
+    const { passages, clipUrl, ahead, rate } = this.setup;
+    if (!clipUrl) return;
+    const urls: string[] = [];
+    let seconds = 0;
+    for (let i = this.state.index; i < passages.length && seconds < ahead; i++) {
+      const url = clipUrl(passages[i].text);
+      seconds += this.clips.ready(url)?.seconds ?? passages[i].text.length / (15 * rate);
+      urls.push(url);
+    }
+    this.clips.want(urls);
+  }
+
+  // ── While it plays ────────────────────────────────────────────────────────
+
+  private follow() {
+    const run = this.run;
+    if (!run || this.state.status !== "playing") return;
+    const at = this.audio.currentTime;
+    if (at === this.moved.to) return;
+    // The first report is where the sound begins, before any of it is heard.
+    const heard = this.moved.to >= 0 && at > this.moved.to;
+    this.moved = { at: Date.now(), to: at, nudged: false };
+    if (!heard) return;
+    this.missed = 0;
+
+    let k = run.starts.length - 1;
+    while (k > 0 && at < run.starts[k]) k--;
+    if (run.first + k !== this.state.index) {
+      this.set({ envelope: null, frac: 0, word: -1 });
+      this.arrive(run.first + k);
+      this.events.place(run.first + k, 0, true);
+      this.fetchAhead();
+      this.draw();
+    }
+    this.offset = at - run.starts[k];
+    this.keepPlace(false);
+
+    const { text } = this.setup.passages[this.state.index] ?? { text: "" };
+    const frac = Math.min(1, this.offset / run.clips[k].seconds);
+    // Clips open and close with a little silence: the words fill what's between. A short
+    // lead puts the mark on the word being said, not on the one before.
+    const { from = 0, to = 1 } = this.waves.get(text) ?? {};
+    const words = wordStarts(text).length;
+    const spoken = (frac + 0.18 / run.clips[k].seconds - from) / Math.max(0.02, to - from);
+    const word = Math.min(words - 1, Math.floor(Math.min(1, Math.max(0, spoken)) * words));
+    if (this.offset > 12) this.passedOver = null;
+    this.set({ frac, word, loading: false, notice: this.passedOver });
+  }
+
+  private runEnded() {
+    const run = this.run;
+    if (!run || this.state.status !== "playing") return;
+    const heard = Math.max(this.audio.currentTime, this.moved.to);
+    if (heard >= run.seconds - 2 - 0.05 * run.clips.length) { this.goOn(run.first + run.clips.length); return; }
+
+    // The device took the sound to be over before it was. Carry on from where it stopped,
+    // one passage at a time; if the same passage stops short again, from the next one.
+    let k = run.starts.length - 1;
+    while (k > 0 && heard < run.starts[k]) k--;
+    const index = run.first + k, into = heard - run.starts[k];
+    this.alone = true;
+    if (run.clips[k].seconds - into < 1.5 || this.shortAt === index) { this.goOn(index + 1); return; }
+    this.shortAt = index;
+    this.begin(index, into);
+  }
+
+  private runFailed() {
+    const run = this.run!;
+    const { index } = this.state;
+    if (run.clips.length > 1) {
+      this.alone = true;
+      this.begin(index, this.offset);
+    } else {
+      this.failedAt = index;
+      this.useOwnVoice(index, this.silence(), "broken");
+    }
+  }
+
+  private goOn(index: number) {
+    if (index < this.setup.passages.length) { this.begin(index, 0); return; }
+    if (this.setup.loop) { this.begin(0, 0); return; }
+    this.silence();
+    this.offset = 0;
+    this.set({ status: "idle", loading: false, notice: this.missed ? this.passedOver : null });
+    this.events.finished();
+  }
+
+  // ── The device's own voice ────────────────────────────────────────────────
+
+  private useOwnVoice(index: number, turn: number, why?: ClipError["why"]) {
+    clearTimeout(this.slow);
+    this.audio.pause();
+    this.audio.loop = false;
+    const { text } = this.setup.passages[index];
+    const own: OwnVoice = { since: Date.now(), heard: false, quiet: 0, starts: wordStarts(text), exact: false };
+    this.own = own;
+    this.set({ notice: !why ? null : why === "limit" ? NOTICE.limit : NOTICE.own });
+    const mine = () => turn === this.turn && this.own === own;
+    const began = () => {
+      if (own.heard) return;
+      own.heard = true;
+      own.since = Date.now();
+      this.missed = 0;
+      this.set({ loading: false });
+    };
+    const refused = () => { if (mine()) void this.neitherVoice(index, turn, why); };
+    this.watch();
+    const speaking = speak(text, {
+      rate: this.setup.rate,
+      onStart: () => { if (mine()) began(); },
+      onEnd: () => { if (mine()) this.goOn(index + 1); },
+      onError: refused,
+      onBoundary: (char) => {
+        if (!mine()) return;
+        began();
+        own.exact = true;
+        const word = wordIndexAtChar(own.starts, char);
+        this.set({ word, frac: Math.min(1, (word + 1) / own.starts.length) });
+      },
+    });
+    if (!speaking) refused();
+  }
+
+  /** The clip isn't there and the device's own voice won't read. Wait once more, then pass over it. */
+  private async neitherVoice(index: number, turn: number, why?: ClipError["why"]) {
+    this.own = null;
+    this.rest();
+    stopSpeaking();
+    const passage = this.setup.passages[index];
+    if (this.setup.clipUrl && (why === "unreachable" || why === "broken") && this.failedAt !== index) {
+      this.set({ loading: true, notice: NOTICE.slow });
+      this.audio.loop = true;
+      this.audio.src = silentSound();
+      void this.audio.play().catch(() => {});
+      const got = await Promise.race([this.clips.get(this.setup.clipUrl(passage.text)).catch(() => null), later(LAST_PATIENCE_MS)]);
+      if (turn !== this.turn) return;
+      if (got && got !== "late") { this.join(index, turn); return; }
+    }
+    this.missed++;
+    const last = index === this.setup.passages.length - 1;
+    if (this.missed > 1 || (last && index === 0)) {
+      // More than one in a row: something is wrong everywhere. Go back to the first of them.
+      this.silence();
+      this.offset = 0;
+      this.arrive(Math.max(0, index - this.missed + 1));
+      this.events.place(this.state.index, 0, true);
+      this.halt(NOTICE.halted);
+      return;
+    }
+    this.passedOver = NOTICE.skipped(passage.label);
+    this.set({ notice: this.passedOver });
+    this.goOn(index + 1);
+  }
+
+  // ── Watching ──────────────────────────────────────────────────────────────
+
+  private watch() {
+    this.ticking ??= setInterval(() => this.tick(), TICK_MS);
+  }
+
+  private rest() {
+    clearInterval(this.ticking);
+    this.ticking = undefined;
+    clearTimeout(this.slow);
+  }
+
+  private tick() {
+    if (this.state.status !== "playing") return;
+    if (this.own) { this.watchOwnVoice(this.own); return; }
+    if (!this.run) return;
+    this.follow();
+    const still = Date.now() - this.moved.at;
+    if (still < STUCK_MS) return;
+    if (!this.moved.nudged) {
+      this.moved = { ...this.moved, at: Date.now(), nudged: true };
+      void this.audio.play().catch(() => {});
+    } else {
+      this.runFailed();
+    }
+  }
+
+  private watchOwnVoice(own: OwnVoice) {
+    const { index } = this.state;
+    if (!own.heard) {
+      if (Date.now() - own.since > SILENT_MS) void this.neitherVoice(index, this.turn, "broken");
+      return;
+    }
+    // Some devices never say that they've finished.
+    own.quiet = isSpeaking() || isSpeechPaused() ? 0 : own.quiet + 1;
+    if (own.quiet > 8) { this.goOn(index + 1); return; }
+    if (own.exact) return;
+    // No word from the device on where it is: about 160 words a minute.
+    const words = own.starts.length;
+    const frac = Math.min(0.98, ((Date.now() - own.since) / 60_000) * 160 * this.setup.rate / Math.max(1, words));
+    this.set({ frac, word: Math.min(words - 1, Math.floor(frac * words)) });
+  }
+
+  /** The device stopped the sound itself: a call, another app, headphones pulled out. */
+  private stoppedByDevice() {
+    const a = this.audio;
+    if (!this.run || this.state.status !== "playing" || !a.paused || a.ended) return;
+    this.keepPlace(true);
+    this.rest();
+    this.interrupted = document.hidden;
+    this.set({ status: "paused", loading: false });
+  }
+
+  private startedByDevice() {
+    if (!this.run || this.state.status !== "paused" || this.audio.paused) return;
+    this.interrupted = false;
+    this.moved = { at: Date.now(), to: -1, nudged: false };
+    this.watch();
+    this.set({ status: "playing" });
+  }
+
+  // ── Small things ──────────────────────────────────────────────────────────
+
+  /** Stop all sound and forget what was on the way. */
+  private silence(): number {
+    this.rest();
+    const url = this.run?.url;
+    this.run = null;
+    this.interrupted = false;
+    this.audio.pause();
+    this.audio.loop = false;
+    if (url) URL.revokeObjectURL(url);
+    if (this.own) stopSpeaking();
+    this.own = null;
+    return ++this.turn;
+  }
+
+  private halt(notice: string) {
+    this.rest();
+    this.set({ status: "paused", loading: false, notice });
+  }
+
+  private arrive(index: number) {
+    this.set({ index });
+    this.events.passage(index);
+  }
+
+  private keepPlace(sure: boolean) {
+    this.events.place(this.state.index, this.placeNow(), sure);
+  }
+
+  private clamp(index: number): number {
+    return Math.max(0, Math.min(this.setup.passages.length - 1, index));
+  }
+
+  /** Draw the passage's sound. Only for the eye, so it never holds anything up. */
+  private draw() {
+    const run = this.run, { index } = this.state;
+    const text = this.setup.passages[index]?.text;
+    if (!run || text === undefined) return;
+    const show = (wave: Wave | null) => {
+      if (this.run === run && this.state.index === index) this.set({ envelope: wave?.points ?? null });
+    };
+    const drawn = this.waves.get(text);
+    if (drawn !== undefined) { show(drawn); return; }
+    void waveOf(run.clips[index - run.first]).then((wave) => { this.waves.set(text, wave); show(wave); });
+  }
+
+  private set(change: Partial<ReaderState>) {
+    this.state = { ...this.state, ...change };
+    this.events.change(this.state);
+  }
+}

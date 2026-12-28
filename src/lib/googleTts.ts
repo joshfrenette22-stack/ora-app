@@ -59,13 +59,20 @@ function splitIntoChunks(text: string, max: number): string[] {
   return chunks;
 }
 
-/** Synthesise a single chunk (must be ≤ 5 000 chars). */
+const TRY_MS = 25_000;
+
+/** Synthesise a single chunk (must be ≤ 5 000 chars). A failed one is tried once more. */
 async function synthesizeChunk(text: string, voiceName: string, rate?: number): Promise<Buffer | null> {
+  return (await requestChunk(text, voiceName, rate)) ?? requestChunk(text, voiceName, rate);
+}
+
+async function requestChunk(text: string, voiceName: string, rate?: number): Promise<Buffer | null> {
   const key = process.env.GOOGLE_TTS_API_KEY!;
   try {
     const res = await fetch(`${ENDPOINT}?key=${key}`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
+      signal: AbortSignal.timeout(TRY_MS),
       body: JSON.stringify({
         input: { text },
         voice: { languageCode: LANGUAGE, name: voiceName },

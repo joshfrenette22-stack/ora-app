@@ -29,7 +29,7 @@ const { DIVINE_MERCY_STEPS } = await import("../src/data/divineMercy.ts");
 const { DEVOTIONS } = await import("../src/data/content.ts");
 const { PRAYER_CATALOG } = await import("../src/data/prayers.ts");
 const { isTodaySomewhere } = await import("../src/lib/liturgical.ts");
-const { clipCostUsd, dailyBudgetUsd, reserveAudio } = await import("../src/lib/audioBudget.ts");
+const { clipCostUsd, dailyBudgetUsd, releaseAudio, reserveAudio } = await import("../src/lib/audioBudget.ts");
 
 const NOW = new Date("2026-12-28T03:00:00Z");
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);
@@ -93,7 +93,11 @@ assert.equal(clipCostUsd(1_000_000, "nobody"), 160);
 process.env.TTS_DAILY_BUDGET_USD = "1";
 const got = (await Promise.all(Array.from({ length: 40 }, () => reserveAudio(1000, "en-US-Studio-Q", NOW)))).filter(Boolean).length;
 assert.equal(got, 6, "clips at $0.16 on a $1 day"); // 6 × $0.16 = $0.96
-assert.equal(await reserveAudio(10, "en-US-Neural2-D", new Date(+NOW + 86_400_000)), true, "a new day starts fresh");
+const line = await reserveAudio(1000, "en-US-Studio-Q", new Date(+NOW + 86_400_000));
+assert.ok(line, "a new day starts fresh");
+await releaseAudio(line);
+const again = await Promise.all(Array.from({ length: 7 }, () => reserveAudio(1000, "en-US-Studio-Q", new Date(+NOW + 86_400_000))));
+assert.equal(again.filter(Boolean).length, 6, "a clip that couldn't be made is taken off the tab");
 
 const fixed = [...fixedTexts()].reduce((n, t) => n + t.length, 0);
 console.log(`OK: ${fixedTexts().size} fixed passages (${fixed.toLocaleString("en-US")} characters) ${passages} Mass readings ${lives} lines about the day and ${hourParts.toLocaleString("en-US")} parts of the Hours are read; strangers' text isn't. ${got} of 40 rushed clips fit a $1 day.`);
