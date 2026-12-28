@@ -53,7 +53,7 @@ function Choice({ options }: { options: { label: string; on: boolean; set: () =>
             fontWeight: on ? 600 : 500,
             fontSize: 14,
             letterSpacing: ".01em",
-            padding: "11px 14px",
+            padding: parts.length > 3 ? "11px" : "11px 14px",
             borderRadius: 9,
             border: "none",
             cursor: "pointer",
@@ -383,6 +383,7 @@ export default function ReadingsPage() {
             return (
               <button
                 key={id}
+                aria-label={tab}
                 onClick={() => narration.seek(i)}
                 style={{
                   fontFamily: "var(--font-display)",
@@ -399,7 +400,7 @@ export default function ReadingsPage() {
                   whiteSpace: "nowrap",
                 }}
               >
-                {tab}
+                {parts.length > 3 ? tab.replace("First Reading", "1st reading").replace("Second Reading", "2nd reading") : tab}
               </button>
             );
           })}

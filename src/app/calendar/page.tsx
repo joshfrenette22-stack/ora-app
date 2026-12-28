@@ -89,14 +89,14 @@ export default function CalendarPage() {
                 aria-pressed={on}
                 aria-label={`${fromISO(iso).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${d ? `, ${d.name}` : ""}`}
                 style={{
-                  minHeight: 56, minWidth: 0, borderRadius: 12, padding: "8px 6px", font: "inherit", cursor: "pointer",
+                  minHeight: 56, minWidth: 0, borderRadius: 12, padding: "8px 2px", font: "inherit", cursor: "pointer",
                   display: "flex", flexDirection: "column", alignItems: "center", gap: 6,
                   background: on ? "var(--ink)" : iso === today ? "var(--gold-faint)" : "transparent",
                   color: on ? "var(--bone)" : "var(--ink)",
                   border: iso === today ? "1.5px solid var(--gold)" : "1.5px solid transparent",
                 }}
               >
-                <span style={{ fontFamily: "var(--font-display)", fontSize: 16, fontWeight: big || (firstDay + i) % 7 === 0 ? 800 : 500, fontVariantNumeric: "tabular-nums" }}>{i + 1}</span>
+                <span style={{ fontFamily: "var(--font-display)", fontSize: 16, fontWeight: big || (firstDay + i) % 7 === 0 ? 800 : 500, fontVariantNumeric: "tabular-nums", whiteSpace: "nowrap", wordBreak: "normal", overflowWrap: "normal" }}>{i + 1}</span>
                 <span style={{ background: on ? "var(--bone)" : "transparent", borderRadius: "50%", padding: on ? 2 : 0, display: "grid" }}>
                   {d ? <LitDot color={d.color} size={big ? 10 : 7} /> : <span style={{ width: 7, height: 7 }} />}
                 </span>
