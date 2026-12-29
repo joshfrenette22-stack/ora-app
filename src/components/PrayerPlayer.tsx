@@ -10,6 +10,7 @@ import { addJourneySeconds } from "@/lib/journey";
 import { SPEEDS } from "@/lib/narration";
 import { Reader, type Passage, type ReaderSetup, type ReaderState, type ReaderStatus } from "@/lib/reader";
 import { ensureVoices, isSpeechSupported } from "@/lib/speech";
+import { asSpoken } from "@/lib/spoken";
 
 export type NarrationSegment = Passage;
 
@@ -20,6 +21,8 @@ function ttsUrl(text: string, rate?: number, voice?: string): string {
   const params = new URLSearchParams({ text });
   if (rate && rate > 0) params.set("rate", String(rate));
   if (voice) params.set("voice", voice);
+  // Browsers keep a clip for good. A new address drops the one that said it wrong.
+  if (asSpoken(text) !== text) params.set("said", "2");
   return `/api/tts?${params.toString()}`;
 }
 

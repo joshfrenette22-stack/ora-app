@@ -4,6 +4,7 @@
 
 import { synthesize as googleSynthesize, googleTtsEnabled } from "./googleTts";
 import { synthesizeEleven, elevenLabsEnabled } from "./elevenLabs";
+import { asSpoken } from "./spoken";
 import { voiceProvider } from "./voices";
 
 /** True when any cloud voice backend is configured. */
@@ -18,7 +19,8 @@ interface SynthOptions {
 
 /** Synthesise text with the backend that owns the requested voice. Falls back to
  *  whichever provider is configured if the chosen one is unavailable. */
-export async function synthesizeVoice(text: string, { rate, voice }: SynthOptions = {}): Promise<Buffer | null> {
+export async function synthesizeVoice(shown: string, { rate, voice }: SynthOptions = {}): Promise<Buffer | null> {
+  const text = asSpoken(shown);
   const provider = voice ? voiceProvider(voice) : googleTtsEnabled() ? "google" : "elevenlabs";
 
   if (provider === "elevenlabs" && elevenLabsEnabled() && voice) {

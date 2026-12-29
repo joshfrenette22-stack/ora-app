@@ -31,6 +31,24 @@ const { PRAYER_CATALOG } = await import("../src/data/prayers.ts");
 const { isTodaySomewhere } = await import("../src/lib/liturgical.ts");
 const { clipCostUsd, dailyBudgetUsd, releaseAudio, reserveAudio } = await import("../src/lib/audioBudget.ts");
 
+const { asSpoken } = await import("../src/lib/spoken.ts");
+const { countWords } = await import("../src/lib/words.ts");
+const { audioCacheKey } = await import("../src/lib/audioCache.ts");
+
+// ── What the voice is given ──
+for (const [page, voice] of [
+  ["Fold o’er your hearts", "Fold over your hearts"], ["O’ershadowed, she o’ercame", "Overshadowed, she overcame"],
+  ["shew forth; he Sheweth, shewed, shewn, foreshewed", "show forth; he Showeth, showed, shown, foreshowed"],
+  ["Cleans’d and work'd", "Cleansed and worked"], ["’Twas night. ’tis day", "'Twas night. 'tis day"],
+]) assert.equal(asSpoken(page), voice);
+// Everything else is left as it is, and so is the audio already made for it.
+for (const same of ["I’d go; he'd stay; they’d", "the Apostles’ faith, God’s love, don’t, we’ll", "a shrewd, cashew, eschewed crew", "clothed over all", "‘twenty’ and ‘this’"])
+  assert.equal(asSpoken(same), same);
+assert.equal(audioCacheKey({ text: "Hail Mary" }), "f8a92c8a5251f35fcefb5479eaf38a910c10ffc85b5a86e58f3d8d766b0ed7d2", "saved audio keeps its name");
+/** The word being said is marked on the page by its place, so no word may be added or lost. */
+const sameCount = (text) => assert.equal(countWords(asSpoken(text)), countWords(text), text.slice(0, 80));
+for (const text of fixedTexts()) sameCount(text);
+
 const NOW = new Date("2026-12-28T03:00:00Z");
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);
 const speeches = (r) => r.parts
@@ -52,6 +70,7 @@ for (let d = utc("2026-11-29"); d <= utc("2027-12-31"); d.setUTCDate(d.getUTCDat
   for (const { key } of massDay(iso).masses)
     for (const text of speeches(await getDailyReadings(new Date(d), key))) {
       passages++;
+      sameCount(text);
       assert.ok(await isOraText(text, new Date(+d + 5 * 3_600_000)), `${iso} ${key ?? ""}`);
     }
 }

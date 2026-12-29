@@ -12,6 +12,7 @@
 
 import { ClipError, Clips, type Clip } from "./clips";
 import { rest } from "./mp3";
+import { asSpoken } from "./spoken";
 import { allowSpeech, isSpeaking, isSpeechPaused, pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "./speech";
 import { waveOf, type Wave } from "./waveform";
 import { wordIndexAtChar, wordStarts } from "./words";
@@ -408,7 +409,7 @@ export class Reader {
     clearTimeout(this.slow);
     this.audio.pause();
     this.audio.loop = false;
-    const { text } = this.setup.passages[index];
+    const text = asSpoken(this.setup.passages[index].text);
     const own: OwnVoice = { since: Date.now(), heard: false, quiet: 0, starts: wordStarts(text), exact: false };
     this.own = own;
     this.set({ notice: !why ? null : why === "limit" ? NOTICE.limit : NOTICE.own });

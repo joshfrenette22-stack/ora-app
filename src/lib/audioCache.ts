@@ -9,6 +9,7 @@
 import { createHash } from "crypto";
 import { releaseAudio, reserveAudio } from "./audioBudget";
 import { serviceDb as service } from "./serviceDb";
+import { asSpoken } from "./spoken";
 import { synthesizeVoice } from "./tts";
 
 const BUCKET = "tts-cache";
@@ -22,9 +23,9 @@ interface CacheKeyInput { text: string; rate?: number; voice?: string }
 
 /** Stable key for a synthesis request. MUST match between the live route and the
  *  warm job, or pre-generated audio won't be hit at playback time. Mirrors the
- *  request the client makes: voice + rate (omitted when 0/absent) + trimmed text. */
+ *  request the client makes: voice + rate (omitted when 0/absent) + the trimmed words as said. */
 export function audioCacheKey({ text, rate, voice }: CacheKeyInput): string {
-  const norm = `${voice ?? ""}|${rate && rate > 0 ? rate : ""}|${text.trim()}`;
+  const norm = `${voice ?? ""}|${rate && rate > 0 ? rate : ""}|${asSpoken(text.trim())}`;
   return createHash("sha256").update(norm).digest("hex");
 }
 

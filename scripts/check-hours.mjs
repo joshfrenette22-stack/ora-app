@@ -54,6 +54,11 @@ for (let iso = FIRST; iso <= LAST; iso = shift(iso, 1)) {
       }
       // The old "Jesu" of the hymns reads as a misspelling. Latin titles keep it.
       if (/\bJesu\b/i.test(text)) bad(`${h.hour} ${p.ref}: "Jesu" for "Jesus"`);
+      // Old short spellings ("cleans’d", "Heav’n", "th’ eternal") are written out: a voice spells them.
+      const short = text.match(/\b(?:[a-z]{2,}[’']d|[a-z]+v[’']n(?:s|ly)?|pow[’']r|[a-z]+[’'](?:ning|ring)|th[’'])(?![a-z])/i);
+      if (short) bad(`${h.hour} ${p.ref}: "${short[0]}" is an old short spelling`);
+      const odd = text.match(/\bver\. \d|&c|\bviz\b|\bi\.e\.|[æœ]|\b(?:etherial|controul|recal|intreat)\b/i);
+      if (odd) bad(`${h.hour} ${p.ref}: the voice trips on "${odd[0]}"`);
       if (/^Lam/.test(p.ref ?? "") && /\b(Aleph|Beth|Ghimel|Daleth|He|Vau|Zain|Heth|Teth|Jod|Caph|Lamed|Mem|Nun|Samech|Ain|Phe|Sade|Coph|Res|Sin|Thau)\. /.test(text)) bad(`${h.hour} ${p.ref}: a Hebrew letter is read aloud`);
       if (/^Psalm/.test(p.ref ?? "") && p.label === "Psalm") {
         seenPsalms.add(Number(p.ref.match(/\d+/)[0]));
