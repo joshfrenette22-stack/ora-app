@@ -52,6 +52,8 @@ for (let iso = FIRST; iso <= LAST; iso = shift(iso, 1)) {
       for (const b of p.blocks) {
         if (!b.text?.trim() || /\bundefined\b|\bnull\b|\bNaN\b|\[object|  |[~{}<>\\|]/.test(b.text)) bad(`${h.hour} ${p.label}: broken text "${b.text?.slice(0, 80)}"`);
       }
+      // The old "Jesu" of the hymns reads as a misspelling. Latin titles keep it.
+      if (/\bJesu\b/i.test(text)) bad(`${h.hour} ${p.ref}: "Jesu" for "Jesus"`);
       if (/^Lam/.test(p.ref ?? "") && /\b(Aleph|Beth|Ghimel|Daleth|He|Vau|Zain|Heth|Teth|Jod|Caph|Lamed|Mem|Nun|Samech|Ain|Phe|Sade|Coph|Res|Sin|Thau)\. /.test(text)) bad(`${h.hour} ${p.ref}: a Hebrew letter is read aloud`);
       if (/^Psalm/.test(p.ref ?? "") && p.label === "Psalm") {
         seenPsalms.add(Number(p.ref.match(/\d+/)[0]));
