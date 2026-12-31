@@ -1,0 +1,99 @@
+/* The title page, the first-run welcome, the home-screen sheet and the tour
+   (design/boards: Main, Welcome1-3, HomeScreen, TourStart, Tour1-6).
+   Nothing here moves, so there is nothing to still when motion is turned down. */
+
+/* A framed page: the whole screen, a double rule round it. It scrolls inside the
+   frame when it must; the buttons at the foot stay in reach (Sizes board). */
+.pw-framed {
+  position: fixed; inset: 0; z-index: 310; background: var(--paper); color: var(--ink);
+  display: flex; flex-direction: column; align-items: center;
+  padding: env(safe-area-inset-top, 0px) env(safe-area-inset-right, 0px) env(safe-area-inset-bottom, 0px) env(safe-area-inset-left, 0px);
+}
+.pw-framed-out {
+  flex: 1; min-height: 0; width: calc(100% - 32px); max-width: 480px; max-height: 900px;
+  margin: 16px; border: 1px solid var(--ink); padding: 4px; display: flex;
+}
+.pw-framed-in {
+  flex: 1; min-width: 0; min-height: 0; border: 1px solid var(--ink); padding: 26px 22px 22px;
+  display: flex; flex-direction: column; outline: none;
+}
+.pw-framed-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
+.pw-framed-body > * { flex-shrink: 0; }
+.pw-framed-foot { flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; padding-top: 14px; }
+@media (min-height: 1000px) { .pw-framed { justify-content: center; } }
+@media (max-width: 359px) {
+  .pw-framed-out { width: calc(100% - 20px); margin: 10px; }
+  .pw-framed-in { padding: 18px 14px 12px; }
+}
+@media (max-height: 600px) {
+  .pw-framed-in { padding-top: 16px; padding-bottom: 10px; }
+  .pw-framed-body { gap: 12px; }
+  .pw-framed-foot { padding-top: 10px; gap: 4px; }
+}
+
+@media (min-width: 360px) and (min-height: 721px) { .pw-h1-32 { font-size: 32px; } }
+
+/* The red italic link under the main button. */
+.pw-under {
+  min-height: 44px; display: flex; align-items: center; justify-content: center; width: 100%;
+  background: none; border: 0; padding: 0; font: inherit; font-style: italic; color: var(--red);
+  text-decoration: underline; text-underline-offset: 3px;
+}
+
+/* The title page's name. */
+.pw-title-name {
+  margin: 22px 0 0; font-size: 40px; font-weight: 500; letter-spacing: .2em; text-indent: .2em;
+  line-height: 1.16; text-transform: uppercase;
+}
+@media (max-width: 359px), (max-height: 600px) { .pw-title-name { font-size: 32px; margin-top: 12px; } }
+
+/* The name field of the first welcome page. */
+.pw-name-field {
+  width: 100%; min-width: 0; height: 56px; border: 0; border-bottom: 2px solid var(--ink); border-radius: 0;
+  background: var(--shade); padding: 0 14px; font: inherit; font-size: 24px; color: inherit; text-align: center;
+}
+
+.pw-sr { position: absolute; left: -9999px; }
+
+/* The veil over the page behind a note or the sheet. */
+.pw-veil { position: fixed; inset: 0; z-index: 300; }
+.pw-veil-full { background: color-mix(in srgb, var(--paper) 84%, transparent); }
+
+/* The lit part of the page: a red rule round it, the rest of the page veiled. */
+.pw-spot {
+  position: fixed; z-index: 300; pointer-events: none; border: 2px solid var(--red);
+  outline: 1px solid var(--red); outline-offset: 3px; border-radius: 2px;
+  box-shadow: 0 0 0 9999px color-mix(in srgb, var(--paper) 84%, transparent);
+}
+
+/* A note of the tour. */
+.pw-note {
+  position: fixed; z-index: 301; background: var(--paper); color: var(--ink); border: 1px solid var(--ink);
+  padding: 3px; box-shadow: 0 10px 30px rgba(30, 20, 10, .25); outline: none;
+}
+.pw-note-in {
+  border: 1px solid var(--ink); padding: 14px 16px 12px; display: flex; flex-direction: column; gap: 6px;
+  position: relative; background: var(--paper);
+}
+.pw-note-tip { position: absolute; width: 14px; height: 14px; background: var(--paper); border: 1px solid var(--ink); transform: rotate(45deg); }
+.pw-note-tip.down { bottom: -8px; border-top: 0; border-left: 0; }
+.pw-note-tip.up { top: -8px; border-bottom: 0; border-right: 0; }
+.pw-note-skip {
+  min-height: 44px; display: inline-flex; align-items: center; background: none; border: 0; padding: 0;
+  font: inherit; font-style: italic; color: var(--red); text-decoration: underline; text-underline-offset: 3px;
+}
+
+@media (max-width: 359px) {
+  .pw-note-end { flex-wrap: wrap; }
+  .pw-note-end > span { white-space: nowrap; }
+  .pw-note-end > .btn { margin-left: auto; }
+}
+
+/* The sheet that offers the home screen. */
+.pw-sheet {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 301; background: var(--paper); color: var(--ink);
+  border-top: 2px solid var(--red); padding: 20px 22px calc(24px + env(safe-area-inset-bottom, 0px));
+  display: flex; flex-direction: column; gap: 12px; box-shadow: 0 -10px 30px rgba(30, 20, 10, .22); outline: none;
+}
+.pw-sheet > * { width: 100%; max-width: 480px; align-self: center; }
+@media (max-width: 359px) { .pw-sheet { padding-left: 16px; padding-right: 16px; } }
