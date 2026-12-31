@@ -81,7 +81,7 @@ export default function HoursPage() {
     onComplete: () => markPrayed("hours"),
     storageKey: key ? `hours:${key}${withInvitatory ? "/invitatory" : ""}` : undefined,
   });
-  useRegisterNarration(narration, `Pray ${hour.name} aloud`, false, HOUR_ART[hour.name]);
+  useRegisterNarration(narration, hour.name, false, HOUR_ART[hour.name]);
 
   // Another hour, another day, or adding the Invitatory starts from the beginning
   // (reset() clears the highlight via onSegmentChange).

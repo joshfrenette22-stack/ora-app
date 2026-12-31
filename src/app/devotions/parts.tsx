@@ -2,6 +2,7 @@
 
 import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from "react";
 import { Divider } from "@/components/Missal";
+import { setLeafHead } from "@/lib/pageTitles";
 import { ListenButton, SpokenText, type Narration } from "@/components/PrayerPlayer";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
 
@@ -59,6 +60,14 @@ export function useLeaf(): [string | null, (leaf: string) => void] {
     document.querySelector(".pw-scroll")?.scrollTo(0, 0);
   };
   return [leaf, open];
+}
+
+/** While a leaf is open, its line stands in the running head; pass undefined on the list. */
+export function useLeafHead(sub: string | null | undefined) {
+  useEffect(() => {
+    setLeafHead(sub === undefined ? null : { sub });
+    return () => setLeafHead(null);
+  }, [sub]);
 }
 
 export type PrayerBlock =

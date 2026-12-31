@@ -3,7 +3,7 @@
 import { useEffect, useState, type CSSProperties } from "react";
 import { Divider, Plate, Tick } from "@/components/Missal";
 import { EXAMINATION, ACT_OF_CONTRITION } from "@/data/confession";
-import { Page, RuleHead, inWords, useLeaf } from "../devotions/parts";
+import { Page, RuleHead, inWords, useLeaf, useLeafHead } from "../devotions/parts";
 
 const STORE_KEY = "ora-examen";
 // Marks are kept only long enough to reach the confessional.
@@ -30,6 +30,7 @@ export default function ConfessionPage() {
   const [loaded, setLoaded] = useState(false);
   // "/confession#steps" is the second leaf: steps five to eight.
   const [leaf, open] = useLeaf();
+  useLeafHead(leaf === "steps" ? "Steps five to eight" : undefined);
 
   useEffect(() => {
     try {

@@ -47,7 +47,7 @@ export default function AuxiliumPage() {
   }, [blocks]);
 
   const narration = useNarration({ segments, onComplete: () => markPrayed("devotion"), storageKey: `auxilium:${day}` });
-  useRegisterNarration(narration, "Pray the Auxilium Christianorum", false, "devotion-st-michael");
+  useRegisterNarration(narration, "Auxilium Christianorum", false, "devotion-st-michael");
 
   return (
     <Page>

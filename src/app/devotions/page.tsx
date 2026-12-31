@@ -10,7 +10,7 @@ import { markPrayed } from "@/lib/journey";
 import { reginaCaeliDay } from "@/lib/churchYear";
 import { localDateISO } from "@/lib/clientDate";
 import { DEVOTIONS, ROSARY_PRAYERS } from "@/data/content";
-import { Page, PrayerBlocks, Tools, useLeaf } from "./parts";
+import { Page, PrayerBlocks, Tools, useLeaf, useLeafHead } from "./parts";
 
 type DevotionKey = keyof typeof DEVOTIONS;
 type Block = (typeof DEVOTIONS)[DevotionKey]["blocks"][number];
@@ -71,7 +71,7 @@ function Devotion({ dkey }: { dkey: DevotionKey }) {
   const head = HEAD[dkey];
   const segments = useMemo(() => segmentsFor(d.blocks, d.title), [d]);
   const narration = useNarration({ segments, onComplete: () => markPrayed("devotion") });
-  useRegisterNarration(narration, `Pray ${d.title} aloud`, false, DEVOTION_ART[dkey] as IllustrationKey | undefined);
+  useRegisterNarration(narration, d.title, false, DEVOTION_ART[dkey] as IllustrationKey | undefined);
   const [prayed, setPrayed] = useState(false);
 
   return (
@@ -124,6 +124,8 @@ export default function DevotionsPage() {
     // eslint-disable-next-line react-hooks/set-state-in-effect
     setEaster(reginaCaeliDay(new Date(Date.UTC(y, m - 1, d))));
   }, []);
+
+  useLeafHead(leaf && leaf in DEVOTIONS ? (leaf === "regina" ? "Easter season" : null) : undefined);
 
   if (leaf === null) return null;
   if (leaf in DEVOTIONS) return <Devotion key={leaf} dkey={leaf as DevotionKey} />;

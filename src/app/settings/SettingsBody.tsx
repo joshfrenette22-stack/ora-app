@@ -1,5 +1,6 @@
 "use client";
 
+import { startTour } from "@/components/SplashScreen";
 import Link from "next/link";
 import { useVoice } from "@/components/VoiceProvider";
 import { TEXT_SIZES, useTheme } from "@/components/ThemeProvider";
@@ -78,6 +79,10 @@ export function SettingsBody() {
         <span style={{ fontSize: 20, flex: 1 }}>Your streak, other phone and data</span>
         <Ic name="fwd" size={20} />
       </Link>
+      <button type="button" onClick={() => startTour()} style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 48, width: "100%", textAlign: "left", background: "none", border: 0, borderTop: "1px solid var(--edge)", padding: 0, color: "inherit", font: "inherit", cursor: "pointer" }}>
+        <span style={{ fontSize: 20, flex: 1 }}>Take the tour again</span>
+        <Ic name="fwd" size={20} />
+      </button>
     </div>
   );
 }

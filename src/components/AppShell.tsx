@@ -1,9 +1,9 @@
 "use client";
-import { Fragment, type ReactNode, useEffect, useRef, useState } from "react";
+import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Ic, LitMark, Pattee } from "./Missal";
-import { PARENT, TITLES } from "@/lib/pageTitles";
+import { PARENT, TITLES, leafHead, subscribeLeafHead } from "@/lib/pageTitles";
 import { useTheme } from "./ThemeProvider";
 import { fetchToday } from "@/lib/todayData";
 import { FloatingPlayer, MediaSessionManager } from "./PrayerPlayer";
@@ -115,13 +115,14 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string; sub: st
     }
   }, [pathname]);
 
-  const shownSub = liveSub?.pathname === pathname ? liveSub.text : sub;
+  const leaf = useSyncExternalStore(subscribeLeafHead, leafHead, () => null);
+  const shownSub = leaf ? leaf.sub : liveSub?.pathname === pathname ? liveSub.text : sub;
   const parent = PARENT[pathname];
   return (
     <header className="pw-contentbar" style={{ padding: "calc(10px + env(safe-area-inset-top, 0px)) 10px 0", background: "var(--paper)" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
         {parent ? (
-          <button className="ib" aria-label="Back" onClick={() => router.push(parent)}><Ic name="back" /></button>
+          <button className="ib" aria-label="Back" onClick={() => (leaf ? window.history.back() : router.push(parent))}><Ic name="back" /></button>
         ) : (
           <button className="ib" aria-label="Search" onClick={onSearch}><Ic name="search" /></button>
         )}
@@ -129,7 +130,7 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string; sub: st
           <div className="sc" style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.15 }}>{title}</div>
           {shownSub && <div className="rub" style={{ fontSize: 14, lineHeight: 1.1 }}>{shownSub}</div>}
         </div>
-        {pathname === "/settings" ? (
+        {pathname.startsWith("/settings") ? (
           <span style={{ width: 44 }} />
         ) : (
           <button className="ib" aria-label="Settings" data-tour="settings" onClick={() => router.push("/settings")}><Ic name="gear" /></button>

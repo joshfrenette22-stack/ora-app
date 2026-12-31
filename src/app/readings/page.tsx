@@ -187,7 +187,7 @@ export default function ReadingsPage() {
     onComplete: () => markPrayed("readings"),
     storageKey: readingDay ? `readings:${readingDay}` : undefined,
   });
-  useRegisterNarration(narration, "Listen to the Readings", false, "section-daily-mass");
+  useRegisterNarration(narration, "The Readings", false, "section-daily-mass");
 
   // A new day starts at its first reading. Only today's place is worth keeping.
   function go(iso: string) {

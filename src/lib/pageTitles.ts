@@ -48,3 +48,21 @@ export const PARENT: Record<string, string> = {
   "/settings/about": "/settings/you",
   "/settings/contact": "/settings/you",
 };
+
+/* A page that opens a leaf of its own (a "#" inside the same address) says so here, so
+ * the running head can show that leaf's line and Back can return to the page's list. */
+export interface Leaf { sub: string | null }
+let leaf: Leaf | null = null;
+const listeners = new Set<() => void>();
+
+/** Set by a page while one of its leaves is open; null when its list is showing. */
+export function setLeafHead(next: Leaf | null) {
+  if (leaf?.sub === next?.sub && !leaf === !next) return;
+  leaf = next;
+  listeners.forEach((l) => l());
+}
+export function subscribeLeafHead(l: () => void) {
+  listeners.add(l);
+  return () => { listeners.delete(l); };
+}
+export const leafHead = () => leaf;
