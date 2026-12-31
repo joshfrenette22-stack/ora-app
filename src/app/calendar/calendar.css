@@ -1,0 +1,6 @@
+/* The Church year (design/boards/Calendar.html): the month's grid and the lists under it. */
+.cal-page { max-width: 560px; margin: 0 auto; padding-top: 18px; padding-bottom: 28px; display: flex; flex-direction: column; gap: 18px; }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); text-align: center; }
+.cal-day { height: 50px; min-width: 0; border: 1.5px solid transparent; background: none; padding: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 5px; font-size: 20px; line-height: 1; }
+.cal-day[aria-pressed="true"] { border-color: var(--ink); }
+.cal-line { display: grid; grid-template-columns: 30px 26px 1fr; gap: 6px; align-items: baseline; min-height: 48px; padding: 9px 0; border: 0; border-top: 1px solid var(--edge); background: none; width: 100%; text-align: left; font: inherit; color: inherit; }
