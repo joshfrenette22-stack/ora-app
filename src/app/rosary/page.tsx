@@ -3,11 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { BeadPrayer } from "@/components/BeadPrayer";
-import { RosarySlide } from "@/components/RosarySlide";
 import { Segmented } from "@/components/Segmented";
 import { LucideIcon } from "@/components/UI";
 import { WEEKDAY_SET } from "@/data/content";
-import { hasSlides } from "@/data/rosarySlides";
 import { rememberRosary, rosaryPlaceKey, unfinishedRosary, type RosaryPick } from "@/lib/rosaryPlace";
 import { buildSteps, mysteriesOf, SET_KEYS, type SetKey } from "@/lib/rosarySteps";
 
@@ -39,10 +37,6 @@ export default function RosaryPage() {
       journey="rosary"
       doneHref="/"
       onBegin={() => rememberRosary(pick)}
-      picture={(i) => {
-        const { mystery, bead } = steps[i];
-        return mystery >= 0 && hasSlides(set) ? <RosarySlide set={set} mysteryIdx={mystery} bead={bead} /> : null;
-      }}
       options={
         <>
           <Segmented label="Mysteries" value={set} onChange={(s) => setPick({ set: s, only: only === null ? null : 0 })} options={SET_KEYS.map((k) => [k, k] as const)} />
