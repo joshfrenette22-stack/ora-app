@@ -68,7 +68,7 @@ function Sidebar({ active, pathname }: { active: string; pathname: string }) {
           const on = active === n.id;
           return (
             <Fragment key={n.id}>
-              <Link href={n.id} aria-current={pathname === n.id ? "page" : undefined} className="sc"
+              <Link href={n.id} aria-current={pathname === n.id ? "page" : undefined} className="sc pw-sidelink" data-tour={`nav-${n.icon}`}
                 style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 46, fontSize: 19, fontWeight: on ? 600 : 500, color: on ? "var(--red)" : "var(--ink)" }}>
                 <Ic name={n.icon} size={20} />
                 {n.label}
