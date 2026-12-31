@@ -1,0 +1,4 @@
+// Mobile has a local journey only. No remote account, prayer log or community statistics.
+export async function logPrayer(_log: unknown) {}
+export async function sendWaitingPrayers() {}
+export async function getCommunityStats() { return { prayers: 0, minutes: 0, users: 0 }; }

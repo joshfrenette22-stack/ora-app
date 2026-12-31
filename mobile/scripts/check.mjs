@@ -1,0 +1,68 @@
+import {readFileSync,existsSync,readdirSync} from 'node:fs';
+import {createHash} from 'node:crypto';
+import {execFileSync} from 'node:child_process';
+import sharp from 'sharp';
+const read = file => readFileSync(file,'utf8');
+const json = file => JSON.parse(read(file));
+const requireRelease=process.argv.includes('--release');
+const blockers=[];
+const check=(pass,message)=>{if(!pass)blockers.push(message);};
+const config=json('capacitor.config.json'), listing=json('store/listing.json'), contact=json('store/contact.json');
+const ios='ios/App/App', android='android/app/src/main';
+const project=read(ios+'.xcodeproj/project.pbxproj'), gradle=read('android/app/build.gradle');
+check(!config.server && !config.android.allowMixedContent,'Remove development server or insecure networking');
+check(project.includes('PRODUCT_BUNDLE_IDENTIFIER = '+config.appId+';') && gradle.includes('applicationId "'+config.appId+'"'),'Align native identifiers with Capacitor');
+const version=gradle.match(/versionName "([^"]+)"/)?.[1], build=gradle.match(/versionCode (\d+)/)?.[1];
+check(project.includes('MARKETING_VERSION = '+version+';') && project.includes('CURRENT_PROJECT_VERSION = '+build+';'),'Match release version and build across platforms');
+for(const [key,max] of Object.entries({name:30,subtitle:30,keywords:100,promotionalText:170,description:4000,reviewNotes:4000})) {
+  const field=listing[key]||'';
+  check(field.length>0 && (key==='keywords'?Buffer.byteLength(field):[...field].length)<=max,'Check listing length for '+key);
+}
+check(listing.name===config.appName,'App title mismatch');
+for(const [file,sz] of [['store/icons/apple.png',1024],['store/icons/galaxy.png',512],[ios+'/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',1024]]){
+  const m=await sharp(file).metadata();check(m.width===sz&&m.height===sz&&!m.hasAlpha,'Check opaque icon '+file);
+}
+const routeFiles = readdirSync('../src/app',{withFileTypes:true}).filter(d=>d.isDirectory()&&existsSync('../src/app/'+d.name+'/page.tsx')).map(d=>d.name+'/index.html');
+const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
+const out=config.webDir;
+for(const file of ['index.html',...routeFiles,'mobile/privacy.html','mobile/support.html']){
+  check(existsSync(out+'/'+file),'Missing export '+file);
+  for(const dest of [ios+'/public',android+'/assets/public']) check(existsSync(dest+'/'+file)&&hash(dest+'/'+file)===hash(out+'/'+file),'Rebuild '+dest+'/'+file);
+}
+for(const file of ['privacy','support']) {
+  const path='mobile/'+file+'.html';
+  check(hash('../public/'+path)===hash(out+'/'+path)&&read(out+'/'+path).includes(contact.email),'Update '+file+' page and rebuild');
+}
+check(!existsSync(out+'/api')&&!existsSync(out+'/sw.js'),'Native builds must exclude server and PWA code');
+for(const file of readdirSync(out+'/_next/static/chunks',{recursive:true}).filter(s=>s.endsWith('.js'))){
+  const s=read(out+'/_next/static/chunks/'+file);
+  check(!/SUPABASE_SERVICE_ROLE_KEY|GOOGLE_TTS_API_KEY|ELEVENLABS_API_KEY|signInAnonymously|prayer_logs|\/api\/carry/.test(s),'Check bundled data access in '+file);
+}
+if(!blockers.length)console.log('Local checks passed · '+(1+routeFiles.length)+' screens, synced native assets, privacy and support pages, icons, version '+version+' ('+build+'), listing lengths and bundle scan.');
+if(requireRelease){
+  check(!!contact.publisher.trim(),'Confirm and enter the publisher name');
+  for(const [name,approved] of Object.entries(json('store/approvals.json'))) check(approved===true,'Pending review: '+name);
+  for(const [name,path] of [['privacyURL','privacy'],['supportURL','support']]){
+    try {
+      const u=new URL(contact[name]);
+      if(u.protocol!=='https:')throw Error();
+      const response=await fetch(u,{signal:AbortSignal.timeout(10000),redirect:'error'});
+      check(response.ok&&(await response.text()).trim()===read('../public/mobile/'+path+'.html').trim(),'Publish matching '+name+' and verify public access');
+    }catch{blockers.push('Verify '+name+' is live and accessible');}
+  }
+  for(const platform of ['iphone','galaxy']){
+    const path='artifacts/final/'+platform;
+    const pictures=existsSync(path)?readdirSync(path).filter(f=>/\.(png|jpe?g)$/i.test(f)):[];
+    check(pictures.length>=4&&pictures.length<=8,'Add 4–8 approved device screenshots to '+path+' (project target)');
+    for(const f of pictures) {
+      const m=await sharp(path+'/'+f).metadata();
+      check(!m.hasAlpha && (platform==='iphone' ? [[1320,2868],[1290,2796],[1260,2736]].some(([w,h])=>m.width===w&&m.height===h) : m.width>=720&&m.height>m.width),'Validate portrait screenshot '+path+'/'+f);
+    }
+  }
+  try{
+    const upstream=execFileSync('git',['ls-remote','origin','refs/heads/main'],{encoding:'utf8'}).split(/\s/)[0];
+    execFileSync('git',['merge-base','--is-ancestor',upstream,'HEAD'],{stdio:'ignore'});
+  }catch{blockers.push('Fetch and integrate the final main branch before archiving');}
+}
+if(blockers.length){console.error(blockers.map(s=>'• '+s).join('\n'));process.exitCode=1;}
+else if(requireRelease)console.log('Review checklist complete. No upload or submission was performed.');

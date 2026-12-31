@@ -1,0 +1,9 @@
+{
+  "appId": "com.joshfrenette.prayerwarrior",
+  "appName": "Prayer Warrior",
+  "webDir": ".stage/out",
+  "backgroundColor": "#1B1916",
+  "ios": { "contentInset": "never" },
+  "android": { "allowMixedContent": false },
+  "plugins": { "LocalNotifications": { "smallIcon": "ic_stat_prayer", "iconColor": "#AD803B" } }
+}

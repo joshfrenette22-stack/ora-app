@@ -1,0 +1,19 @@
+"use client";
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
+import { REMINDERS } from "@/lib/reminders";
+
+export function MobileEvents() {
+  const router = useRouter();
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform()) return;
+    const listener = LocalNotifications.addListener("localNotificationActionPerformed", ({notification}) => {
+      const target = REMINDERS.find(r => r.key === notification.extra?.prayer);
+      if (target) router.push(target.path);
+    });
+    return () => { void listener.then(h => h.remove()); };
+  }, [router]);
+  return null;
+}

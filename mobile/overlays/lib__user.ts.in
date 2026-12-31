@@ -1,0 +1,6 @@
+const key = "ora_user_name";
+export const getCachedName = () => typeof window === "undefined" ? null : localStorage.getItem(key);
+export async function setUserName(name: string) {
+  if (name) localStorage.setItem(key, name);
+  else localStorage.removeItem(key);
+}

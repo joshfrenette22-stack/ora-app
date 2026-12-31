@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Prayer Warrior</string>
+    <string name="title_activity_main">Prayer Warrior</string>
+    <string name="package_name">com.joshfrenette.prayerwarrior</string>
+    <string name="custom_url_scheme">com.joshfrenette.prayerwarrior</string>
+</resources>

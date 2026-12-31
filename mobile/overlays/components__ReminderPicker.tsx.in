@@ -1,0 +1,49 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications as notices } from "@capacitor/local-notifications";
+import { REMINDERS } from "@/lib/reminders";
+const storage = "pw-local-reminders-v1";
+type Times = Record<string,string>;
+const ids = REMINDERS.map((_, i) => ({id: 8100+i}));
+export function ReminderPicker() {
+  const [times,setTimes] = useState<Times>({});
+  const [note,setNote] = useState("");
+  const [busy,setBusy] = useState(false);
+  useEffect(() => {
+    try { setTimes(JSON.parse(localStorage.getItem(storage) || "{}")); } catch { /* defaults */ }
+  },[]);
+  async function save() {
+    if (!Capacitor.isNativePlatform()) { setNote("Save reminders in the installed app."); return; }
+    setBusy(true);
+    try {
+      const notifications = REMINDERS.flatMap(({key,title},i) => {
+        if (!(key in times)) return [];
+        if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(times[key])) throw Error("time");
+        const [hour,minute] = times[key].split(":").map(Number);
+        return [{...ids[i],title:"Prayer Warrior", body:title, isExactNotification:false, extra:{prayer:key}, schedule:{on:{hour,minute},repeats:true}}];
+      });
+      if (notifications.length && (await notices.requestPermissions()).display !== "granted") {
+        setNote("Allow notifications in your phone settings, then save again."); return;
+      }
+      if (notifications.length) await notices.schedule({notifications});
+      const removed = ids.filter(({id}) => !notifications.some(n => n.id===id));
+      if (removed.length) await notices.cancel({notifications:removed});
+      localStorage.setItem(storage,JSON.stringify(times));
+      setNote(notifications.length ? "Daily reminders saved on this phone." : "All daily reminders are off.");
+    } catch (e) { setNote(e instanceof Error && e.message==="time" ? "Choose a time for each selected prayer." : "Check notification settings and save again."); }
+    finally { setBusy(false); }
+  }
+  return <fieldset disabled={busy} style={{border:"1px solid var(--stone-200)",borderRadius:14,padding:16}}>
+    <legend>Daily prayer reminders</legend>
+    {REMINDERS.map(({key,title,time}) => <div key={key} style={{display:"flex",alignItems:"center",justifyContent:"space-between",gap:8,flexWrap:"wrap",minHeight:56}}>
+      <label style={{display:"flex",gap:10,alignItems:"center",minHeight:44}}><input style={{width:22,height:22}} type="checkbox" checked={key in times} onChange={e=>{
+        const next={...times}; if(e.target.checked) next[key]=time; else delete next[key]; setTimes(next); setNote("");
+      }}/>{title}</label>
+      <input style={{minHeight:44,fontSize:16,maxWidth:140}} type="time" aria-label={"Time for "+title} disabled={!(key in times)} value={times[key]??time} onChange={e=>{setTimes({...times,[key]:e.target.value});setNote("");}}/>
+    </div>)}
+    <p style={{fontSize:14,marginBlock:12}}>Selected prayer names may appear on your lock screen. Android may deliver reminders a little later to conserve battery. Uncheck a prayer and save to turn off its reminder.</p>
+    <button type="button" style={{width:"100%",borderRadius:14,minHeight:48,background:"var(--ink)",color:"var(--bone)",fontWeight:700}} onClick={save}>{busy?"Saving…":"Save reminders"}</button>
+    <p role="status">{note}</p>
+  </fieldset>;
+}

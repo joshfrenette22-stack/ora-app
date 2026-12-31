@@ -1,0 +1,24 @@
+import { Capacitor, CapacitorHttp } from "@capacitor/core";
+
+const origin = "https://ora-app-theta.vercel.app";
+const paths = new Set(["/api/today", "/api/readings", "/api/calendar", "/api/saints", "/api/hours", "/api/tts"]);
+export async function mobileFetch(path: string, options: {signal?: AbortSignal} = {}): Promise<Response> {
+  const url = new URL(path, origin);
+  if (url.origin !== origin || !paths.has(url.pathname)) throw Error("Unknown mobile endpoint");
+  if (!Capacitor.isNativePlatform()) return fetch(url.href, options);
+  const audio = url.pathname === "/api/tts" && !url.searchParams.has("probe");
+  const signal = options.signal;
+  signal?.throwIfAborted();
+  const result = await CapacitorHttp.get({
+    url: url.href, responseType: audio ? "arraybuffer" : "text",
+    connectTimeout: 12000, readTimeout: audio ? 55000 : 20000, disableRedirects: true
+  });
+  signal?.throwIfAborted();
+  let body: BodyInit | null = null;
+  if (![204,205,304].includes(result.status)) {
+    if (audio && result.status === 200) {
+      body = Uint8Array.from(atob(result.data), x => x.charCodeAt(0));
+    } else body = typeof result.data === "string" ? result.data : JSON.stringify(result.data);
+  }
+  return new Response(body, {status: result.status, headers: { "Content-Type": audio ? "audio/mpeg" : "application/json" }});
+}
