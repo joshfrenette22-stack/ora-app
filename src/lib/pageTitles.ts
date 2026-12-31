@@ -12,8 +12,8 @@ export const TITLES: Record<string, [string, string | null]> = {
   "/calendar": ["The Church Year", null],
   "/playlist": ["My Playlist", null],
   "/devotions": ["Devotions", "Prayers for every hour"],
-  "/auxilium": ["Auxilium", "Help of Christians"],
-  "/practice-love": ["Audiobook", "St. Alphonsus Liguori"],
+  "/auxilium": ["Auxilium", null],
+  "/practice-love": ["The Love of Jesus Christ", null],
   "/confession": ["Confession", null],
   "/settings": ["Settings", "Screen and voice"],
 };
