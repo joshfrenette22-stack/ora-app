@@ -53,6 +53,18 @@ function hailMary(text: string, active: boolean, wordIndex: number, nth: number)
   );
 }
 
+/** The Regina Caeli is set as on its board: the six lines in the ruled box, then the
+ *  prayer under its rubric. The rule between the lines is left out; the words are the same. */
+const REGINA_BLOCKS = DEVOTIONS.regina.blocks.filter((b) => b.type !== "rule");
+function reginaPrayer(text: string, active: boolean, wordIndex: number): ReactNode {
+  return (
+    <>
+      <p className="rub">Let us pray.</p>
+      <SpokenText as="p" className="drop" text={text} active={active} wordIndex={wordIndex} />
+    </>
+  );
+}
+
 /** One devotion on its own leaf: the plate, the name, and the prayer in full. */
 function Devotion({ dkey }: { dkey: DevotionKey }) {
   const d = DEVOTIONS[dkey];
@@ -70,7 +82,9 @@ function Devotion({ dkey }: { dkey: DevotionKey }) {
       </figure>
       <h1 className="h1" style={{ textAlign: "center", fontSize: head.size }}>{d.title}</h1>
       <Tools narration={narration} label="Pray aloud" />
-      <PrayerBlocks blocks={d.blocks} narration={narration} spoken={isSpoken} body={hailMary} />
+      {dkey === "regina"
+        ? <PrayerBlocks blocks={REGINA_BLOCKS} narration={narration} spoken={isSpoken} body={reginaPrayer} boxed />
+        : <PrayerBlocks blocks={d.blocks} narration={narration} spoken={isSpoken} body={hailMary} />}
       <button
         type="button"
         className="btn btn2"

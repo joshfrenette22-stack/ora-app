@@ -76,13 +76,15 @@ const isLine = (b: PrayerBlock) => b.type === "versicle" || b.type === "petition
 /** A prayer set out as in a missal: versicles and responses under their red marks,
  *  the first paragraph with its red initial, a red rule between the parts. Each spoken
  *  block is one segment of the narration, in order; the word being read is marked. */
-export function PrayerBlocks({ blocks, narration, spoken, body }: {
+export function PrayerBlocks({ blocks, narration, spoken, body, boxed = false }: {
   blocks: readonly PrayerBlock[];
   narration: Narration;
   /** Whether a block is read aloud (and so counts as a segment). */
   spoken: (b: PrayerBlock) => boolean;
   /** A page's own way of setting a body paragraph (the Angelus's Hail Mary). */
   body?: (text: string, active: boolean, wordIndex: number, nth: number) => ReactNode | undefined;
+  /** Sets the versicles in the ruled box (the Regina Caeli). */
+  boxed?: boolean;
 }) {
   const speaking = narration.status !== "idle";
   let seg = -1;
@@ -116,7 +118,9 @@ export function PrayerBlocks({ blocks, narration, spoken, body }: {
           );
         }
       }
-      out.push(<div key={i} className="vr">{cells}</div>);
+      out.push(boxed
+        ? <div key={i} className="box"><div><div className="vr">{cells}</div></div></div>
+        : <div key={i} className="vr">{cells}</div>);
       i = j - 1;
     } else if (b.type === "rule") {
       out.push(<Divider key={i} />);

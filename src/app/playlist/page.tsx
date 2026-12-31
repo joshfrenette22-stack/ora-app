@@ -71,9 +71,9 @@ function PrayerPicker({ onAdd, onClose }: { onAdd: (ids: string[]) => void; onCl
           />
 
           <div role="group" aria-label="Kind of prayer" style={{ display: "flex", columnGap: 16, borderBottom: "1px solid var(--edge)" }}>
-            <button className={`tab sc${!cat ? " on" : ""}`} aria-pressed={!cat} onClick={() => setCat(null)} style={{ fontSize: 18, marginBottom: -1, flexShrink: 0 }}>All</button>
+            <button className={`tab sc${!cat ? " on" : ""}`} aria-pressed={!cat} onClick={() => setCat(null)} style={{ fontSize: 18, marginBottom: -1, flexShrink: 0, minWidth: 44, justifyContent: "center" }}>All</button>
             {CATEGORIES.map((c) => (
-              <button key={c} className={`tab sc${cat === c ? " on" : ""}`} aria-pressed={cat === c} onClick={() => setCat(cat === c ? null : c)} style={{ fontSize: 18, marginBottom: -1, flexShrink: 0 }}>
+              <button key={c} className={`tab sc${cat === c ? " on" : ""}`} aria-pressed={cat === c} onClick={() => setCat(cat === c ? null : c)} style={{ fontSize: 18, marginBottom: -1, flexShrink: 0, minWidth: 44, justifyContent: "center" }}>
                 {c}
               </button>
             ))}

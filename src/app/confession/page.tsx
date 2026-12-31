@@ -73,7 +73,7 @@ export default function ConfessionPage() {
           <RuleHead>In the confessional</RuleHead>
           <ol style={{ listStyle: "none", margin: "8px 0 0", padding: 0, borderBottom: "1px solid var(--edge)" }}>
             {WITHIN.map(([n, title, text]) => (
-              <li key={n} style={{ display: "grid", gridTemplateColumns: "54px 1fr", padding: "10px 0", borderTop: "1px solid var(--edge)" }}>
+              <li key={n} style={{ display: "grid", gridTemplateColumns: "62px 1fr", padding: "10px 0", borderTop: "1px solid var(--edge)" }}>
                 <span className="sc red" style={{ fontSize: 19, fontWeight: 600 }}>{n}</span>
                 <span>
                   <span style={{ fontSize: 21, fontWeight: 500 }}>{title}</span>
