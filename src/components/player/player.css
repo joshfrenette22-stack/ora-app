@@ -1,0 +1,46 @@
+/* The player's own printed parts (design/boards: Player, Wave, Follower, Trouble).
+   Colours are the missal inks from globals.css. */
+
+/* ── Following the voice ── */
+
+/* The word being spoken: red and underlined. Its width never changes, so nothing else moves. */
+.pw-now { color: var(--red); text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 4px; }
+
+/* A red rule in the margin marks the paragraph being read. It is drawn outside the
+   paragraph, so the words keep their place. Not on a bead's box, nor on a line said in turns. */
+.pw-spoken-on { position: relative; }
+.pw-spoken-on::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 2px; background: var(--red); }
+.box .pw-spoken-on::before, span.pw-spoken-on::before, .pw-spoken-on.pw-norule::before { content: none; }
+span.pw-spoken-on { position: static; }
+
+/* What is already read turns soft. */
+.pw-spoken-read { color: var(--soft); }
+
+/* A word can be tapped to read from there. */
+.pw-spoken-tap > span { cursor: pointer; }
+
+/* ── The players ── */
+
+.pw-player-btn { -webkit-tap-highlight-color: transparent; }
+.pw-player-btn:disabled { color: var(--edge); cursor: default; }
+@media (hover: hover) { .pw-player-btn:not(:disabled):not(.pw-player-main):hover { color: var(--red); } }
+
+/* The round red button of the full player. */
+.pw-player-main {
+  width: 68px; height: 68px; border-radius: 50%; border: 0; padding: 0; flex-shrink: 0;
+  background: var(--red); color: var(--paper); display: grid; place-items: center;
+}
+
+/* The full player on a computer is one column of the book. */
+.pw-fullscreen-player > * { width: 100%; max-width: 560px; margin-left: auto; margin-right: auto; }
+
+@media (max-width: 359px) {
+  .pw-player-text { padding-left: 16px !important; padding-right: 16px !important; }
+  .pw-player-foot { padding-left: 16px !important; padding-right: 16px !important; }
+}
+/* A short phone: the words keep the room, the controls draw in. */
+@media (max-height: 600px) {
+  .pw-player-foot { padding-top: 8px !important; padding-bottom: 10px !important; gap: 6px !important; }
+  .pw-player-main { width: 56px; height: 56px; }
+  .pw-player-hint { display: none; }
+}
