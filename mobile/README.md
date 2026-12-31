@@ -1,6 +1,6 @@
 # Prayer Warrior · mobile release
 
-This is an isolated packaging branch for [ora-app](https://github.com/joshfrenette22-stack/ora-app). It started at main commit 73b0332, which matched the [deployed version](https://ora-app-theta.vercel.app/api/version) on December 31, 2026. No branch or workflow was pushed. No store record or signing identity was created.
+This is an isolated packaging branch for [ora-app](https://github.com/joshfrenette22-stack/ora-app). It started at main commit 73b0332, which matched the [deployed version](https://ora-app-theta.vercel.app/api/version) on December 31, 2026. Private build snapshots are kept in [prayer-warrior-builds](https://github.com/joshfrenette22-stack/prayer-warrior-builds). The production repo is separate. No store record or distribution signing identity was created.
 
 ## After the web fixes land
 
@@ -27,7 +27,11 @@ The build regenerates the two public HTML files, creates a temporary Next.js sta
 
 ## Build and sign
 
-The optional manual GitHub workflow in `.github/workflows/mobile-check.yml` compiles unsigned iOS and Android targets and retains test APKs for seven days. It runs only after it is available on the default branch and manually invoked. No store credentials or deployment steps. It has not been executed.
+**One cloud run for both platforms** — From the clean local codex/store-prep branch after integrating and committing the approved web fixes, run `npm --prefix mobile run test:cloud`. The script verifies that the destination is private, copies the committed tree without prior web history and dispatches one manual [GitHub Actions build](https://github.com/joshfrenette22-stack/prayer-warrior-builds/actions/workflows/mobile-check.yml). It waits and downloads available files into mobile/artifacts/runs. Use `npm --prefix mobile run test:cloud -- --sync-only` to refresh source without running jobs. The Run workflow button builds the last private snapshot. Neither method modifies the public site or submits to stores.
+
+Cloud jobs use GitHub-hosted macOS and Linux runners and retain artifacts for seven days. Each dispatch may use billable minutes. The iOS simulator zip is for Simulator, not a physical phone. Use the debug APK for Android testing. Clean cloud runners create a new debug identity, so an earlier testing install may resist an update. Do not delete personal data to force an update. Use an isolated emulator or arrange a stable signing identity first. Provision Apple signing and App Store Connect access for TestFlight, and Galaxy signing and Seller Portal access for a closed beta, before automating distribution.
+
+Local checks after the mobile export are `npm --prefix mobile run test:android` and `npm --prefix mobile run test:iphone`. Xcode’s iOS runtime is required to run Simulator. The Android test script assembles both APK variants and verifies the debug signature and bundled page. Native test artifacts are under mobile/artifacts/cloud.
 
 **iPhone** — Install full Xcode and the appropriate SDK. The template targets iOS 16 and iPhone. Use Xcode 26 or newer with an accepted SDK, preferably the latest stable Xcode. Check [Apple’s requirements](https://developer.apple.com/app-store/submitting/) again on archive day, especially from April 2027. From mobile run `npm run ios`, select the correct signing team and bundle ID, test on an iPhone, then archive via Xcode or set PW_APPLE_TEAM and run `npm run archive:iphone`. Validate the archive, examine the privacy report and included SDK manifests, resolve required reasons and export compliance, then use Organizer to upload for TestFlight when authorized. The script only creates a local archive.
 
