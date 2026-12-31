@@ -1,27 +1,21 @@
 import Link from "next/link";
-import { Fleuron } from "@/components/Sacred";
-import { Illustration } from "@/components/Illustration";
+import { Plate } from "@/components/Missal";
 
+/** A page that isn't in the book (design/boards/NotFound.html). */
 export default function NotFound() {
   return (
-    <div style={{ minHeight: "70vh", display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center", textAlign: "center", padding: "48px 24px", gap: 14 }}>
-      <Illustration name="splash-altar" size={200} invertOnDark opacity={0.55} />
-      <div style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 62, letterSpacing: "-.01em", color: "var(--gold-deep)", lineHeight: 1 }}>
-        404
+    <div className="fx" style={{ minHeight: "100%", display: "flex", flexDirection: "column", padding: 16, maxWidth: 560, margin: "0 auto" }}>
+      <div style={{ flex: 1, border: "1px solid var(--ink)", padding: 4, display: "flex" }}>
+        <div style={{ flex: 1, border: "1px solid var(--ink)", padding: 22, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12 }}>
+          <Plate name="altar" frame={false} width={150} height={240} />
+          <div className="caps red">Page 404</div>
+          <h1 className="h1">This page is not in the book</h1>
+          <p>The page you were looking for doesn’t exist or has moved.</p>
+          <span style={{ flex: 1 }} />
+          <Link className="btn" href="/" style={{ width: "100%" }}>Return to Today</Link>
+          <Link className="btn btn2" href="/pray" style={{ width: "100%" }}>Open the contents</Link>
+        </div>
       </div>
-      <Fleuron width={200} style={{ margin: "6px auto" }} />
-      <h1 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 29, color: "var(--ink)", margin: 0, lineHeight: 1.15 }}>
-        Page not found
-      </h1>
-      <p style={{ fontFamily: "var(--font-body)", fontSize: 16, color: "var(--stone-400)", maxWidth: 420, lineHeight: 1.6, margin: "0 0 8px" }}>
-        The page you&rsquo;re looking for doesn&rsquo;t exist or has moved.
-      </p>
-      <Link
-        href="/"
-        style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em", borderRadius: 9, padding: "13px 24px", textDecoration: "none", background: "var(--gilt)", color: "#2A2008", boxShadow: "var(--shadow-gold)" }}
-      >
-        Return Home
-      </Link>
     </div>
   );
 }

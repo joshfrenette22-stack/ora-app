@@ -1,0 +1,29 @@
+"use client";
+
+import Link from "next/link";
+
+/* A line of the contents (design/boards/Pray.html): the name, a dotted leader, a detail.
+   Like Row in components/Missal, with the rules of design/boards/Sizes.html worked out
+   for the narrowest phone: the name never breaks, the detail wraps between its words,
+   and a detail whose one word has no room left goes under the leader. A name too long
+   for any phone takes a second line. */
+
+const NAME: React.CSSProperties = { fontSize: 21, fontWeight: 500, lineHeight: 1.2 };
+const LONG_NAME: React.CSSProperties = { ...NAME, maxWidth: 230, whiteSpace: "normal" };
+const DETAIL: React.CSSProperties = {
+  fontStyle: "italic", fontSize: 16.5, flex: "1000 1 min-content", maxWidth: "max-content", marginLeft: "auto",
+  wordBreak: "normal", overflowWrap: "normal",
+};
+const ROW: React.CSSProperties = { flexWrap: "wrap", paddingBottom: 4 };
+
+export function ContentsRow({ name, detail, href, onClick }: { name: string; detail: string; href?: string; onClick?: () => void }) {
+  const inner = (
+    <>
+      <span style={name.length > 26 ? LONG_NAME : NAME}>{name}</span>
+      <span className="lead" aria-hidden="true" />
+      <span className="soft" style={DETAIL}>{detail}</span>
+    </>
+  );
+  if (href) return <Link className="row" href={href} onClick={onClick} style={ROW}>{inner}</Link>;
+  return <button type="button" className="row" onClick={onClick} style={{ ...ROW, width: "100%", background: "none", border: 0, textAlign: "left", font: "inherit", flexShrink: 0 }}>{inner}</button>;
+}
