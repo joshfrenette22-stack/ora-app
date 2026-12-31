@@ -16,6 +16,14 @@ export const TITLES: Record<string, [string, string | null]> = {
   "/practice-love": ["Audiobook", "St. Alphonsus Liguori"],
   "/confession": ["Confession", null],
   "/settings": ["Settings", "Screen and voice"],
+  "/settings/voice": ["The Voice", "Settings"],
+  "/settings/you": ["Settings", "Your streak, other phone and data"],
+  "/settings/code": ["Another Phone", "Settings"],
+  "/settings/reminder": ["Settings", null],
+  "/settings/privacy": ["Privacy", null],
+  "/settings/delete": ["Delete My Data", null],
+  "/settings/about": ["About", null],
+  "/settings/contact": ["Write to Us", null],
 };
 
 /** Where the back button goes, and so which of the four places a page belongs to. */
@@ -31,4 +39,12 @@ export const PARENT: Record<string, string> = {
   "/playlist": "/pray",
   "/saints": "/calendar",
   "/settings": "/",
+  "/settings/voice": "/settings",
+  "/settings/you": "/settings",
+  "/settings/reminder": "/settings",
+  "/settings/code": "/settings/you",
+  "/settings/privacy": "/settings/you",
+  "/settings/delete": "/settings/you",
+  "/settings/about": "/settings/you",
+  "/settings/contact": "/settings/you",
 };
