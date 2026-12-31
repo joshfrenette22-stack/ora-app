@@ -1,13 +1,13 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Fleuron } from "@/components/Sacred";
-import { Kicker, LucideIcon } from "@/components/UI";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useRouter } from "next/navigation";
+import { Ic, Pattee, Tick } from "@/components/Missal";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { PRAYER_CATALOG, CATEGORIES, type Prayer } from "@/data/prayers";
-import { Illustration } from "@/components/Illustration";
 import { markPrayed } from "@/lib/journey";
 import { onPlaylistChange, savedPlaylist, savePlaylist } from "@/lib/playlist";
+import { Page, RuleHead, capital, inWords } from "../devotions/parts";
 
 // ── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -15,14 +15,24 @@ function prayerById(id: string): Prayer | undefined {
   return PRAYER_CATALOG.find((p) => p.id === id);
 }
 
-// ── Picker modal ─────────────────────────────────────────────────────────────
+const LINK: CSSProperties = { minHeight: 44, display: "inline-flex", alignItems: "center", alignSelf: "flex-start", textDecoration: "underline", textUnderlineOffset: 3, background: "none", border: 0, padding: 0, font: "inherit" };
 
-function PrayerPicker({ onAdd, onClose, existing }: { onAdd: (id: string) => void; onClose: () => void; existing: Set<string> }) {
+// ── Choosing prayers: a leaf of its own, over the whole screen (design/boards/PlaylistPick.html) ──
+
+function PrayerPicker({ onAdd, onClose }: { onAdd: (ids: string[]) => void; onClose: () => void }) {
+  const router = useRouter();
   const [search, setSearch] = useState("");
   const [cat, setCat] = useState<string | null>(null);
-  const inputRef = useRef<HTMLInputElement>(null);
+  // The prayers ticked, in the order they were ticked: that is the order they are added in.
+  const [chosen, setChosen] = useState<string[]>([]);
+  const backRef = useRef<HTMLButtonElement>(null);
 
-  useEffect(() => { inputRef.current?.focus(); }, []);
+  useEffect(() => {
+    backRef.current?.focus();
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
 
   const filtered = useMemo(() => {
     let list = PRAYER_CATALOG;
@@ -34,141 +44,77 @@ function PrayerPicker({ onAdd, onClose, existing }: { onAdd: (id: string) => voi
     return list;
   }, [search, cat]);
 
+  const toggle = (id: string) => setChosen((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  const n = chosen.length;
+
   return (
-    <div style={{ position: "fixed", inset: 0, zIndex: 300, display: "flex", flexDirection: "column" }}>
-      {/* Backdrop */}
-      <div onClick={onClose} style={{ position: "absolute", inset: 0, background: "rgba(0,0,0,0.5)", backdropFilter: "blur(4px)", WebkitBackdropFilter: "blur(4px)" }} />
+    <div role="dialog" aria-modal="true" aria-label="Add a Prayer"
+      style={{ position: "fixed", inset: 0, zIndex: 300, background: "var(--paper)", display: "flex", flexDirection: "column" }}>
+      <header style={{ padding: "calc(10px + env(safe-area-inset-top, 0px)) 10px 0", flexShrink: 0 }}>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
+          <button ref={backRef} className="ib" aria-label="Back" onClick={onClose}><Ic name="back" /></button>
+          <h2 className="sc" style={{ margin: 0, fontSize: 19, fontWeight: 600, lineHeight: 1.15, textAlign: "center", minWidth: 0 }}>Add a Prayer</h2>
+          <button className="ib" aria-label="Settings" onClick={() => router.push("/settings")}><Ic name="gear" /></button>
+        </div>
+        <div className="rule2" style={{ margin: "6px 12px 0" }} />
+      </header>
 
-      {/* Sheet */}
-      <div style={{
-        position: "relative", marginTop: "auto", maxHeight: "85vh",
-        background: "var(--bone-raised)", borderRadius: "20px 20px 0 0",
-        display: "flex", flexDirection: "column", overflow: "hidden",
-        boxShadow: "0 -8px 40px rgba(0,0,0,0.15)",
-      }}>
-        {/* Header */}
-        <div style={{ padding: "20px 20px 0", flexShrink: 0 }}>
-          <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center", marginBottom: 16 }}>
-            <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 22, color: "var(--ink)", margin: 0 }}>
-              Add Prayer
-            </h2>
-            <button onClick={onClose} aria-label="Close" style={{ width: 36, height: 36, borderRadius: "50%", border: "none", background: "var(--stone-100)", color: "var(--stone-400)", cursor: "pointer", display: "grid", placeItems: "center" }}>
-              <LucideIcon name="x" size={18} />
-            </button>
-          </div>
+      <div style={{ flex: 1, minHeight: 0, overflowY: "auto" }}>
+        <div className="gut" style={{ maxWidth: 640, margin: "0 auto", padding: "18px 22px 18px", display: "flex", flexDirection: "column", gap: 18 }}>
+          <input
+            className="field"
+            type="search"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search prayers"
+            aria-label="Search prayers"
+          />
 
-          {/* Search */}
-          <div style={{ position: "relative", marginBottom: 14 }}>
-            <span style={{ position: "absolute", left: 14, top: "50%", transform: "translateY(-50%)", color: "var(--stone-400)" }}>
-              <LucideIcon name="search" size={16} />
-            </span>
-            <input
-              ref={inputRef}
-              value={search}
-              onChange={(e) => setSearch(e.target.value)}
-              placeholder="Search prayers..."
-              style={{
-                width: "100%", padding: "11px 14px 11px 40px", borderRadius: 12,
-                border: "1px solid var(--stone-200)", background: "var(--bone)",
-                fontFamily: "var(--font-body)", fontSize: 15, color: "var(--ink)",
-                outline: "none",
-              }}
-            />
-          </div>
-
-          {/* Category pills */}
-          <div style={{ display: "flex", gap: 6, overflowX: "auto", paddingBottom: 14, WebkitOverflowScrolling: "touch" }}>
-            <button
-              onClick={() => setCat(null)}
-              style={{
-                padding: "7px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-                fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
-                background: !cat ? "var(--ink)" : "var(--stone-100)",
-                color: !cat ? "var(--gold-bright)" : "var(--stone-400)",
-                whiteSpace: "nowrap", flexShrink: 0,
-              }}
-            >
-              All
-            </button>
+          <div role="group" aria-label="Kind of prayer" style={{ display: "flex", columnGap: 16, borderBottom: "1px solid var(--edge)" }}>
+            <button className={`tab sc${!cat ? " on" : ""}`} aria-pressed={!cat} onClick={() => setCat(null)} style={{ fontSize: 18, marginBottom: -1, flexShrink: 0 }}>All</button>
             {CATEGORIES.map((c) => (
-              <button
-                key={c}
-                onClick={() => setCat(cat === c ? null : c)}
-                style={{
-                  padding: "7px 14px", borderRadius: 999, border: "none", cursor: "pointer",
-                  fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
-                  background: cat === c ? "var(--ink)" : "var(--stone-100)",
-                  color: cat === c ? "var(--gold-bright)" : "var(--stone-400)",
-                  whiteSpace: "nowrap", flexShrink: 0,
-                }}
-              >
+              <button key={c} className={`tab sc${cat === c ? " on" : ""}`} aria-pressed={cat === c} onClick={() => setCat(cat === c ? null : c)} style={{ fontSize: 18, marginBottom: -1, flexShrink: 0 }}>
                 {c}
               </button>
             ))}
           </div>
-        </div>
 
-        {/* Prayer list */}
-        <div style={{ flex: 1, overflowY: "auto", padding: "0 20px 20px" }}>
-          {filtered.map((p) => {
-            const inList = existing.has(p.id);
-            return (
-              <button
-                key={p.id}
-                onClick={() => { onAdd(p.id); }}
-                style={{
-                  display: "flex", alignItems: "center", gap: 14, width: "100%",
-                  padding: "14px 0", border: "none", borderBottom: "1px solid var(--stone-200)",
-                  background: "transparent", cursor: "pointer", textAlign: "left",
-                }}
-              >
-                <span style={{
-                  width: 40, height: 40, borderRadius: "50%", flexShrink: 0,
-                  background: inList ? "var(--gold-faint)" : "var(--stone-100)",
-                  color: inList ? "var(--gold-deep)" : "var(--stone-400)",
-                  display: "grid", placeItems: "center",
-                }}>
-                  <LucideIcon name={inList ? "check" : (p.lucide ?? "bookmark")} size={18} />
-                </span>
-                <div style={{ flex: 1, minWidth: 0 }}>
-                  <div style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, color: "var(--ink)", lineHeight: 1.3 }}>
-                    {p.title}
-                  </div>
-                  {p.sub && (
-                    <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 2 }}>
-                      {p.sub}
-                    </div>
-                  )}
-                </div>
-                <span style={{
-                  fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
-                  color: "var(--stone-400)", letterSpacing: ".02em",
-                  padding: "4px 10px", borderRadius: 999, background: "var(--stone-100)",
-                  flexShrink: 0,
-                }}>
-                  {p.category}
-                </span>
-              </button>
-            );
-          })}
-          {filtered.length === 0 && (
-            <div style={{ textAlign: "center", padding: "40px 0", color: "var(--stone-400)", fontFamily: "var(--font-body)", fontSize: 15 }}>
-              No prayers found
-            </div>
-          )}
+          <div style={{ borderBottom: "1px solid var(--edge)", marginTop: -18 }}>
+            {filtered.map((p, i) => {
+              const on = chosen.includes(p.id);
+              return (
+                <button key={p.id} aria-pressed={on} onClick={() => toggle(p.id)}
+                  style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 52, width: "100%", border: 0, borderTop: i === 0 ? 0 : "1px solid var(--edge)", background: "none", textAlign: "left", padding: "4px 0", font: "inherit" }}>
+                  <Tick on={on} />
+                  <span style={{ flex: 1, minWidth: 0 }}>
+                    <span style={{ fontSize: 20, fontWeight: 500 }}>{p.title}</span>
+                    {p.sub && <span className="soft" style={{ fontStyle: "italic", fontSize: 16 }}> · {p.sub}</span>}
+                  </span>
+                  <span className="sc soft" style={{ fontSize: 16 }}>{p.category}</span>
+                </button>
+              );
+            })}
+            {filtered.length === 0 && <p className="soft" style={{ fontStyle: "italic", padding: "24px 0", textAlign: "center" }}>No prayers found</p>}
+          </div>
         </div>
+      </div>
+
+      {/* The main button stays in reach, under the list. */}
+      <div className="gut" style={{ flexShrink: 0, width: "100%", maxWidth: 640, margin: "0 auto", padding: "12px 22px calc(12px + env(safe-area-inset-bottom, 0px))", borderTop: "1px solid var(--edge)" }}>
+        <button className="btn" style={{ width: "100%" }} disabled={n === 0} onClick={() => onAdd(chosen)}>
+          {n === 0 ? "Add a prayer" : `Add ${inWords(n)} ${n === 1 ? "prayer" : "prayers"}`}
+        </button>
       </div>
     </div>
   );
 }
 
-// ── Playlist item (draggable row) ────────────────────────────────────────────
+// ── One prayer of the playlist ───────────────────────────────────────────────
 
 function PlaylistItem({
   prayer,
   index,
   isActive,
-  isPlaying,
   wordIndex,
   onRemove,
   onMoveUp,
@@ -179,7 +125,6 @@ function PlaylistItem({
   prayer: Prayer;
   index: number;
   isActive: boolean;
-  isPlaying: boolean;
   wordIndex: number;
   onRemove: () => void;
   onMoveUp: () => void;
@@ -190,200 +135,35 @@ function PlaylistItem({
   const [expanded, setExpanded] = useState(false);
 
   return (
-    <div style={{
-      background: isActive ? "var(--gold-faint)" : "var(--bone-raised)",
-      border: isActive ? "1px solid var(--gold)" : "1px solid var(--stone-200)",
-      borderRadius: 16,
-      overflow: "hidden",
-      transition: "background .2s, border-color .2s",
-    }}>
-      {/* Row header */}
-      <div
-        role="button"
-        tabIndex={0}
-        aria-expanded={expanded}
-        style={{
-          display: "flex", alignItems: "center", gap: 12,
-          padding: "14px 16px",
-          cursor: "pointer",
-        }}
-        onClick={() => setExpanded(!expanded)}
-        onKeyDown={(e) => {
-          if (e.key === "Enter" || e.key === " ") { e.preventDefault(); setExpanded(!expanded); }
-        }}
-      >
-        {/* Number badge */}
-        <span style={{
-          width: 30, height: 30, borderRadius: "50%", flexShrink: 0,
-          background: isActive ? "var(--gold-deep)" : "var(--stone-100)",
-          color: isActive ? "#fff" : "var(--stone-400)",
-          fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 700,
-          display: "grid", placeItems: "center",
-        }}>
-          {isActive && isPlaying ? <LucideIcon name="volume-2" size={14} /> : index + 1}
-        </span>
-
-        {/* Title */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{
-            fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15,
-            color: isActive ? "var(--gold-deep)" : "var(--ink)",
-            whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-          }}>
-            {prayer.title}
-          </div>
-          {prayer.sub && (
-            <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 1 }}>
-              {prayer.sub}
-            </div>
-          )}
-        </div>
-
-        {/* Reorder + remove */}
-        <div style={{ display: "flex", gap: 2, flexShrink: 0 }} onClick={(e) => e.stopPropagation()}>
-          <button
-            onClick={onMoveUp}
-            disabled={isFirst}
-            aria-label="Move up"
-            style={{
-              width: 34, height: 34, borderRadius: "50%", border: "none",
-              background: "transparent", cursor: isFirst ? "default" : "pointer",
-              color: isFirst ? "var(--stone-300)" : "var(--stone-400)",
-              display: "grid", placeItems: "center",
-            }}
-          >
-            <LucideIcon name="chevron-up" size={14} />
-          </button>
-          <button
-            onClick={onMoveDown}
-            disabled={isLast}
-            aria-label="Move down"
-            style={{
-              width: 34, height: 34, borderRadius: "50%", border: "none",
-              background: "transparent", cursor: isLast ? "default" : "pointer",
-              color: isLast ? "var(--stone-300)" : "var(--stone-400)",
-              display: "grid", placeItems: "center",
-            }}
-          >
-            <LucideIcon name="chevron-down" size={14} />
-          </button>
-          <button
-            onClick={onRemove}
-            aria-label="Remove"
-            style={{
-              width: 34, height: 34, borderRadius: "50%", border: "none",
-              background: "transparent", cursor: "pointer",
-              color: "var(--stone-400)",
-              display: "grid", placeItems: "center",
-            }}
-          >
-            <LucideIcon name="x" size={14} />
-          </button>
-        </div>
+    <li style={{ borderTop: "1px solid var(--edge)" }} aria-current={isActive ? "true" : undefined}>
+      <div style={{ display: "flex", alignItems: "center", gap: 8, minHeight: 56 }}>
+        <span className="red" aria-hidden="true" style={{ fontFamily: "var(--font-initial)", fontSize: 22, width: 26, flexShrink: 0 }}>{index + 1}</span>
+        {/* The name opens the words of the prayer. */}
+        <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+          style={{ flex: 1, minWidth: 0, minHeight: 44, padding: 0, textAlign: "left", background: "none", border: 0, fontSize: 21, fontWeight: isActive ? 600 : 500, lineHeight: 1.2, color: isActive ? "var(--red)" : undefined }}>
+          {prayer.title}
+        </button>
+        <button className="ib" aria-label={`Move ${prayer.title} up`} disabled={isFirst} onClick={onMoveUp} style={{ opacity: isFirst ? 0.3 : 1 }}><Ic name="up" size={20} /></button>
+        <button className="ib" aria-label={`Move ${prayer.title} down`} disabled={isLast} onClick={onMoveDown} style={{ opacity: isLast ? 0.3 : 1 }}><Ic name="down" size={20} /></button>
+        <button className="ib" aria-label={`Take ${prayer.title} out`} onClick={onRemove}><Ic name="x" size={20} /></button>
       </div>
-
-      {/* Expanded: show prayer text */}
       {expanded && (
-        <div style={{ padding: "0 16px 16px", borderTop: "1px solid var(--stone-200)" }}>
-          <SpokenText
-            as="p"
-            text={prayer.text}
-            active={isActive}
-            wordIndex={wordIndex}
-            style={{
-              fontFamily: "var(--font-body)", fontSize: 15, lineHeight: 1.65,
-              color: "var(--ink-700)", margin: "14px 0 0",
-            }}
-          />
+        <div style={{ padding: "0 0 14px 34px" }}>
+          {prayer.sub && <p className="rub" style={{ fontSize: 16.5 }}>{prayer.sub}</p>}
+          <SpokenText as="p" text={prayer.text} active={isActive} wordIndex={wordIndex} />
         </div>
       )}
-    </div>
-  );
-}
-
-// ── Next Up sidebar ──────────────────────────────────────────────────────────
-
-function NextUp({ prayers, currentIndex, playing }: { prayers: Prayer[]; currentIndex: number; playing: boolean }) {
-  const upcoming = prayers.slice(currentIndex + 1);
-  const current = prayers[currentIndex];
-
-  return (
-    <div>
-      {current && playing && (
-        <div style={{ marginBottom: 20 }}>
-          <Kicker style={{ marginBottom: 10 }}>Now Playing</Kicker>
-          <div style={{
-            display: "flex", alignItems: "center", gap: 12,
-            padding: "12px 16px", borderRadius: 12,
-            background: "var(--gold-faint)", border: "1px solid var(--gold)",
-          }}>
-            <span style={{
-              width: 32, height: 32, borderRadius: "50%", background: "var(--gold-deep)",
-              color: "#fff", display: "grid", placeItems: "center", flexShrink: 0,
-            }}>
-              <LucideIcon name="volume-2" size={14} />
-            </span>
-            <div>
-              <div style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 14, color: "var(--gold-deep)" }}>
-                {current.title}
-              </div>
-              {current.sub && (
-                <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)" }}>
-                  {current.sub}
-                </div>
-              )}
-            </div>
-          </div>
-        </div>
-      )}
-
-      <Kicker style={{ marginBottom: 10 }}>
-        {upcoming.length > 0 ? "Next Up" : "Queue Empty"}
-      </Kicker>
-
-      {upcoming.length === 0 && (
-        <div style={{ fontFamily: "var(--font-body)", fontSize: 14, color: "var(--stone-400)", fontStyle: "italic" }}>
-          Add prayers to build your playlist.
-        </div>
-      )}
-
-      <div style={{ display: "flex", flexDirection: "column", gap: 4 }}>
-        {upcoming.map((p, i) => (
-          <div
-            key={`${p.id}-${currentIndex + 1 + i}`}
-            style={{
-              display: "flex", alignItems: "center", gap: 12,
-              padding: "10px 0",
-              borderBottom: i < upcoming.length - 1 ? "1px solid var(--stone-200)" : "none",
-            }}
-          >
-            <span style={{
-              width: 26, height: 26, borderRadius: "50%", background: "var(--stone-100)",
-              color: "var(--stone-400)", fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 700,
-              display: "grid", placeItems: "center", flexShrink: 0,
-            }}>
-              {currentIndex + 2 + i}
-            </span>
-            <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{
-                fontFamily: "var(--font-body)", fontWeight: 500, fontSize: 14,
-                color: "var(--ink)", whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis",
-              }}>
-                {p.title}
-              </div>
-            </div>
-          </div>
-        ))}
-      </div>
-    </div>
+    </li>
   );
 }
 
 // ── Main page ────────────────────────────────────────────────────────────────
 
 export default function PlaylistPage() {
-  const [ids, setIds] = useState<string[]>([]);
+  const [ids, setIds] = useState<string[] | null>(null);
   const [pickerOpen, setPickerOpen] = useState(false);
+  // The button that opened the choosing leaf: the reader goes back to it.
+  const opener = useRef<HTMLElement | null>(null);
 
   // Kept on the phone, and changed from another one when there's a code.
   useEffect(() => {
@@ -397,35 +177,42 @@ export default function PlaylistPage() {
     savePlaylist(next);
   }, []);
 
-  const prayers = useMemo(() => ids.map(prayerById).filter(Boolean) as Prayer[], [ids]);
-  const existingSet = useMemo(() => new Set(ids), [ids]);
+  const list = useMemo(() => ids ?? [], [ids]);
+  const prayers = useMemo(() => list.map(prayerById).filter(Boolean) as Prayer[], [list]);
 
-  const addPrayer = useCallback((id: string) => {
+  const addPrayers = useCallback((added: string[]) => {
     // Allow duplicates (e.g. multiple Hail Marys) — just append
-    updateIds([...ids, id]);
-  }, [ids, updateIds]);
+    updateIds([...list, ...added]);
+  }, [list, updateIds]);
 
   const removePrayer = useCallback((index: number) => {
-    const next = [...ids];
+    const next = [...list];
     next.splice(index, 1);
     updateIds(next);
-  }, [ids, updateIds]);
+  }, [list, updateIds]);
 
   const moveUp = useCallback((index: number) => {
     if (index <= 0) return;
-    const next = [...ids];
+    const next = [...list];
     [next[index - 1], next[index]] = [next[index], next[index - 1]];
     updateIds(next);
-  }, [ids, updateIds]);
+  }, [list, updateIds]);
 
   const moveDown = useCallback((index: number) => {
-    if (index >= ids.length - 1) return;
-    const next = [...ids];
+    if (index >= list.length - 1) return;
+    const next = [...list];
     [next[index], next[index + 1]] = [next[index + 1], next[index]];
     updateIds(next);
-  }, [ids, updateIds]);
+  }, [list, updateIds]);
 
   const clearAll = useCallback(() => { updateIds([]); }, [updateIds]);
+
+  const openPicker = (e: React.MouseEvent<HTMLElement>) => { opener.current = e.currentTarget; setPickerOpen(true); };
+  const closePicker = useCallback(() => {
+    setPickerOpen(false);
+    // After the leaf is gone, so the button is there to take the focus.
+    setTimeout(() => opener.current?.focus(), 0);
+  }, []);
 
   // Build narration segments from the playlist
   const segments = useMemo<NarrationSegment[]>(
@@ -437,167 +224,67 @@ export default function PlaylistPage() {
   useRegisterNarration(narration, "My Playlist", false, "app-icon-crucifix");
 
   const speaking = narration.status !== "idle";
+  const n = prayers.length;
+
+  // Nothing is drawn until the phone has said what it keeps: an empty box would be read as an empty playlist.
+  if (ids === null) return null;
 
   return (
     <>
-      <div className="pw-playlist" style={{ display: "flex", gap: 0, alignItems: "flex-start", minHeight: "100%" }}>
-
-        {/* Main column */}
-        <div className="pw-playlist-main" style={{ flex: 1, padding: "40px 48px 72px", minWidth: 0, maxWidth: "100%" }}>
-
-          {/* The content bar already titles this page — go straight to a short helper. */}
-          <p style={{
-            fontFamily: "var(--font-body)", fontSize: 15, color: "var(--stone-400)",
-            margin: "0 0 24px", lineHeight: 1.5,
-          }}>
-            Put your prayers in your own order, then pray them through in one go.
-          </p>
-
-          {/* Controls bar */}
-          <div style={{
-            display: "flex", alignItems: "center", gap: 10, marginBottom: 24,
-            flexWrap: "wrap",
-          }}>
-            {prayers.length > 0 && (
-              <ListenButton narration={narration} label="Pray My Playlist" />
-            )}
-            <button
-              onClick={() => setPickerOpen(true)}
-              style={{
-                display: "inline-flex", alignItems: "center", gap: 8,
-                padding: "12px 22px", borderRadius: 14, border: "1px solid var(--stone-200)",
-                background: "var(--bone-raised)", cursor: "pointer",
-                fontFamily: "var(--font-display)", fontSize: 14, fontWeight: 700,
-                color: "var(--ink-500)", letterSpacing: ".01em",
-                boxShadow: "var(--shadow-sm)",
-              }}
-            >
-              <LucideIcon name="plus" size={16} />
-              Add Prayer
-            </button>
-            {prayers.length > 0 && (
-              <button
-                onClick={clearAll}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 6,
-                  padding: "10px 16px", borderRadius: 999, border: "none",
-                  background: "transparent", cursor: "pointer",
-                  fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 600,
-                  color: "var(--stone-400)",
-                }}
-              >
-                <LucideIcon name="trash-2" size={13} />
-                Clear All
-              </button>
-            )}
-          </div>
-
-          <Fleuron width={200} style={{ marginBottom: 24 }} />
-
-          {/* Playlist items */}
-          {prayers.length === 0 ? (
-            <div style={{
-              textAlign: "center", padding: "60px 20px",
-              border: "2px dashed var(--stone-200)", borderRadius: 20,
-              background: "var(--bone)",
-            }}>
-              <div style={{ marginBottom: 16, color: "var(--stone-300)" }}>
-                <LucideIcon name="list-music" size={48} />
-              </div>
-              <div style={{
-                fontFamily: "var(--font-serif)", fontSize: 22, fontWeight: 500,
-                color: "var(--ink)", marginBottom: 8,
-              }}>
-                Your playlist is empty
-              </div>
-              <p style={{
-                fontFamily: "var(--font-body)", fontSize: 15, color: "var(--stone-400)",
-                margin: "0 0 20px", lineHeight: 1.5,
-              }}>
-                Tap &ldquo;Add Prayer&rdquo; to build a sequence of prayers to pray aloud.
-              </p>
-              <button
-                onClick={() => setPickerOpen(true)}
-                style={{
-                  display: "inline-flex", alignItems: "center", gap: 8,
-                  padding: "12px 24px", borderRadius: 14, border: "none",
-                  background: "var(--gilt)", color: "#FFF8ED", cursor: "pointer",
-                  fontFamily: "var(--font-display)", fontSize: 14, fontWeight: 700,
-                  boxShadow: "var(--shadow-gold)",
-                }}
-              >
-                <LucideIcon name="plus" size={16} />
-                Add Your First Prayer
-              </button>
+      {n === 0 ? (
+        <Page>
+          <p>Put your prayers in your own order, then pray them through in one go.</p>
+          <div className="box">
+            <div style={{ display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 10, padding: "30px 18px" }}>
+              <span className="red"><Pattee size={22} /></span>
+              <h2 className="h2">Your playlist is empty</h2>
+              <button className="btn" style={{ width: "100%", marginTop: 6 }} onClick={openPicker}>Add your first prayer</button>
             </div>
-          ) : (
-            <div style={{ display: "flex", flexDirection: "column", gap: 8 }}>
+          </div>
+        </Page>
+      ) : (
+        <Page>
+          {/* Before it begins, the one red button; once it is being read, the player's own. */}
+          {speaking ? (
+            <ListenButton narration={narration} label="Pray My Playlist" />
+          ) : narration.supported && (
+            <button className="btn" onClick={() => narration.play()}>
+              <Ic name="play" size={18} />
+              {n === 1 ? "Pray this prayer" : n === 2 ? "Pray both" : `Pray all ${inWords(n)}`}
+            </button>
+          )}
+          {!speaking && narration.notice && <p className="rub" role="status">{narration.notice}</p>}
+
+          <section>
+            <RuleHead>{capital(inWords(n))} {n === 1 ? "prayer" : "prayers"}</RuleHead>
+            <ol style={{ listStyle: "none", margin: "8px 0 0", padding: 0, borderBottom: "1px solid var(--edge)" }}>
               {prayers.map((p, i) => (
                 <PlaylistItem
                   key={`${p.id}-${i}`}
                   prayer={p}
                   index={i}
                   isActive={speaking && narration.index === i}
-                  isPlaying={narration.status === "playing" && narration.index === i}
                   wordIndex={narration.wordIndex}
                   onRemove={() => removePrayer(i)}
                   onMoveUp={() => moveUp(i)}
                   onMoveDown={() => moveDown(i)}
                   isFirst={i === 0}
-                  isLast={i === prayers.length - 1}
+                  isLast={i === n - 1}
                 />
               ))}
-            </div>
-          )}
+            </ol>
+          </section>
 
-          {/* Quick-add suggestions */}
-          {prayers.length > 0 && (
-            <div style={{ marginTop: 32 }}>
-              <Kicker style={{ marginBottom: 14 }}>Quick Add</Kicker>
-              <div style={{ display: "flex", gap: 8, flexWrap: "wrap" }}>
-                {PRAYER_CATALOG.slice(0, 8).map((p) => (
-                  <button
-                    key={p.id}
-                    onClick={() => addPrayer(p.id)}
-                    style={{
-                      display: "inline-flex", alignItems: "center", gap: 6,
-                      padding: "8px 14px", borderRadius: 999,
-                      border: "1px solid var(--stone-200)",
-                      background: "var(--bone-raised)", cursor: "pointer",
-                      fontFamily: "var(--font-body)", fontSize: 13, fontWeight: 500,
-                      color: "var(--ink-500)",
-                    }}
-                  >
-                    <LucideIcon name="plus" size={12} />
-                    {p.title}
-                  </button>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+          <button className="btn btn2" onClick={openPicker}>Add a prayer</button>
+          <p className="soft" style={{ fontStyle: "italic", fontSize: 17 }}>Kept on this phone, and on your other phone if you use a code.</p>
+          <button className="rub" style={LINK} onClick={clearAll}>Clear all</button>
+        </Page>
+      )}
 
-        {/* Right sidebar — Next Up */}
-        <div className="pw-playlist-aside" style={{
-          width: 280, flexShrink: 0, borderLeft: "1px solid var(--stone-200)",
-          padding: "40px 24px", background: "var(--bone-raised)",
-          minHeight: "100%", position: "relative", overflow: "hidden",
-        }}>
-          <div style={{ position: "absolute", bottom: -30, right: -30, pointerEvents: "none", zIndex: 0 }}>
-            <Illustration name="app-icon-crucifix" size={200} invertOnDark opacity={0.3} />
-          </div>
-          <div style={{ position: "relative", zIndex: 1 }}>
-            <NextUp prayers={prayers} currentIndex={speaking ? narration.index : -1} playing={speaking} />
-          </div>
-        </div>
-      </div>
-
-      {/* Picker modal */}
       {pickerOpen && (
         <PrayerPicker
-          onAdd={(id) => { addPrayer(id); }}
-          onClose={() => setPickerOpen(false)}
-          existing={existingSet}
+          onAdd={(added) => { addPrayers(added); closePicker(); }}
+          onClose={closePicker}
         />
       )}
     </>
