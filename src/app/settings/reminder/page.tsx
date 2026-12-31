@@ -1,7 +1,7 @@
 "use client";
 
-import { use, useEffect, useRef, useState, useSyncExternalStore } from "react";
-import { useRouter } from "next/navigation";
+import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
+import { useRouter, useSearchParams } from "next/navigation";
 import { REMINDERS } from "@/lib/reminders";
 import { SettingsBody } from "../SettingsBody";
 import { clockTime, onReminderChoice, reminderChoice, setReminderChoice, usualReminders } from "../reminderChoice";
@@ -29,8 +29,14 @@ function Wheel({ name, values, at, show, onPick }: { name: string; values: numbe
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
 
 /** Choosing the time of one reminder (design/boards/ReminderTime.html): a sheet over Settings. */
-export default function ReminderTimePage({ searchParams }: { searchParams: Promise<{ for?: string | string[] }> }) {
-  const asked = use(searchParams).for;
+export default function ReminderTimePage() {
+  // Which reminder is read from the address in the browser, so the page itself is
+  // made once and kept like the others.
+  return <Suspense><ReminderTime /></Suspense>;
+}
+
+function ReminderTime() {
+  const asked = useSearchParams().get("for");
   const reminder = REMINDERS.find((r) => r.key === asked) ?? REMINDERS[0];
   const router = useRouter();
   const choice = useSyncExternalStore(onReminderChoice, reminderChoice, usualReminders);

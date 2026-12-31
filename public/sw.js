@@ -16,6 +16,7 @@ const CACHE = `ora-${BUILD}`;
 const PAGES = [
   "/", "/pray", "/readings", "/calendar", "/saints", "/hours", "/rosary", "/divine-mercy", "/holy-face",
   "/devotions", "/auxilium", "/confession", "/practice-love", "/playlist", "/settings",
+  "/settings/voice", "/settings/you", "/settings/code", "/settings/reminder", "/settings/privacy", "/settings/delete", "/settings/about", "/settings/contact",
 ];
 const TEXTS = ["/api/today", "/api/readings", "/api/saints", "/api/hours", "/api/calendar"];
 const DAYS_AHEAD = 7;
