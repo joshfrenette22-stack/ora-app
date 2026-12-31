@@ -1,6 +1,6 @@
 /** The engraved plates (public/plates). Use them by name with <Plate name="…"> from
- *  components/Missal; a wrong name is a compile error. Which plate goes on which page
- *  is listed in design/README.md. */
+ *  components/Missal; a wrong name is a compile error. The boards in design/boards
+ *  show which plate goes on which page. */
 
 export const PLATES = {
   agony: { src: "/plates/agony.webp", alt: "Engraving of the Agony in the Garden", width: 506, height: 720 },
