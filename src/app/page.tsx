@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { DayRules } from "@/components/DayNav";
-import { Divider, LitMark, Pattee, Plate, Row } from "@/components/Missal";
-import { NO_SIGNAL, NoSignalIcon, Notice } from "@/components/NoSignal";
+import { Divider, LitMark, Pattee, Plate } from "@/components/Missal";
+import { NoSignalNotice } from "@/components/NoSignal";
 import { YourDay } from "@/components/YourDay";
 import { goodFor, TIMES, timeOfDay, type Suggestion, type TimeOfDay } from "@/lib/goodForNow";
 import { reginaCaeliDay } from "@/lib/churchYear";
@@ -15,6 +15,7 @@ import type { PlateKey } from "@/lib/plates";
 import { unfinishedRosary } from "@/lib/rosaryPlace";
 import { fetchToday, type TodayData } from "@/lib/todayData";
 import { getCachedName } from "@/lib/user";
+import { ContentsRow } from "./pray/ContentsRow";
 import { commonPlate, feastPlate } from "./saints/dayPlate";
 
 /** What only the phone knows: the time, the person's name, a Rosary left halfway,
@@ -117,7 +118,6 @@ function DayOpening() {
 }
 
 const PAGE: React.CSSProperties = { padding: "18px 22px 28px", display: "flex", flexDirection: "column", gap: 18, maxWidth: 640, margin: "0 auto" };
-const NAME: React.CSSProperties = { fontSize: 21, fontWeight: 500, lineHeight: 1.2 };
 
 export default function TodayPage() {
   // Nothing stands in for the day while it loads: a sample would be read as today's.
@@ -145,14 +145,21 @@ export default function TodayPage() {
           .catch(() => {});
       })
       .catch(() => { if (alive) setFailed(true); });
-    return () => { alive = false; };
+    const signal = () => setHere((h) => h && { ...h, signal: navigator.onLine });
+    window.addEventListener("online", signal);
+    window.addEventListener("offline", signal);
+    return () => {
+      alive = false;
+      window.removeEventListener("online", signal);
+      window.removeEventListener("offline", signal);
+    };
   }, [attempt]);
 
   // The day couldn't be fetched: say so, and point at what needs no signal (board LoadFail).
   if (failed && !data) {
     return (
       <div className="gut" style={PAGE}>
-        {here && !here.signal && <Notice red icon={<NoSignalIcon />}>{NO_SIGNAL}</Notice>}
+        {here && !here.signal && <NoSignalNotice />}
         <section role="status" style={{ display: "flex", flexDirection: "column", gap: 10, textAlign: "center", padding: "14px 0" }}>
           <span className="red" style={{ alignSelf: "center" }}><Pattee size={22} /></span>
           <h1 className="h1">The day couldn’t be loaded</h1>
@@ -162,9 +169,9 @@ export default function TodayPage() {
         <Divider />
         <section>
           <div className="hr"><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>You can still pray</h2></div>
-          <Row href="/rosary" name={<span style={NAME}>The Rosary</span>} detail="Kept on this phone" />
-          {here?.weekKept && <Row href="/hours" name={<span style={NAME}>The Hours</span>} detail="The week ahead is kept" />}
-          <Row href="/devotions" name={<span style={NAME}>Devotions</span>} detail="Kept on this phone" />
+          <ContentsRow href="/rosary" name="The Rosary" detail="Kept on this phone" />
+          {here?.weekKept && <ContentsRow href="/hours" name="The Hours" detail="The week ahead is kept" />}
+          <ContentsRow href="/devotions" name="Devotions" detail="Kept on this phone" />
         </section>
       </div>
     );

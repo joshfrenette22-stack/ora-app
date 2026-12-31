@@ -1,16 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { Row } from "@/components/Missal";
 import { currentHourName, HOURS, WEEKDAY_SET } from "@/data/content";
 import { reginaCaeliDay } from "@/lib/churchYear";
 import { localDateISO } from "@/lib/clientDate";
 import { unfinishedRosary } from "@/lib/rosaryPlace";
+import { ContentsRow } from "./ContentsRow";
 
 type Line = [title: string, detail: string, href: string];
-
-// A long name may take a second line; the leader and the detail keep their place.
-const NAME: React.CSSProperties = { fontSize: 21, fontWeight: 500, maxWidth: 215, lineHeight: 1.2, whiteSpace: "normal" };
 
 /** Everything there is to pray, each in one place: the contents of the book
  *  (design/boards/Pray.html). */
@@ -59,7 +56,7 @@ export default function PrayPage() {
         <section key={title}>
           <div className="hr"><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>{title}</h2></div>
           {lines.map(([name, detail, href]) => (
-            <Row key={href} href={href} name={<span style={NAME}>{name}</span>} detail={<span style={{ fontSize: 16.5 }}>{detail}</span>} />
+            <ContentsRow key={href} href={href} name={name} detail={detail} />
           ))}
         </section>
       ))}

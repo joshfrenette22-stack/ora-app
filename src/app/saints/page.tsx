@@ -20,13 +20,14 @@ const NAME: React.CSSProperties = { fontSize: 34 };
 const PRAY_TODAY = "Pray today ";
 
 /** One saint or feast: who it was, the life, a line of Scripture, and today's prayer. */
-function Entry({ entry, i, activeId, wordIndex, controls }: { entry: SaintEntry; i: number; activeId?: string; wordIndex: number; controls?: React.ReactNode }) {
+function Entry({ entry, i, activeId, wordIndex, over, controls }: { entry: SaintEntry; i: number; activeId?: string; wordIndex: number; over?: React.ReactNode; controls?: React.ReactNode }) {
   const about = [entry.role, entry.dates].filter(Boolean).join(" · ");
   const labelled = entry.pray.startsWith(PRAY_TODAY);
   const pray = labelled ? entry.pray.slice(PRAY_TODAY.length) : entry.pray;
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
       <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
+        {over}
         {i > 0 && <div className="rub" style={{ fontSize: 16.5 }}>You may also remember</div>}
         <h2 className="h1" style={NAME}>{entry.name}</h2>
         {about && <div className="caps soft">{about}</div>}
@@ -62,7 +63,7 @@ function Entry({ entry, i, activeId, wordIndex, controls }: { entry: SaintEntry;
         {entry.sources.map((s, n) => (
           <span key={s.url}>
             {n > 0 && "; "}
-            <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 3 }}>{s.title.replace(": ", ", ")}</a>
+            <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 3, padding: "12px 0", margin: "-12px 0" }}>{s.title.replace(": ", ", ")}</a>
           </span>
         ))}.
       </p>
@@ -121,8 +122,14 @@ export default function SaintsPage() {
   const shown = date ? fromISO(date) : null;
   const isToday = date === localDateISO();
 
-  const controls = (
+  const over = day && (
+    <div className="rub" style={{ fontSize: 16.5, display: "flex", gap: 9, alignItems: "center", justifyContent: "center" }}>
+      <LitMark colour={day.color} /> {day.rankLabel}{day.label !== day.rankLabel && ` · ${day.label}`}
+    </div>
+  );
+  const controls = day && (
     <>
+      <DayRules rules={day.rules} />
       <Divider />
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
         {segments.length > 0 ? <ListenButton narration={narration} label="Listen" /> : <span />}
@@ -144,23 +151,20 @@ export default function SaintsPage() {
 
       {day ? (
         <>
-          <div className="rub" style={{ fontSize: 16.5, display: "flex", gap: 9, alignItems: "center", justifyContent: "center", textAlign: "center" }}>
-            <LitMark colour={day.color} /> {day.rankLabel}{day.label !== day.rankLabel && ` · ${day.label}`}
-          </div>
-
-          <DayRules rules={day.rules} />
-
           {/* The first name stands over the rule; listening and text size come under it. */}
           {day.entries.length > 0 ? (
             day.entries.map((e, i) => (
               <div key={e.name} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                 {i > 0 && <Divider />}
-                <Entry entry={e} i={i} activeId={activeId} wordIndex={narration.wordIndex} controls={i === 0 ? controls : undefined} />
+                <Entry entry={e} i={i} activeId={activeId} wordIndex={narration.wordIndex} over={i === 0 ? over : undefined} controls={i === 0 ? controls : undefined} />
               </div>
             ))
           ) : (
             <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-              <h2 className="h1" style={{ ...NAME, textAlign: "center" }}>{day.name}</h2>
+              <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
+                {over}
+                <h2 className="h1" style={NAME}>{day.name}</h2>
+              </header>
               {controls}
               <SpokenText className="drop" text={day.note} active={activeId === "note"} wordIndex={narration.wordIndex} wordOffset={countWords(day.name)} style={LIFE} />
             </section>

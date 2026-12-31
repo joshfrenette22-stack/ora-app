@@ -30,7 +30,16 @@ export function Notice({ icon, red = false, children, action, style }: { icon: R
 }
 
 /** The words of the no-signal notice, as the boards have them. */
-export const NO_SIGNAL = "No signal. Every prayer is still in the book.";
+const NO_SIGNAL = "No signal. Every prayer is still in the book.";
+
+const SAID = "pw-no-signal-said";
+
+/** The no-signal notice set in a page of its own accord. It takes the place of the
+ *  passing one, so the same words are never shown twice. */
+export function NoSignalNotice() {
+  useEffect(() => { window.dispatchEvent(new Event(SAID)); }, []);
+  return <div data-no-signal><Notice red icon={<NoSignalIcon />}>{NO_SIGNAL}</Notice></div>;
+}
 
 /** Where a notice sits when it belongs to no page: under the running head, clear of
  *  the side contents on a computer. */
@@ -50,6 +59,8 @@ export function NoSignal() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     const say = () => {
+      // A page that already says it in its own words (Today, when the day can't load) is enough.
+      if (document.querySelector("[data-no-signal]")) return;
       setGone(true);
       clearTimeout(timer);
       timer = setTimeout(() => setGone(false), 7000);
@@ -59,10 +70,12 @@ export function NoSignal() {
     if (!navigator.onLine) timer = setTimeout(say, 600);
     window.addEventListener("offline", say);
     window.addEventListener("online", back);
+    window.addEventListener(SAID, back);
     return () => {
       clearTimeout(timer);
       window.removeEventListener("offline", say);
       window.removeEventListener("online", back);
+      window.removeEventListener(SAID, back);
     };
   }, []);
 

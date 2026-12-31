@@ -3,7 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { Ic, Pattee, Row } from "./Missal";
+import { Ic, Pattee } from "./Missal";
+import { ContentsRow } from "@/app/pray/ContentsRow";
 import { ListenButton, useNarration, useRegisterNarration, type NarrationSegment } from "./PrayerPlayer";
 import { PRAYER_CATALOG, type Prayer } from "@/data/prayers";
 import { markPrayed } from "@/lib/journey";
@@ -27,8 +28,6 @@ const SECTIONS: { label: string; sub: string; href: string; terms?: string }[] =
   { label: "Settings", sub: "Voice, speed & display", href: "/settings", terms: "voice night mode speed" },
 ];
 
-// A long name may take a second line; the leader and the detail keep their place.
-const NAME: React.CSSProperties = { fontSize: 21, fontWeight: 500, maxWidth: 230, lineHeight: 1.2, whiteSpace: "normal" };
 const NUMBER = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight"];
 
 /** Rank a haystack against the query: prefix > word-prefix > substring. */
@@ -88,8 +87,8 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
     onClose();
   }
 
-  // How many of the prayers shown carry the words in their own name.
-  const named = q ? prayerHits.filter((p) => score(p.title, q) > 0).length : 0;
+  // How many prayers the words found, said under the list.
+  const named = q ? prayerHits.length : 0;
 
   return (
     <div role="dialog" aria-modal="true" aria-label="Search" className="fx" style={{ position: "fixed", inset: 0, zIndex: 320, background: "var(--paper)", display: "flex", flexDirection: "column", alignItems: "center", paddingTop: "env(safe-area-inset-top, 0px)" }}>
@@ -147,7 +146,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                 <>
                   <div className="hr"><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>Prayers</h2></div>
                   {prayerHits.map((p) => (
-                    <Row key={p.id} onClick={() => setReading(p)} style={{ flexShrink: 0 }} name={<span style={NAME}>{p.title}</span>} detail={<span style={{ fontSize: 16.5 }}>{p.sub ?? p.category}</span>} />
+                    <ContentsRow key={p.id} onClick={() => setReading(p)} name={p.title} detail={p.sub ?? p.category} />
                   ))}
                 </>
               )}
@@ -156,7 +155,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                 <>
                   <div className="hr" style={{ marginTop: prayerHits.length ? 18 : 0 }}><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>Go to</h2></div>
                   {sectionHits.map((s) => (
-                    <Row key={s.href} onClick={() => { close(); router.push(s.href); }} style={{ flexShrink: 0 }} name={<span style={NAME}>{s.label}</span>} detail={<span style={{ fontSize: 16.5 }}>{s.sub}</span>} />
+                    <ContentsRow key={s.href} onClick={() => { close(); router.push(s.href); }} name={s.label} detail={s.sub} />
                   ))}
                 </>
               )}
