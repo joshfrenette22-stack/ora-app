@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Fraunces, Plus_Jakarta_Sans } from "next/font/google";
+import { EB_Garamond, Uncial_Antiqua } from "next/font/google";
 import "./globals.css";
 import { AppShell } from "@/components/AppShell";
 import { ThemeProvider } from "@/components/ThemeProvider";
@@ -11,8 +11,9 @@ import { NoSignal } from "@/components/NoSignal";
 import { UpdateChecker } from "@/components/UpdateChecker";
 
 // Kept with the app, not fetched from Google each visit, so the words show sooner.
-const jakarta = Plus_Jakarta_Sans({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], variable: "--font-jakarta" });
-const fraunces = Fraunces({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], axes: ["opsz"], variable: "--font-fraunces" });
+const garamond = EB_Garamond({ subsets: ["latin", "latin-ext"], style: ["normal", "italic"], variable: "--font-garamond" });
+// Only for the red initial at the head of a text.
+const uncial = Uncial_Antiqua({ subsets: ["latin"], weight: "400", variable: "--font-uncial" });
 
 export const metadata: Metadata = {
   title: "Prayer Warrior",
@@ -31,7 +32,7 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#1B1916",
+  themeColor: "#FAF6EA",
   // Required for env(safe-area-inset-*) to resolve on iOS standalone (home-screen
   // app), so the bottom nav clears the home indicator and the header clears the notch.
   viewportFit: "cover",
@@ -43,8 +44,8 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className={`${jakarta.variable} ${fraunces.variable} h-full antialiased`}>
-      <body className="min-h-full flex flex-col" style={{ fontFamily: "var(--font-body)" }}>
+    <html lang="en" className={`${garamond.variable} ${uncial.variable} h-full antialiased`}>
+      <body className="min-h-full flex flex-col">
         <ThemeProvider>
           <VoiceProvider>
             <NowPlayingProvider>

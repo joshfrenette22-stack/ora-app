@@ -10,8 +10,8 @@ export default function manifest(): MetadataRoute.Manifest {
     start_url: "/",
     display: "standalone",
     orientation: "portrait",
-    background_color: "#1B1916",
-    theme_color: "#1B1916",
+    background_color: "#FAF6EA",
+    theme_color: "#FAF6EA",
     // Android/Chrome requires both a 192px and a 512px icon to offer "Install
     // app"; the maskable variants let Android crop to the device's icon shape
     // without clipping the crucifix. (iOS uses /apple-icon below.)

@@ -1,68 +1,62 @@
 @import "tailwindcss";
+@import "./missal.css";
 
 :root {
-  /* Type — clean sans for UI/body, a classy serif for headings & drop caps */
-  --font-display: var(--font-jakarta), system-ui, sans-serif;
-  --font-body: var(--font-jakarta), system-ui, sans-serif;
-  --font-serif: var(--font-fraunces), Georgia, 'Times New Roman', serif;
-  --font-ornament: var(--font-fraunces), Georgia, serif;
+  /* ── The missal: two inks on paper (design/README.md) ── */
+  --paper: #FAF6EA;   /* every surface */
+  --shade: #F0E9D8;   /* fields only */
+  --ink: #1C1815;     /* the words */
+  --soft: #5B5249;    /* secondary words */
+  --red: #A51D17;     /* rubrics, the place you are, the one thing to press */
+  --edge: #CBBFA6;    /* hairlines */
+  --cover: #15120F;   /* the black cover */
 
-  /* Warm neutral surfaces */
-  --bone: #EFE9DF;          /* page background — warm cream */
-  --bone-raised: #FBF8F2;   /* cards — near-white warm */
-  --paper-edge: #E7DFD0;    /* segmented controls / wells */
-  --ink: #2A2521;           /* primary text */
-  --surface-ink: #211D19;   /* dark header / immersive surfaces (charcoal) */
-  --ink-800: #322C26;
-  --ink-700: #4A4239;
-  --ink-500: #665D52;
-  --stone-400: #6E655A;     /* secondary text: 4.7 to 1 on the page */
-  --stone-300: #C6BCAC;
-  --stone-200: #E5DCCD;     /* borders */
-  --stone-100: #EFE8DC;     /* hairlines */
+  --font-missal: var(--font-garamond), Georgia, 'Times New Roman', serif;
+  --font-initial: var(--font-uncial), var(--font-garamond), Georgia, serif;
+  --font-display: var(--font-missal);
+  --font-body: var(--font-missal);
+  --font-serif: var(--font-missal);
+  --font-ornament: var(--font-initial);
 
-  /* Accent — terracotta / coral (mapped onto the legacy "gold" tokens) */
-  --gold: #D26B43;          /* accent */
-  --gold-bright: #EFE6D6;   /* warm cream — text/elements on dark surfaces */
-  --gold-deep: #A14B1C;     /* deep terracotta — accents on cream */
-  --gold-faint: #F6E5D9;    /* soft coral tint — selected / highlight */
-  --gilt: linear-gradient(155deg, #E68A5E 0%, #D8703F 55%, #C25A2C 100%);
-
-  /* Liturgical */
-  --lit-green: #4F7A4A;
-  --lit-violet: #6B5180;
-  --lit-red: #B0432E;
-  --lit-rose: #C98AA0;
-  --lit-white: var(--gold);
-  --lit-festal: #C0982F;    /* white/festal days — a dignified, legible gold */
+  /* The Church's colours, for the diamond beside the date */
+  --lit-green: #3F6B3C;
+  --lit-violet: #5E4A7A;
+  --lit-red: var(--red);
+  --lit-rose: #C27A93;
+  --lit-white: #9A7A22;
+  --lit-festal: #9A7A22;
   --lit-black: #2C2823;
 
-  /* Functional */
-  --success: #4F7A4A;
-  --danger: #B0432E;
-  --info: #45607E;
-  --focus-ring: rgba(210,107,67,.45);
+  /* ── Old names, pointed at the missal inks so pages not yet rebuilt still match.
+        New code uses the names above; these go when the last page is rebuilt. ── */
+  --bone: var(--paper);
+  --bone-raised: var(--paper);
+  --paper-edge: var(--shade);
+  --surface-ink: var(--cover);
+  --ink-800: var(--ink);
+  --ink-700: var(--ink);
+  --ink-500: var(--soft);
+  --stone-400: var(--soft);
+  --stone-300: var(--edge);
+  --stone-200: var(--edge);
+  --stone-100: var(--shade);
+  --gold: var(--red);
+  --gold-bright: #FAF6EA;
+  --gold-deep: var(--red);
+  --gold-faint: var(--shade);
+  --gilt: var(--red);
 
-  /* Radii */
-  --r-xs: 4px;
-  --r-sm: 8px;
-  --r-md: 12px;
-  --r-lg: 16px;
-  --r-xl: 22px;
-  --r-pill: 999px;
+  --success: #3F6B3C;
+  --danger: var(--red);
+  --info: var(--ink);
+  --focus-ring: var(--red);
 
-  /* Spacing */
+  /* A printed page has square corners and no shadows. */
+  --r-xs: 1px; --r-sm: 2px; --r-md: 2px; --r-lg: 2px; --r-xl: 2px; --r-pill: 2px;
   --sp-1: 4px; --sp-2: 8px; --sp-3: 12px; --sp-4: 16px;
   --sp-5: 24px; --sp-6: 32px; --sp-7: 48px; --sp-8: 64px; --sp-9: 96px;
+  --shadow-sm: none; --shadow-md: none; --shadow-lg: none; --shadow-gold: none; --inset-well: none;
 
-  /* Elevation — soft, warm */
-  --shadow-sm: 0 1px 2px rgba(60,40,25,.05), 0 1px 3px rgba(60,40,25,.04);
-  --shadow-md: 0 4px 16px rgba(60,40,25,.07), 0 1px 3px rgba(60,40,25,.05);
-  --shadow-lg: 0 18px 44px rgba(45,30,18,.13), 0 6px 14px rgba(45,30,18,.06);
-  --shadow-gold: 0 8px 20px rgba(200,90,44,.30);
-  --inset-well: inset 0 1px 2px rgba(40,30,12,.08);
-
-  /* Motion */
   --ease-sacred: cubic-bezier(.22,.61,.36,1);
   --ease-inout: cubic-bezier(.4,.0,.2,1);
   --dur-fast: 140ms;
@@ -70,28 +64,26 @@
   --dur-slow: 420ms;
 }
 
-/* Night mode overrides — warm dark */
+/* Night pages: the same book, inks reversed */
 .ora-night {
-  --bone: #181513;
-  --bone-raised: #221E1A;
-  --paper-edge: #2A241F;
-  --ink: #F2EBDF;
-  --surface-ink: #0E0C0A;
-  --ink-800: #ECE4D6;
-  --ink-700: #DDD3C3;
-  --ink-500: #B3A899;
-  --stone-400: #A0968A;
-  --stone-300: #4E463C;
-  --stone-200: #322C25;
-  --stone-100: #28231E;
-  /* Day-mode terracotta (#A8501F) reads ~3.3:1 on the dark bone — lighten it
-     for small-text contrast, and swap the cream highlight tint for a dark one
-     so "selected" surfaces don't glow bright in the dark. */
-  --gold-deep: #E08A56;
-  --gold-faint: #3A2B20;
+  --paper: #15120F;
+  --shade: #211C17;
+  --ink: #EDE5D3;
+  --soft: #B5AA98;
+  --red: #E8705F;
+  --edge: #4A4138;
+  --cover: #000;
+  --gold-bright: #15120F;
+  --lit-white: #C9A94A;
+  --lit-festal: #C9A94A;
 }
 
 @theme inline {
+  --color-paper: var(--paper);
+  --color-shade: var(--shade);
+  --color-soft: var(--soft);
+  --color-red: var(--red);
+  --color-edge: var(--edge);
   --color-bone: var(--bone);
   --color-bone-raised: var(--bone-raised);
   --color-ink: var(--ink);
@@ -112,26 +104,28 @@
 }
 
 body {
-  background: var(--bone);
+  background: var(--paper);
   color: var(--ink);
-  font-family: var(--font-body);
+  font-family: var(--font-missal);
+  font-size: 19px;
+  line-height: 1.42;
 }
 
 html { scroll-behavior: smooth; }
 
 /* Clean keyboard-focus ring */
-:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 8px; }
+:focus-visible { outline: 2px solid var(--focus-ring); outline-offset: 2px; border-radius: 2px; }
 @media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto; } }
 
 /* Drop cap */
 .pw-dropcap::first-letter {
-  font-family: var(--font-ornament);
-  font-weight: 700;
+  font-family: var(--font-initial);
+  font-weight: 400;
   float: left;
-  font-size: 3.4em;
-  line-height: .82;
-  padding: 6px 10px 0 0;
-  color: var(--gold-deep);
+  font-size: 3.05em;
+  line-height: .84;
+  padding: 5px 9px 0 0;
+  color: var(--red);
 }
 
 /* Rosary bead pulse */
@@ -173,17 +167,11 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
 @media (max-width: 768px) {
   /* Navigation */
   .pw-sidebar { display: none !important; }
-  .pw-bottomnav { display: flex; }
+  .pw-bottomnav { display: grid; }
   .pw-mobile-only { display: grid; }
   .pw-desktop-only { display: none !important; }
   /* Keep content clear of the fixed bottom bar (incl. iOS safe area). */
-  .pw-scroll { padding-bottom: calc(76px + env(safe-area-inset-bottom, 0px)); }
-
-  /* Top bar: tighter padding; clear the status bar / notch when installed. */
-  .pw-contentbar {
-    padding: calc(14px + env(safe-area-inset-top, 0px)) 16px 14px !important;
-  }
-  .pw-contentbar-title { font-size: 20px !important; }
+  .pw-scroll { padding-bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 
   /* Page paddings shrink on phones. */
   .pw-today-pad { padding: 20px 16px 48px !important; }
@@ -237,15 +225,15 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
   .pw-settings-pad { padding: 28px 16px 64px !important; }
 }
 
+@media (max-width: 359px) { .pw-navlabel { font-size: 13.5px !important; } }
+/* On a computer the page is a column of the book, not the width of the window. */
+@media (min-width: 769px) { .pw-contentbar { padding-left: max(10px, calc(50% - 380px)) !important; padding-right: max(10px, calc(50% - 380px)) !important; } }
+
 /* Extra-small phones (iPhone SE, 375px and below) */
 @media (max-width: 400px) {
   .pw-today-pad { padding: 16px 12px 48px !important; }
   .pw-reading-title { font-size: 24px !important; }
   .pw-saint-name { font-size: 26px !important; }
-  /* Keep the top bar (and its Settings button) clear of the status bar /
-     Dynamic Island — these phones (e.g. iPhone 15 Pro at 393px) fall under this
-     breakpoint, so the safe-area inset must be preserved here too. */
-  .pw-contentbar { padding: calc(12px + env(safe-area-inset-top, 0px)) 12px 12px !important; }
 }
 
 /* Floating mini-player — on desktop, sits at bottom-right of viewport */
