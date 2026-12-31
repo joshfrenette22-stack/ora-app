@@ -100,7 +100,7 @@ export function Row({ href, onClick, name, detail, style }: { href?: string; onC
 
 /** The tick box of Your Day and the examination: a red cross when marked. */
 export function Tick({ on }: { on: boolean }) {
-  return <span className="ck" aria-hidden="true">{on && <Ic name="plus" size={16} stroke={2} />}</span>;
+  return <span className="ck" aria-hidden="true">{on && <Pattee size={13} />}</span>;
 }
 
 /** An engraving in its ruled frame. Night pages reverse it (missal.css). */
