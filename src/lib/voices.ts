@@ -54,7 +54,19 @@ export const VOICES: Voice[] = [
   { id: "en-US-Studio-O", short: "O", name: "Monica", gender: "Female", tier: "Studio", desc: "Studio narration", free: false },
 ];
 
-export const VOICE_TIERS: VoiceTier[] = ["Own", "Neural2", "Chirp3-HD", "Studio"];
+/** The groups the pickers offer: only our own voices, which cost nothing. The Google
+ *  voices stay in the list above as stand-ins, and so an old saved choice still reads. */
+export const VOICE_TIERS: VoiceTier[] = ["Own"];
+
+/** True for a voice the pickers offer. */
+export function isOfferedVoice(id: string): boolean {
+  return VOICES.some((v) => v.id === id && VOICE_TIERS.includes(v.tier));
+}
+
+/** The everyday Google voice that reads in place of one of ours when our server can't: a man for a man, a woman for a woman. */
+export function standInVoice(id: string): string {
+  return VOICES.find((v) => v.id === id)?.gender === "Female" ? "en-US-Neural2-C" : GOOGLE_DEFAULT_VOICE;
+}
 
 // Said in plain words: the tier ids are the voice provider's product names.
 export const TIER_NAME: Record<VoiceTier, string> = {

@@ -1,6 +1,6 @@
 "use client";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { DEFAULT_VOICE, isValidVoice } from "@/lib/voices";
+import { DEFAULT_VOICE, isOfferedVoice } from "@/lib/voices";
 
 type VoiceContextType = {
   voice: string;
@@ -23,7 +23,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     const saved = localStorage.getItem("ora-voice");
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    if (saved && isValidVoice(saved)) setVoice(saved);
+    // A voice no longer offered gives way to the default.
+    if (saved && isOfferedVoice(saved)) setVoice(saved);
     const savedRate = Number(localStorage.getItem("ora-rate"));
     if (savedRate >= 0.5 && savedRate <= 2) setSpeed(savedRate);
   }, []);
