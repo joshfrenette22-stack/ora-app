@@ -22,7 +22,7 @@ try{
     const responses=new Map();
     let offline=false;
     const issues=[];
-    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:scale,isMobile:true,hasTouch:true,locale:'en-US',timezoneId:'America/Denver'});
+    const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:scale,isMobile:true,hasTouch:true,locale:'en-US',timezoneId:'America/Denver',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);
     // Test the installed-app JS paths without claiming OS delivery or device coverage.
     await page.addInitScript(platform=>{
@@ -30,6 +30,7 @@ try{
       else window.androidBridge={};
       window.scheduled=[];
       window.allowAlerts=false;
+      window.permissionRequests=0;
       window.news=false;
       window.newsChoices=[];
       window.listeners={};
@@ -51,7 +52,10 @@ try{
             const res=await fetch(data.url);
             return {status:res.status,data:res.status===204?'':await res.json(),headers:{}};
           }
-          if(method==='requestPermissions')return {display:window.allowAlerts?'granted':'denied'};
+          if(method==='requestPermissions'){
+            window.permissionRequests++;
+            return {display:window.allowAlerts?'granted':'denied'};
+          }
           if(method==='schedule')window.scheduled=data.notifications;
           if(method==='cancel')window.scheduled=window.scheduled.filter(n=>!data.notifications.some(x=>x.id===n.id));
           return {};
@@ -62,12 +66,12 @@ try{
     page.on('response',r=>{if(r.status()>=400 && r.url().startsWith(url)) issues.push(r.status()+' '+r.url());});
     await page.route('**/*',async route=>{
       const req=route.request(), u=new URL(req.url());
-      if(u.origin===url) return route.continue();
-      if(offline) return route.abort();
+      if(u.origin===url && !u.pathname.startsWith('/api/')) return route.continue();
       if(u.origin!=='https://ora-app-theta.vercel.app'||!['/api/saints','/api/readings','/api/today','/api/tts','/api/hours','/api/calendar'].includes(u.pathname)||req.method()!=='GET'||(u.pathname==='/api/tts'&&!u.searchParams.has('probe'))){
         issues.push('Unexpected request: '+u.pathname);return route.abort();
       }
-      if(!responses.has(u.href)) responses.set(u.href,route.fetch({timeout:15000}));
+      if(offline) return route.abort();
+      if(!responses.has(u.href)) responses.set(u.href,route.fetch({timeout:15000,maxRedirects:0}));
       const response=await responses.get(u.href);
       if(!response.ok() && u.pathname!=='/api/tts') issues.push(response.status()+' '+u.pathname);
       return route.fulfill({response,headers:{...response.headers(),'access-control-allow-origin':url}});
@@ -82,15 +86,29 @@ try{
       console.log(name,id,page.url().slice(url.length),(await page.locator('body').innerText()).slice(0,95).replaceAll('\n',' '));
     };
     const go=async path=>{await page.locator('a[href="'+path+'/"]:visible, a[href="'+path+'"]:visible').first().click();await page.waitForURL(url+path+'/');};
+    const button=name=>page.getByRole('button',{name,exact:true});
     await page.goto(url,{waitUntil:'networkidle'});
-    await page.waitForTimeout(2700);
+    await button('Open the book').click();
+    await page.getByRole('textbox',{name:'Your first name'}).fill('Guest');
+    await button('Continue').click();
+    await page.getByRole('group',{name:'Night pages'}).waitFor();
+    await button('Continue').click();
+    const reminders=page.getByRole('dialog').filter({hasText:'Prayer reminders'});
+    await reminders.waitFor();
+    assert.equal(await reminders.locator('a[href*="/api/reminders"]').count(),0);
+    await reminders.getByRole('button',{name:'Continue',exact:true}).click();
+    await button('Not now').click();
+    await page.getByRole('dialog').waitFor({state:'hidden'});
+    assert.equal(await page.evaluate(()=>window.permissionRequests),0);
+    assert.deepEqual(await page.evaluate(()=>window.newsChoices),[]);
+    assert.equal(await page.evaluate(()=>window.scheduled.length),0);
     await shot('01-today');
     await go('/pray'); await shot('02-pray');
     await go('/rosary'); await page.getByText('One decade',{exact:true}).first().click(); await page.getByText('In silence',{exact:true}).first().click();
     await page.getByRole('button',{name:'Begin',exact:true}).click();
     await page.getByRole('button',{name:'Next',exact:true}).click();
     await shot('03-rosary');
-    await page.getByRole('button',{name:'Leave and keep my place'}).click();
+    await button('Close and keep my place').click();
     await page.getByRole('button',{name:'Carry on'}).waitFor();
     await go('/readings'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1200); await shot('04-readings');
     await page.getByRole('button',{name:'Settings',exact:true}).first().click();
@@ -100,11 +118,13 @@ try{
     await page.frameLocator('dialog iframe').getByText('What stays on your device').waitFor();
     await page.getByRole('button',{name:'Close document'}).click();
     await page.getByText('Privacy and support').click();
-    const nameField=page.locator('#ora-name');
+    const nameField=page.getByRole('textbox',{name:'Your first name'});
+    assert.equal(await nameField.inputValue(),'Guest');
     await nameField.fill('Test');
     await page.getByRole('button',{name:'Save',exact:true}).click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('ora_user_name')),'Test');
     await nameField.fill('');await page.getByRole('button',{name:'Save',exact:true}).click();
+    assert.equal(await page.evaluate(()=>localStorage.getItem('ora_user_name')),null);
     const announcements=page.getByRole('checkbox',{name:'Receive occasional updates'});
     await announcements.waitFor();
     assert.equal(await announcements.isChecked(),false);
@@ -144,14 +164,25 @@ try{
     await page.evaluate(()=>sessionStorage.setItem('launchURL','prayerwarrior://prayer/rosary'));
     await page.goto(url);
     await page.waitForURL(url+'/rosary/');
+    await button('Carry on').waitFor();
+    assert.equal(await button('Open the book').count(),0);
     await page.evaluate(()=>sessionStorage.removeItem('launchURL'));
     offline=true;
     await go('/pray'); await go('/rosary'); await page.getByText('One decade',{exact:true}).first().waitFor();
     await page.getByRole('button',{name:'Carry on'}).waitFor();
     await go('/pray'); await go('/playlist');
-    await page.waitForTimeout(400);
+    await button('Add your first prayer').click();
+    await page.getByRole('dialog',{name:'Add a Prayer'}).getByRole('button',{name:/^Our Father\b/}).click();
+    await button('Add one prayer').click();
+    await button('Take Our Father out').waitFor();
+    // Reopen from the app shell with networking still unavailable.
+    await page.goto(url);
+    await page.getByRole('heading',{name:'You can still pray'}).waitFor();
+    await go('/pray'); await go('/playlist');
+    await button('Take Our Father out').click();
+    await button('Add your first prayer').waitFor();
     assert.deepEqual(issues,[]);
-    console.log(name,'PASS · local name, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
+    console.log(name,'PASS · welcome, local name, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
     await page.close();
   }
 }finally{await browser?.close();server.closeAllConnections();server.close();}

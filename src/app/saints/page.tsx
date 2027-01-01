@@ -2,69 +2,80 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { Fleuron } from "@/components/Sacred";
-import { Illustration } from "@/components/Illustration";
-import { Kicker, LucideIcon } from "@/components/UI";
-import { DayNav, DayRules, LitDot } from "@/components/DayNav";
+import { Divider, Ic, LitMark, Pattee } from "@/components/Missal";
+import { DayRules } from "@/components/DayNav";
+import { TextSizeButtons } from "@/components/TextSizeButtons";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
 import { saintSpeeches } from "@/lib/narration";
 import type { SaintDay, SaintEntry } from "@/lib/dayTypes";
 import { fromISO, localDateISO, shiftISO } from "@/lib/clientDate";
 
-const BODY: React.CSSProperties = { fontFamily: "var(--font-body)", fontSize: 18, lineHeight: 1.7, color: "var(--ink-700)", margin: 0 };
-const META: React.CSSProperties = { fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 14, color: "var(--ink-500)", lineHeight: 1.5 };
-const NAME: React.CSSProperties = { fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 36, color: "var(--ink)", letterSpacing: "-.02em", lineHeight: 1.12, margin: 0 };
+/* About this day (design/boards/Saint.html). */
+
+const LIFE: React.CSSProperties = { fontSize: 20.5, textAlign: "justify", hyphens: "auto" };
+const NAME: React.CSSProperties = { fontSize: 34 };
+
+// Every prayer line in the lives begins with these two words; the box's label says them.
+const PRAY_TODAY = "Pray today ";
 
 /** One saint or feast: who it was, the life, a line of Scripture, and today's prayer. */
-function Entry({ entry, i, activeId, wordIndex }: { entry: SaintEntry; i: number; activeId?: string; wordIndex: number }) {
+function Entry({ entry, i, activeId, wordIndex, over, controls }: { entry: SaintEntry; i: number; activeId?: string; wordIndex: number; over?: React.ReactNode; controls?: React.ReactNode }) {
   const about = [entry.role, entry.dates].filter(Boolean).join(" · ");
+  const labelled = entry.pray.startsWith(PRAY_TODAY);
+  const pray = labelled ? entry.pray.slice(PRAY_TODAY.length) : entry.pray;
   return (
-    <section style={{ display: "grid", gap: 20 }}>
-      <div style={{ display: "grid", gap: 8 }}>
-        {i > 0 && <Kicker>You may also remember</Kicker>}
-        <h2 className="pw-saint-name" style={NAME}>{entry.name}</h2>
-        {about && <div style={META}>{about}</div>}
-        <p style={{ ...BODY, color: "var(--ink)" }}>{entry.line}</p>
-      </div>
+    <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+      <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
+        {over}
+        {i > 0 && <div className="rub" style={{ fontSize: 16.5 }}>You may also remember</div>}
+        <h2 className="h1" style={NAME}>{entry.name}</h2>
+        {about && <div className="caps soft">{about}</div>}
+      </header>
 
-      <SpokenText text={entry.life} active={activeId === `life-${i}`} wordIndex={wordIndex} wordOffset={countWords(entry.name)} style={BODY} />
+      {controls}
+
+      <p style={{ fontStyle: "italic", fontSize: 21, textAlign: "center" }}>{entry.line}</p>
+
+      <SpokenText className="drop" text={entry.life} active={activeId === `life-${i}`} wordIndex={wordIndex} wordOffset={countWords(entry.name)} style={LIFE} />
 
       {entry.verse && (
         <figure style={{ margin: 0 }}>
-          <SpokenText
-            as="blockquote" text={entry.verse.text} active={activeId === `verse-${i}`} wordIndex={wordIndex}
-            style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 21, lineHeight: 1.5, color: "var(--ink)", margin: 0 }}
-          />
-          <figcaption style={{ ...META, marginTop: 8 }}>{entry.verse.cite}</figcaption>
+          <SpokenText as="blockquote" text={entry.verse.text} active={activeId === `verse-${i}`} wordIndex={wordIndex} style={{ fontStyle: "italic", fontSize: 21, margin: 0 }} />
+          <figcaption className="rub" style={{ textAlign: "right", fontSize: 17 }}>{entry.verse.cite}</figcaption>
         </figure>
       )}
 
-      <div style={{ background: "var(--gold-faint)", borderRadius: 14, padding: "16px 18px" }}>
-        <SpokenText text={entry.pray} active={activeId === `pray-${i}`} wordIndex={wordIndex}
-          style={{ ...BODY, fontWeight: 500, fontSize: 17, lineHeight: 1.55, color: "var(--ink)" }} />
+      <div className="box">
+        <div>
+          <div className="caps red" style={{ textAlign: "center" }}>Pray today</div>
+          <SpokenText
+            text={pray.charAt(0).toUpperCase() + pray.slice(1)} active={activeId === `pray-${i}`} wordIndex={wordIndex} wordOffset={labelled ? 2 : 0}
+            style={{ textAlign: "center", marginTop: 6 }}
+          />
+        </div>
       </div>
 
-      {entry.patron && <div style={META}>Patron: {entry.patron}</div>}
+      {entry.patron && <p className="soft" style={{ fontSize: 16, fontStyle: "italic" }}>Patron: {entry.patron}</p>}
 
-      <div style={META}>
+      <p className="soft" style={{ fontSize: 16, fontStyle: "italic" }}>
         {entry.sources.length > 1 ? "Sources" : "Source"}:{" "}
         {entry.sources.map((s, n) => (
           <span key={s.url}>
-            {n > 0 && ", "}
-            <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ color: "var(--gold-deep)", textUnderlineOffset: 3 }}>{s.title}</a>
+            {n > 0 && "; "}
+            <a href={s.url} target="_blank" rel="noopener noreferrer" style={{ textDecoration: "underline", textUnderlineOffset: 3, padding: "12px 0", margin: "-12px 0" }}>{s.title.replace(": ", ", ")}</a>
           </span>
-        ))}
-      </div>
+        ))}.
+      </p>
     </section>
   );
 }
 
-function Skeleton() {
-  const bar = (w: string, h = 14) => <div style={{ height: h, width: w, borderRadius: 7, background: "var(--stone-200)" }} />;
+function Opening() {
+  const bars: [string, number][] = [["45%", 10], ["80%", 30], ["55%", 10], ["100%", 12], ["100%", 12], ["96%", 12], ["70%", 12]];
   return (
-    <div className="pw-shimmer" role="status" aria-label="Loading the day" style={{ display: "grid", gap: 14 }}>
-      {bar("35%")}{bar("80%", 34)}{bar("55%")}<div style={{ height: 8 }} />{bar("100%")}{bar("100%")}{bar("96%")}{bar("70%")}
+    <div role="status" aria-label="Loading the day" style={{ display: "flex", flexDirection: "column", gap: 14, alignItems: "center" }}>
+      {bars.map(([width, height], n) => <div key={n} className="ldr" style={{ width, height, animationDelay: `${n / 10}s`, alignSelf: n > 2 ? "flex-start" : undefined }} />)}
     </div>
   );
 }
@@ -99,7 +110,7 @@ export default function SaintsPage() {
 
   const segments = useMemo(() => (day ? saintSpeeches(day) : NOTHING), [day]);
   const narration = useNarration({ segments });
-  useRegisterNarration(narration, day ? `Listen · ${day.name}` : "Listen", false, "splash-altar");
+  useRegisterNarration(narration, day ? day.name : "About This Day", false, "splash-altar");
   const activeId = narration.status !== "idle" ? narration.current?.id : undefined;
 
   function go(days: number) {
@@ -111,59 +122,65 @@ export default function SaintsPage() {
   const shown = date ? fromISO(date) : null;
   const isToday = date === localDateISO();
 
+  const over = day && (
+    <div className="rub" style={{ fontSize: 16.5, display: "flex", gap: 9, alignItems: "center", justifyContent: "center" }}>
+      <LitMark colour={day.color} /> {day.rankLabel}{day.label !== day.rankLabel && ` · ${day.label}`}
+    </div>
+  );
+  const controls = day && (
+    <>
+      <DayRules rules={day.rules} />
+      <Divider />
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 10, flexWrap: "wrap" }}>
+        {segments.length > 0 ? <ListenButton narration={narration} label="Listen" /> : <span />}
+        <TextSizeButtons />
+      </div>
+    </>
+  );
+
   return (
-    <div className="pw-saints-pad" style={{ maxWidth: 560, margin: "0 auto", padding: "28px 20px 64px", position: "relative", overflow: "hidden", display: "grid", gap: 26 }}>
-      <div style={{ position: "absolute", top: 40, right: -60, pointerEvents: "none", zIndex: 0 }}>
-        <Illustration name="splash-altar" alt="" size={320} invertOnDark opacity={0.12} />
+    <div className="gut" style={{ maxWidth: 560, margin: "0 auto", padding: "18px 22px 28px", display: "flex", flexDirection: "column", gap: 18 }}>
+      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 6 }}>
+        <button type="button" className="ib" aria-label="The day before" onClick={() => go(-1)}><Ic name="back" /></button>
+        <div aria-live="polite" style={{ textAlign: "center", minWidth: 0 }}>
+          <div className="rub" style={{ fontSize: 16, minHeight: 23 }}>{shown ? `${shown.toLocaleDateString("en-US", { weekday: "long" })}${isToday ? " · Today" : ""}` : " "}</div>
+          <div className="h1" style={{ fontSize: 25, minHeight: 28 }}>{shown ? shown.toLocaleDateString("en-US", { month: "long", day: "numeric" }) : " "}</div>
+        </div>
+        <button type="button" className="ib" aria-label="The day after" onClick={() => go(1)}><Ic name="fwd" /></button>
       </div>
 
-      <div style={{ position: "relative" }}>
-        <DayNav
-          small={shown ? `${shown.toLocaleDateString("en-US", { weekday: "long" })}${isToday ? " · Today" : ""}` : " "}
-          title={shown ? shown.toLocaleDateString("en-US", { month: "long", day: "numeric" }) : " "}
-          before="The day before" after="The day after" onBefore={() => go(-1)} onAfter={() => go(1)}
-        />
-      </div>
+      {day ? (
+        <>
+          {/* The first name stands over the rule; listening and text size come under it. */}
+          {day.entries.length > 0 ? (
+            day.entries.map((e, i) => (
+              <div key={e.name} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+                {i > 0 && <Divider />}
+                <Entry entry={e} i={i} activeId={activeId} wordIndex={narration.wordIndex} over={i === 0 ? over : undefined} controls={i === 0 ? controls : undefined} />
+              </div>
+            ))
+          ) : (
+            <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
+              <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
+                {over}
+                <h2 className="h1" style={NAME}>{day.name}</h2>
+              </header>
+              {controls}
+              <SpokenText className="drop" text={day.note} active={activeId === "note"} wordIndex={narration.wordIndex} wordOffset={countWords(day.name)} style={LIFE} />
+            </section>
+          )}
 
-      <div style={{ position: "relative", display: "grid", gap: 24 }}>
-        {day ? (
-          <>
-            <div style={{ display: "flex", alignItems: "center", gap: 9, ...META }}>
-              <LitDot color={day.color} /> {day.rankLabel}{day.label !== day.rankLabel && ` · ${day.label}`}
-            </div>
-
-            {segments.length > 0 && <ListenButton narration={narration} label="Listen" />}
-            <DayRules rules={day.rules} />
-
-            {day.entries.length > 0 ? (
-              day.entries.map((e, i) => (
-                <div key={e.name} style={{ display: "grid", gap: 24 }}>
-                  {i > 0 && <Fleuron width={180} style={{ margin: "8px auto" }} />}
-                  <Entry entry={e} i={i} activeId={activeId} wordIndex={narration.wordIndex} />
-                </div>
-              ))
-            ) : (
-              <section style={{ display: "grid", gap: 16 }}>
-                <h2 className="pw-saint-name" style={NAME}>{day.name}</h2>
-                <SpokenText text={day.note} active={activeId === "note"} wordIndex={narration.wordIndex} wordOffset={countWords(day.name)} style={BODY} />
-              </section>
-            )}
-
-            {day.gospel && (
-              <Link href={`/readings?date=${date}`} style={{ ...META, fontSize: 16, color: "var(--gold-deep)", display: "inline-flex", alignItems: "center", gap: 8, minHeight: 44, textDecoration: "none" }}>
-                Read the Gospel: {day.gospel} <LucideIcon name="arrow-right" size={16} />
-              </Link>
-            )}
-          </>
-        ) : failed && failed === date ? (
-          <div style={{ display: "grid", gap: 14, justifyItems: "start" }}>
-            <p style={BODY}>This day couldn’t be loaded. Check your connection and try again.</p>
-            <button type="button" onClick={() => { setFailed(null); setAttempt((n) => n + 1); }} style={{ minHeight: 48, padding: "0 22px", borderRadius: 12, border: "1px solid var(--stone-300)", background: "var(--bone-raised)", color: "var(--ink)", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 15, cursor: "pointer" }}>Try again</button>
-          </div>
-        ) : (
-          <Skeleton />
-        )}
-      </div>
+          {day.gospel && <Link className="btn btn2" href={`/readings?date=${date}`}>The Gospel · {day.gospel.replace(/(\d)-(\d)/g, "$1–$2")}</Link>}
+        </>
+      ) : failed && failed === date ? (
+        <section role="status" style={{ display: "flex", flexDirection: "column", gap: 10, textAlign: "center", padding: "14px 0" }}>
+          <span className="red" style={{ alignSelf: "center" }}><Pattee size={22} /></span>
+          <p>This day couldn’t be loaded. Check your connection and try again.</p>
+          <button type="button" className="btn btn2" style={{ alignSelf: "center" }} onClick={() => { setFailed(null); setAttempt((n) => n + 1); }}>Try again</button>
+        </section>
+      ) : (
+        <Opening />
+      )}
     </div>
   );
 }

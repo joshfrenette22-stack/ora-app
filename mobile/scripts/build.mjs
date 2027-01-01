@@ -27,16 +27,39 @@ edit('src/app/layout.tsx',/import \{ (CarryOver|NoSignal|UpdateChecker) \} .*;\n
 edit('src/app/layout.tsx',/          <UpdateChecker \/>[\s\S]*?<CarryOver \/>/,'          <MobileEvents />');
 edit('src/app/layout.tsx','import "./globals.css";','import "./globals.css";\nimport { MobileEvents } from "@/components/MobileEvents";');
 edit('src/components/AppShell.tsx','const pathname = usePathname();','const pathname = usePathname().replace(/\\/$/, "") || "/";');
-const settings = 'src/app/settings/page.tsx';
-edit(settings,'import { CarryCode } from "@/components/CarryCode";','import { MobileInfo } from "@/components/MobileInfo";');
-edit(settings,'<CarryCode />','<MobileInfo />');
-edit(settings,'import { ReminderPicker } from "@/components/ReminderPicker";','import { ReminderPicker } from "@/components/ReminderPicker";\nimport { Announcements } from "@/components/Announcements";');
-edit(settings,'<ReminderPicker />','<ReminderPicker />\n      <Announcements />');
-edit(settings,/      \{\/\* App section \*\/\}[\s\S]*?\n    <\/div>\n  \);/,'    </div>\n  );');
-edit(settings,/  const \[refreshing, setRefreshing\].*\n/,'');
-edit(settings,/  const through = useSyncExternalStore[\s\S]*?  useEffect\(\(\) => \{/,'  useEffect(() => {');
-edit(settings,'a.src = `/api/tts?', 'a.src = `https://ora-app-theta.vercel.app/api/tts?');
-for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page.tsx','app/saints/page.tsx','app/settings/page.tsx','components/PrayerPlayer.tsx','lib/todayData.ts','lib/clips.ts']) {
+// All edits below affect only the disposable native export.
+for (const route of ['code', 'contact', 'delete', 'privacy', 'reminder']) {
+  rmSync('src/app/settings/' + route, {recursive:true, force:true});
+}
+edit('src/components/welcome/Tour.tsx','const pathname = usePathname();','const pathname = usePathname().replace(/\\/$/, "") || "/";');
+edit('src/components/SplashScreen.tsx','sheetDue.current = true;', '// The app is already installed.');
+const welcome = 'src/components/welcome/Pages.tsx';
+edit(welcome, /import \{ (REMINDERS|localDateISO) \} .*;\n/g, '');
+edit(welcome, 'Divider, Pattee, Plate', 'Divider, Plate');
+edit(welcome, /\/\/ The board's shorter name[\s\S]*?(?=\/\*\* The offer of the tour)/, `export function WelcomeReminders({ onNext }: { onNext: () => void }) {
+  return (
+    <Framed label="Before you begin, step 3 of 3" center foot={<button className="btn" onClick={onNext}>Continue</button>}>
+      <Head step={3} />
+      <h1 className="h1">Prayer reminders</h1>
+      <Divider />
+      <p>In Settings, choose the prayers, days and times you want. Your phone can remind you even without a signal.</p>
+      <p className="soft">Reminders are off until you turn them on.</p>
+    </Framed>
+  );
+}
+
+`);
+const settings = 'src/app/settings/SettingsBody.tsx';
+edit(settings,'import { ReminderPicker } from "@/components/ReminderPicker";','import { ReminderPicker } from "@/components/ReminderPicker";\nimport { Announcements } from "@/components/Announcements";\nimport { MobileInfo } from "@/components/MobileInfo";');
+edit(settings,'<ReminderPicker />','<ReminderPicker />\n        <Announcements />');
+edit(settings,'</button>\n    </div>', '</button>\n      <MobileInfo />\n    </div>');
+for (const file of [settings, 'src/lib/pageTitles.ts']) {
+  edit(file, 'Your streak, other phone and data', 'Your streak and sources');
+}
+edit('src/app/settings/about/page.tsx', /\[\["\/settings\/privacy".*?\]\] as const/, '[["/settings", "Privacy and support", "On this phone"]] as const');
+edit('src/app/playlist/page.tsx','Kept on this phone, and on your other phone if you use a code.', 'Kept on this phone.');
+edit('src/app/settings/voice/page.tsx','a.src = `/api/tts?', 'a.src = `https://ora-app-theta.vercel.app/api/tts?');
+for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page.tsx','app/saints/page.tsx','app/page.tsx','app/settings/voice/page.tsx','components/PrayerPlayer.tsx','lib/todayData.ts','lib/clips.ts']) {
   const file = 'src/'+f;
   edit(file,/\bfetch\(/g,'mobileFetch(');
   write(file,read(file)+'\nimport { mobileFetch } from "@/lib/mobileFetch";\n');

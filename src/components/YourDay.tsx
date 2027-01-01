@@ -2,15 +2,19 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { LucideIcon } from "./UI";
+import { Pattee, SectionHead } from "./Missal";
 import { currentHourName, HOURS, WEEKDAY_SET } from "@/data/content";
 import { type JourneyKey, getDay, getStreak, markPrayed, unmarkPrayed, onJourneyChange } from "@/lib/journey";
 import { getCommunityStats } from "@/lib/prayers";
 import type { TodayData } from "@/lib/todayData";
 
-const NOTE: React.CSSProperties = { fontFamily: "var(--font-body)", fontSize: 15, lineHeight: 1.5, color: "var(--ink-500)" };
+/** "1 Jn 2:18-21" as the list has room for it: "1 Jn 2". */
+const shortCite = (cite: string) => cite.split(":")[0];
 
-/** Four prayers for the day. The name opens the prayer; the circle ticks it by hand. */
+const COUNT = ["None of four", "One of four", "Two of four", "Three of four", "All four"];
+
+/** Four prayers for the day. The name opens the prayer; the box ticks it by hand
+ *  (design/boards/Today.html). */
 export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
   // Kept on the phone, so read once the page is there.
   const [state, setState] = useState<{ done: JourneyKey[]; streak: number; mysteries: string; hour: string } | null>(null);
@@ -32,7 +36,7 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
   }, []);
 
   const plan: { key: JourneyKey; label: string; sub: string; href: string }[] = [
-    { key: "readings", label: "Mass readings", sub: readings ? [readings.first, readings.psalm, readings.gospel].map((r) => r.cite).join(" · ") : "The Mass of the day", href: "/readings" },
+    { key: "readings", label: "Mass readings", sub: readings ? [readings.first, readings.psalm, readings.gospel].map((r) => shortCite(r.cite)).join(" · ") : "The Mass of the day", href: "/readings" },
     { key: "rosary", label: "The Rosary", sub: state ? `${state.mysteries} Mysteries` : "Today’s mysteries", href: "/rosary" },
     { key: "hours", label: "The Hours", sub: state?.hour ? `${state.hour} now` : "Whenever you can", href: "/hours" },
     { key: "devotion", label: "A devotion", sub: "Your choice", href: "/pray" },
@@ -40,37 +44,34 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
   const done = state?.done.length ?? 0;
 
   return (
-    <section style={{ display: "grid", gap: 12 }}>
-      <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 24, lineHeight: 1.2, color: "var(--ink)", margin: "6px 0 0" }}>Your day</h2>
-      <div style={{ background: "var(--bone-raised)", border: "1px solid var(--stone-200)", borderRadius: 18, padding: "2px 16px" }}>
-        {plan.map((p, i) => {
+    <section>
+      <SectionHead>Your Day</SectionHead>
+      <div data-tour="day" style={{ marginTop: 10, borderBottom: "1px solid var(--edge)" }}>
+        {plan.map((p) => {
           const on = state?.done.includes(p.key) ?? false;
           return (
-            <div key={p.key} style={{ display: "flex", alignItems: "center", gap: 10, borderTop: i ? "1px solid var(--stone-200)" : "none" }}>
+            <div key={p.key} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 54, borderTop: "1px solid var(--edge)" }}>
               <button
                 type="button"
+                className="ib"
                 onClick={() => (on ? unmarkPrayed(p.key) : markPrayed(p.key))}
                 aria-pressed={on}
-                aria-label={`${p.label}: ${on ? "prayed today" : "mark as prayed"}`}
-                style={{ width: 44, height: 56, flexShrink: 0, marginLeft: -6, border: "none", background: "transparent", cursor: "pointer", display: "grid", placeItems: "center" }}
+                aria-label={`${p.label}: mark as prayed`}
+                style={{ marginLeft: -10 }}
               >
-                <span style={{ width: 28, height: 28, borderRadius: "50%", display: "grid", placeItems: "center", border: on ? "none" : "2px solid var(--stone-400)", background: on ? "var(--lit-green)" : "transparent", color: "#fff" }}>
-                  {on && <LucideIcon name="check" size={16} stroke={2.6} />}
-                </span>
+                <span className="ck">{on && <Pattee size={13} />}</span>
               </button>
-              <Link href={p.href} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 10, minHeight: 64, padding: "10px 0", textDecoration: "none", color: "var(--stone-400)" }}>
-                <span style={{ flex: 1, minWidth: 0 }}>
-                  <span style={{ display: "block", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 17, lineHeight: 1.35, color: "var(--ink)" }}>{p.label}</span>
-                  <span style={{ ...NOTE, display: "block" }}>{p.sub}</span>
-                </span>
-                <LucideIcon name="chevron-right" size={18} />
+              <Link href={p.href} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: 8, minHeight: 44, padding: "9px 0 6px" }}>
+                <span style={{ fontSize: 20, fontWeight: 500 }}>{p.label}</span>
+                <span className="lead" aria-hidden="true" />
+                <span className="soft" style={{ fontStyle: "italic", fontSize: 16.5 }}>{p.sub}</span>
               </Link>
             </div>
           );
         })}
       </div>
-      <p style={{ ...NOTE, margin: 0 }}>
-        {state && (done === plan.length ? "All four prayed today." : `${done} of ${plan.length} prayed today.`)}
+      <p className="soft" style={{ fontStyle: "italic", fontSize: 17, marginTop: 10, minHeight: 24 }}>
+        {state && `${COUNT[done]} prayed today.`}
         {state && state.streak > 1 && ` ${state.streak} days in a row.`}
         {together && ` ${together.toLocaleString("en-US")} prayers offered together.`}
       </p>

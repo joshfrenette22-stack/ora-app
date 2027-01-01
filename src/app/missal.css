@@ -1,0 +1,107 @@
+/* The missal's printed parts. The class names are the ones the design boards use
+   (design/boards/*.html), so a board's markup can be carried over as it stands.
+   Colours come from globals.css (--paper, --ink, --red, --soft, --shade, --edge). */
+
+a { color: inherit; text-decoration: none; }
+p { margin: 0; }
+button { font-family: inherit; color: inherit; cursor: pointer; }
+
+.sc { font-variant-caps: small-caps; letter-spacing: .05em; }
+.caps { text-transform: uppercase; letter-spacing: .16em; font-size: 13px; font-weight: 600; }
+.rub { color: var(--red); font-style: italic; }
+.red { color: var(--red); }
+.soft { color: var(--soft); }
+
+.h1 { font-size: 31px; line-height: 1.12; font-weight: 500; margin: 0; letter-spacing: -.005em; }
+.h2 { font-size: 22px; line-height: 1.2; font-weight: 700; font-variant-caps: small-caps; letter-spacing: .05em; margin: 0; }
+
+/* The ruled box: for the one prayer on the page that matters most. */
+.box { border: 1px solid var(--ink); padding: 3px; }
+.box > div { border: 1px solid var(--ink); padding: 16px; }
+
+.btn {
+  display: flex; align-items: center; justify-content: center; gap: 9px; min-height: 50px; padding: 0 18px;
+  background: var(--red); color: var(--paper); border: 1px solid var(--red);
+  font-weight: 600; font-size: 16px; letter-spacing: .16em; text-transform: uppercase; border-radius: 2px;
+  text-align: center; line-height: 1.15;
+}
+.btn2 { background: transparent; color: var(--ink); border: 1px solid var(--ink); }
+.btn:disabled { opacity: .5; cursor: default; }
+@media (hover: hover) { a.btn2:hover, button.btn2:hover { color: var(--red); border-color: var(--red); } }
+
+/* An icon button: always 44 by 44 to the finger. */
+.ib { width: 44px; height: 44px; display: grid; place-items: center; background: none; border: 0; padding: 0; flex-shrink: 0; }
+
+.drop::first-letter {
+  font-family: var(--font-initial); color: var(--red); float: left;
+  font-size: 3.05em; line-height: .84; padding: 5px 9px 0 0;
+}
+
+/* A contents row: name, dotted leader, detail. The name never breaks. */
+.row { display: flex; align-items: baseline; gap: 8px; min-height: 48px; padding: 11px 0 0; }
+.lead { flex: 1; min-width: 16px; border-bottom: 1.5px dotted var(--soft); transform: translateY(-5px); }
+*:has(+ .lead) { white-space: nowrap; }
+.lead + * { text-align: right; }
+
+/* A red rule with a mark (or a heading) in the middle. */
+.hr { display: flex; align-items: center; gap: 12px; color: var(--red); }
+.hr::before, .hr::after { content: ""; flex: 1; height: 1px; background: var(--red); }
+
+/* The double red rule under a page's running head. */
+.rule2 { height: 4px; border-top: 2px solid var(--red); border-bottom: 1px solid var(--red); }
+
+/* An engraving and its frame. */
+.eng { display: block; width: 100%; height: 100%; object-fit: contain; }
+.fr { border: 1px solid var(--ink); padding: 4px; background: var(--paper); }
+.ora-night .eng { filter: invert(1) brightness(.86); }
+
+.tab {
+  min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; border: 0; background: none;
+  font-size: 17px; border-bottom: 2px solid transparent; white-space: nowrap;
+}
+.on { color: var(--red); border-bottom-color: var(--red); font-weight: 600; }
+*:has(> .tab) { flex-wrap: wrap; column-gap: 4px; }
+
+.ck { width: 24px; height: 24px; border: 1.5px solid var(--ink); display: grid; place-items: center; flex-shrink: 0; border-radius: 1px; color: var(--red); }
+
+/* Versicle and response: the red mark in a narrow first column. */
+.vr { display: grid; grid-template-columns: 30px 1fr; row-gap: 6px; }
+
+/* A text field. */
+.field {
+  width: 100%; min-height: 48px; padding: 0 12px; background: var(--shade); color: var(--ink);
+  border: 0; border-bottom: 1px solid var(--ink); border-radius: 0; font: inherit;
+}
+
+/* The page's side margins: 22 on a phone, 16 on a narrow one. */
+.gut { padding-left: 22px; padding-right: 22px; }
+
+/* ── Every phone size (design/boards/Sizes.html) ── */
+@media (max-width: 359px) {
+  .tab { font-size: 15.5px; }
+  .btn { letter-spacing: .1em; padding: 6px 12px; }
+  .h1 { font-size: 27px; }
+  .lead { min-width: 8px; }
+  .gut { padding-left: 16px !important; padding-right: 16px !important; }
+  .two { grid-template-columns: 1fr !important; }
+}
+/* On a short phone the plate shrinks, then steps aside. The prayer text never shrinks.
+   Only on framed pages (.fx), which must fit the screen. */
+@media (max-height: 720px) {
+  .fx figure .fr, .fx .plate { height: 104px !important; width: auto !important; aspect-ratio: 3/4; }
+  .fx figure figcaption { display: none; }
+  .fx .h1 { font-size: 27px; }
+}
+@media (max-height: 600px) {
+  .fx figure, .fx .plate { display: none !important; }
+  .fx .box > div { padding-top: 8px !important; padding-bottom: 8px !important; }
+}
+
+/* ── Loading marks (design/boards/Notices.html). Each holds still with motion turned down. ── */
+@keyframes pwRule { from { transform: scaleX(.08); } to { transform: scaleX(1); } }
+@keyframes pwBead { 0%, 100% { background: transparent; } 35%, 75% { background: var(--red); } }
+@keyframes pwPulse { 0%, 100% { opacity: .3; transform: scale(.86); } 50% { opacity: 1; transform: scale(1); } }
+.ldr { height: 12px; background: var(--edge); transform-origin: left; animation: pwRule 1.5s ease-in-out infinite alternate; }
+.ldb { width: 14px; height: 14px; border-radius: 50%; border: 1.5px solid var(--red); animation: pwBead 2s ease-in-out infinite; }
+.ldc { display: inline-grid; color: var(--red); animation: pwPulse 1.8s ease-in-out infinite; }
+@media (prefers-reduced-motion: reduce) { .ldr, .ldb, .ldc { animation: none; } }

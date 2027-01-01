@@ -34,11 +34,29 @@ for(const file of ['privacy','support']) {
   check(hash('../public/'+path)===hash(out+'/'+path)&&read(out+'/'+path).includes(contact.email),'Update '+file+' page and rebuild');
 }
 check(!existsSync(out+'/api')&&!existsSync(out+'/sw.js'),'Native builds must exclude server and PWA code');
+// Check the same compiled API adapter in both native packages. The local
+// shell uses Capacitor's scheme, with no live-reload server configured.
+const production='https://ora-app-theta.vercel.app';
+const targets=[ios,android+'/assets'];
+for (const target of targets) {
+  const native=json(target+'/capacitor.config.json');
+  check(!native.server && native.appId===config.appId,'Check installed app settings for '+target);
+}
+let adapterFound=false;
 for(const file of readdirSync(out+'/_next/static/chunks',{recursive:true}).filter(s=>s.endsWith('.js'))){
-  const s=read(out+'/_next/static/chunks/'+file);
+  const path='/_next/static/chunks/'+file;
+  const s=read(out+path);
+  const urls=s.match(/https?:\/\/(?:[a-z0-9.-]+\.vercel\.app|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/gi) || [];
+  check(urls.every(url=>url===production),'Check content host in '+file);
+  if(s.includes(production) && s.includes('/api/today')) adapterFound=true;
+  for(const target of targets) {
+    const asset=target+'/public'+path;
+    check(existsSync(asset) && hash(asset)===hash(out+path),'Resync '+asset);
+  }
   check(!/SUPABASE_SERVICE_ROLE_KEY|GOOGLE_TTS_API_KEY|ELEVENLABS_API_KEY|signInAnonymously|prayer_logs|\/api\/carry/.test(s),'Check bundled data access in '+file);
 }
-if(!blockers.length)console.log('Local checks passed · '+(1+routeFiles.length)+' screens, synced native assets, privacy and support pages, icons, version '+version+' ('+build+'), listing lengths and bundle scan.');
+check(adapterFound,'Missing production content adapter');
+if(!blockers.length)console.log('Local checks passed · '+(1+routeFiles.length)+' top-level screens, production API, synced native assets, privacy and support pages, icons, version '+version+' ('+build+'), listing lengths and bundle scan.');
 if(requireRelease){
   check(!!contact.publisher.trim(),'Confirm and enter the publisher name');
   for(const [name,approved] of Object.entries(json('store/approvals.json'))) check(approved===true,'Pending review: '+name);
