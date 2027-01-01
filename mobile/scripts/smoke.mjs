@@ -273,6 +273,16 @@ try{
     await go('/pray'); await go('/playlist');
     await button('Take Our Father out').click();
     await button('Add your first prayer').waitFor();
+    // A retired entry must not offset edits on the next prayer or its duplicates.
+    await page.evaluate(()=>localStorage.setItem('ora-playlist',JSON.stringify(['retired-id','our-father','hail-mary','our-father'])));
+    await page.goto(url);
+    await go('/pray'); await go('/playlist');
+    const saved=()=>page.evaluate(()=>JSON.parse(localStorage.getItem('ora-playlist')));
+    await button('Move Hail Mary up').click();
+    assert.deepEqual(await saved(),['hail-mary','our-father','our-father']);
+    await button('Move Hail Mary down').click();
+    await button('Take Hail Mary out').click();
+    assert.deepEqual(await saved(),['our-father','our-father']);
     assert.deepEqual(issues,[]);
     console.log(name,'PASS · welcome, local name, two-way ticks, widget day requests, Gospel read and listen, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
     await page.close();
