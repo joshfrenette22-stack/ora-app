@@ -1,10 +1,12 @@
 "use client";
 
-// The wave (design/boards/Wave.html). Each stroke is the loudness of the voice at that
-// instant, taken from the sound itself (lib/waveform.ts measures it, 30 times a second).
-// It slides past a red line, and what has been read turns red.
+// The wave. Each stroke is the loudness of the voice at that instant, taken from the
+// sound itself (lib/waveform.ts measures it, 30 times a second). The reader chooses how
+// it is drawn (lib/waveStyle.ts): a recorder taking the voice down, a pen line, a level
+// meter, or the first design, where the whole passage slides past a red line.
 
 import { useEffect, useRef, useSyncExternalStore } from "react";
+import { useWaveStyle, type WaveStyle } from "@/lib/waveStyle";
 
 /** The red line stands about a third of the way along, as on the boards. */
 const LINE_AT = 0.34;
@@ -23,10 +25,10 @@ export function useReducedMotion(): boolean {
   return useSyncExternalStore(watchMotion, () => !!window.matchMedia?.(QUERY).matches, () => false);
 }
 
-interface Inks { ink: string; red: string }
+interface Inks { ink: string; red: string; edge: string }
 function inksOf(el: Element): Inks {
   const s = getComputedStyle(el);
-  return { ink: s.getPropertyValue("--ink").trim() || "#1C1815", red: s.getPropertyValue("--red").trim() || "#A51D17" };
+  return { ink: s.getPropertyValue("--ink").trim() || "#1C1815", red: s.getPropertyValue("--red").trim() || "#A51D17", edge: s.getPropertyValue("--edge").trim() || "#CBBFA6" };
 }
 
 function stroke(c: CanvasRenderingContext2D, x: number, level: number, h: number) {
@@ -34,7 +36,115 @@ function stroke(c: CanvasRenderingContext2D, x: number, level: number, h: number
   c.fillRect(Math.round(x), Math.round((h - tall) / 2), STROKE, tall);
 }
 
-/** The strokes as they slide: the one being said stands on the red line. */
+/** A stroke round at both ends, standing on the middle of a band `h` tall. */
+function pill(c: CanvasRenderingContext2D, x: number, level: number, h: number, wide: number) {
+  const tall = Math.max(wide, Math.min(1, level) * (h - 2)), top = (h - tall) / 2;
+  c.beginPath();
+  if (typeof c.roundRect === "function") c.roundRect(x, top, wide, tall, wide / 2);
+  else c.rect(x, top, wide, tall);
+  c.fill();
+}
+
+/** The loudness at one instant, eased between the measures either side of it. Silence before the start. */
+function levelAt(points: number[], at: number): number {
+  if (at <= 0) return points[0] ?? 0;
+  const i = Math.min(points.length - 1, Math.floor(at));
+  const next = points[Math.min(points.length - 1, i + 1)];
+  return points[i] + (next - points[i]) * (at - i);
+}
+
+function begin(canvas: HTMLCanvasElement): { c: CanvasRenderingContext2D; w: number; h: number } | null {
+  const c = canvas.getContext("2d");
+  if (!c) return null;
+  const ratio = canvas.width / Math.max(1, canvas.clientWidth);
+  const w = canvas.clientWidth, h = canvas.clientHeight;
+  c.setTransform(ratio, 0, 0, ratio, 0, 0);
+  c.clearRect(0, 0, w, h);
+  return { c, w, h };
+}
+
+/** The faint points ahead of the line: the part not yet spoken. */
+function ahead(c: CanvasRenderingContext2D, from: number, w: number, h: number, inks: Inks) {
+  c.fillStyle = inks.edge;
+  for (let x = from + 8; x < w - 1; x += 6) c.fillRect(x, h / 2 - 0.75, 1.5, 1.5);
+}
+
+/** Recorder: the voice rises at the red line, and what has been said slides away to the left. */
+function drawRecorder(canvas: HTMLCanvasElement, points: number[], frac: number, inks: Inks) {
+  const a = begin(canvas);
+  if (!a) return;
+  const { c, w, h } = a;
+  const line = Math.round(w * 0.82), pitch = 4.5, wide = 2.5;
+  // Two measures to a stroke: fifteen strokes a second, the pace of a recorder's wave.
+  const here = Math.max(0, Math.min(1, frac)) * points.length, at = here / 2, now = Math.floor(at);
+  ahead(c, line, w, h, inks);
+  c.fillStyle = inks.ink;
+  for (let k = Math.max(0, now - Math.ceil(line / pitch) - 1); k < now; k++) {
+    const x = line - (at - k) * pitch;
+    // The oldest strokes fade out at the left edge.
+    c.globalAlpha = Math.max(0, Math.min(1, (x + pitch) / 22));
+    pill(c, x, Math.max(points[k * 2] ?? 0, points[k * 2 + 1] ?? 0), h, wide);
+  }
+  c.globalAlpha = 1;
+  c.fillStyle = inks.red;
+  pill(c, line - 2, levelAt(points, here), h, 3.5);
+}
+
+/** Pen line: one unbroken line of ink, and a red pen point that swells with the voice. */
+function drawPen(canvas: HTMLCanvasElement, points: number[], frac: number, inks: Inks) {
+  const a = begin(canvas);
+  if (!a) return;
+  const { c, w, h } = a;
+  const line = Math.round(w * 0.82), mid = h / 2, perPx = 30 / 62; // measures to a pixel: 62 px a second
+  const here = Math.max(0, Math.min(1, frac)) * points.length;
+  ahead(c, line, w, h, inks);
+  const half = (x: number) => Math.max(0.6, levelAt(points, here - (line - x) * perPx) * (h / 2 - 1));
+  c.beginPath();
+  c.moveTo(0, mid - half(0));
+  for (let x = 1.5; x <= line; x += 1.5) c.lineTo(x, mid - half(x));
+  for (let x = line; x >= 0; x -= 1.5) c.lineTo(x, mid + half(x));
+  c.closePath();
+  c.fillStyle = inks.ink;
+  c.fill();
+  // The oldest of the line fades out at the left edge.
+  c.globalCompositeOperation = "destination-out";
+  const fade = c.createLinearGradient(0, 0, 26, 0);
+  fade.addColorStop(0, "rgba(0,0,0,1)");
+  fade.addColorStop(1, "rgba(0,0,0,0)");
+  c.fillStyle = fade;
+  c.fillRect(0, 0, 26, h);
+  c.globalCompositeOperation = "source-over";
+  c.fillStyle = inks.red;
+  c.beginPath();
+  c.arc(line, mid, 2.5 + levelAt(points, here) * Math.min(5, h / 6), 0, Math.PI * 2);
+  c.fill();
+}
+
+/** Meter: nothing slides. Strokes in the middle rise and fall with the voice, and a red rule shows how far it has read. */
+function drawMeter(canvas: HTMLCanvasElement, points: number[], frac: number, inks: Inks) {
+  const a = begin(canvas);
+  if (!a) return;
+  const { c, w, h } = a;
+  const part = Math.max(0, Math.min(1, frac)), here = part * points.length;
+  const pitch = 7, wide = 3, count = Math.max(5, Math.min(31, Math.floor(w / 9) | 1)), start = (w - count * pitch + (pitch - wide)) / 2, room = h - 5;
+  for (let i = 0; i < count; i++) {
+    const d = Math.abs(i - (count - 1) / 2) / ((count - 1) / 2);
+    // Each stroke hears the voice a moment after the one nearer the middle, so a swell spreads outward.
+    const level = levelAt(points, here - d * 3.6) * (1 - 0.55 * d * d) * (0.82 + 0.18 * Math.sin(i * 12.9898 + here * 0.3));
+    c.fillStyle = d < 0.12 ? inks.red : inks.ink;
+    pill(c, start + i * pitch, level, room + 2, wide);
+  }
+  c.fillStyle = inks.edge;
+  c.fillRect(0, h - 2, w, 2);
+  c.fillStyle = inks.red;
+  c.fillRect(0, h - 2, w * part, 2);
+}
+
+const DRAW: Record<WaveStyle, (canvas: HTMLCanvasElement, points: number[], frac: number, inks: Inks) => void> = {
+  recorder: drawRecorder, pen: drawPen, meter: drawMeter, classic: drawSliding,
+};
+
+/** Classic: the strokes as they slide, the one being said standing on the red line. */
 function drawSliding(canvas: HTMLCanvasElement, points: number[], frac: number, inks: Inks) {
   const c = canvas.getContext("2d");
   if (!c) return;
@@ -84,15 +194,19 @@ export interface VoiceWaveProps {
   /** Waiting for the sound: beads fill instead. */
   loading: boolean;
   height?: number;
+  /** Draw it this way, whatever the reader chose (the samples in Settings). */
+  style?: WaveStyle;
 }
 
 /**
- * Playing: the strokes slide past the red line. Paused: they hold still where the voice
- * stopped. Preparing: beads fill. A passage the app doesn't measure (a long one, or one
+ * Playing: the wave moves with the voice, in the way the reader chose. Paused: it holds
+ * still where the voice stopped. Preparing: beads fill. A passage the app doesn't measure (a long one, or one
  * read by the phone's own voice): a plain red rule fills from the left.
  */
-export function VoiceWave({ envelope, getPlayFrac, playing, loading, height = 48 }: VoiceWaveProps) {
+export function VoiceWave({ envelope, getPlayFrac, playing, loading, height = 48, style }: VoiceWaveProps) {
   const reduce = useReducedMotion();
+  const chosen = useWaveStyle();
+  const drawAs = DRAW[style ?? chosen];
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const fracRef = useRef(getPlayFrac);
   useEffect(() => { fracRef.current = getPlayFrac; });
@@ -112,7 +226,7 @@ export function VoiceWave({ envelope, getPlayFrac, playing, loading, height = 48
     const draw = () => {
       // Night pages may be switched while it plays.
       if (frames++ % 30 === 0) inks = inksOf(canvas);
-      (reduce ? drawStill : drawSliding)(canvas, envelope, fracRef.current(), inks);
+      (reduce ? drawStill : drawAs)(canvas, envelope, fracRef.current(), inks);
     };
     const loop = () => { draw(); raf = requestAnimationFrame(loop); };
     fit();
@@ -123,7 +237,7 @@ export function VoiceWave({ envelope, getPlayFrac, playing, loading, height = 48
     const sized = typeof ResizeObserver === "undefined" ? null : new ResizeObserver(() => { fit(); frames = 0; draw(); });
     sized?.observe(canvas);
     return () => { cancelAnimationFrame(raf); if (timer) clearInterval(timer); sized?.disconnect(); };
-  }, [drawn, envelope, playing, reduce]);
+  }, [drawn, envelope, playing, reduce, drawAs]);
 
   if (loading) {
     return (

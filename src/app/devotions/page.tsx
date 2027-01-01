@@ -17,7 +17,7 @@ type DevotionKey = keyof typeof DEVOTIONS;
 type Block = (typeof DEVOTIONS)[DevotionKey]["blocks"][number];
 
 // The Angelus leads: it is the most prayed.
-const ORDER: DevotionKey[] = ["angelus", "michael", "memorare"];
+const ORDER: DevotionKey[] = ["angelus", "michael", "memorare", "eternal"];
 
 /** The plate at the head of each devotion, its size on the page, and the line under it. */
 const HEAD: Record<DevotionKey, { plate: PlateKey; width: number; height: number; alt?: string; caption: string; size?: number }> = {
@@ -25,6 +25,7 @@ const HEAD: Record<DevotionKey, { plate: PlateKey; width: number; height: number
   regina: { plate: "angelus", width: 170, height: 236, caption: "From Easter to Pentecost, in place of the Angelus" },
   michael: { plate: "michael", width: 170, height: 236, caption: DEVOTIONS.michael.sub },
   memorare: { plate: "motherofgod", width: 150, height: 258, caption: DEVOTIONS.memorare.sub },
+  eternal: { plate: "allsouls", width: 170, height: 223, caption: "For the dead, and when passing a graveyard" },
 };
 
 function segmentsFor(blocks: readonly Block[], title: string): NarrationSegment[] {
@@ -144,7 +145,7 @@ export default function DevotionsPage() {
         ))}
         <Link href="/divine-mercy" style={ROW}><RowWords line="Chaplet · at three o’clock" title="Divine Mercy" /></Link>
         <Link href="/holy-face" style={ROW}><RowWords line="Chaplet · bead by bead" title="Chaplet of the Holy Face" /></Link>
-        <Link href="/auxilium" style={ROW}><RowWords line="Help of Christians · daily" title="Auxilium Christianorum" /></Link>
+        <Link href="/protection" style={ROW}><RowWords line="St. Michael · two litanies" title="Prayers for Protection" /></Link>
         <Link href="/practice-love" style={ROW}><RowWords line="Audiobook · St. Alphonsus Liguori" title="The Practice of the Love of Jesus Christ" /></Link>
       </div>
     </Page>

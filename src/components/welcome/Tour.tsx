@@ -2,6 +2,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Dots, keepTabInside } from "./parts";
+import { useTheme } from "@/components/ThemeProvider";
 
 /* The tour: six notes, each lighting one part of the real page behind it
    (design/boards/Tour1.html to Tour6.html). A part is found by its data-tour mark.
@@ -16,11 +17,14 @@ interface Note {
   text: string;
   /** How far the red rule stands off the part, across and down. */
   off?: [number, number];
+  /** The one control the note is about. When the whole part and the note cannot both
+   *  be seen, this alone is lit, just under the note. */
+  key?: string;
 }
 
 const NOTES: Note[] = [
-  { path: "/", mark: "hour", title: "The prayer for this hour", text: "Each time you open the book it offers the prayer that fits the hour. Press Begin and it leads you through." },
-  { path: "/", mark: "day", title: "Your day", text: "Four things to pray. Tick each one as you finish." },
+  { path: "/", mark: "hour", title: "The prayer for this hour", text: "Each time you open the book it offers the prayer that fits the hour. Press Begin and it leads you through.", key: "[data-on] a.btn" },
+  { path: "/", mark: "day", title: "Your day", text: "Four things to pray. Tick each one as you finish.", key: "div" },
   { path: "/pray", mark: "nav-cross", title: "Every prayer", text: "The Rosary, the Hours, the chaplets and the devotions are all here, like the contents of a missal.", off: [-3, 3] },
   { path: "/readings", mark: "listen", title: "The book reads aloud", text: "Press Listen and a voice reads the page. Each word lights as it is spoken." },
   { path: "/calendar", mark: "nav-cal", title: "The Church year", text: "Every feast, fast and holy day, with its colour. Tap a day to see its saint and its Mass.", off: [-3, 3] },
@@ -68,6 +72,8 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
   const pathname = usePathname();
   const router = useRouter();
   const note = at == null ? null : NOTES[at];
+  // The note is set in the size of words the reader chose, a little held back so it still fits a small phone.
+  const grown = Math.min(useTheme().textSize, typeof window !== "undefined" && window.innerHeight < 640 ? 1.15 : 1.3);
 
   useEffect(() => {
     const begin = () => setAt(0);
@@ -90,6 +96,7 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
   useEffect(() => {
     if (at == null || !note || !there) return;
     let brought = false, eased = false;
+    let lit: HTMLElement | null = null;
     function look() {
       let part: Seen["part"] = null;
       try {
@@ -109,11 +116,19 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
             eased = true;
             const room = high + GAP + 8;
             if (r.top - dy < room && window.innerHeight - r.bottom - dy < room) {
-              const bar = document.querySelector(".pw-bottomnav")?.getBoundingClientRect().height ?? 0;
-              page.scrollTop += r.bottom + dy - (window.innerHeight - bar - 10);
-              r = el.getBoundingClientRect();
+              const key = note!.key ? el.querySelector<HTMLElement>(note!.key) : null;
+              if (key) {
+                // The note takes the top of the screen and the control sits just under it.
+                lit = key;
+                page.scrollTop += key.getBoundingClientRect().top - dy - (8 + high + GAP);
+              } else {
+                const bar = document.querySelector(".pw-bottomnav")?.getBoundingClientRect().height ?? 0;
+                page.scrollTop += r.bottom + dy - (window.innerHeight - bar - 10);
+              }
             }
           }
+          if (lit && !lit.isConnected) lit = null;
+          r = (lit ?? el).getBoundingClientRect();
           part = { left: Math.round(r.left - dx), top: Math.round(r.top - dy), width: Math.round(r.width + 2 * dx), height: Math.round(r.height + 2 * dy) };
         }
       } catch { part = null; }
@@ -187,7 +202,7 @@ export function Tour({ onEnd }: { onEnd?: () => void }) {
       <div ref={measure} className="pw-note" role="dialog" aria-modal="true" aria-label={`A short tour, note ${at + 1} of ${NOTES.length}`} aria-describedby="pw-note-text"
         tabIndex={-1} onKeyDown={keepTabInside} style={{ left, top, width, visibility: noteTall ? "visible" : "hidden" }}>
         {tip && <span aria-hidden="true" className={`pw-note-tip ${tip.side}`} style={{ left: tip.left }} />}
-        <div className="pw-note-in">
+        <div className="pw-note-in" style={{ zoom: grown }}>
           <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
             <span className="caps red">A short tour</span>
             <Dots at={at + 1} of={NOTES.length} size={9} gap={7} label={`Note ${at + 1} of ${NOTES.length}`} />

@@ -19,6 +19,8 @@
 }
 .pw-framed-body { flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column; gap: 16px; }
 .pw-framed-body > * { flex-shrink: 0; }
+/* After the reader has chosen a size of words, the pages that follow are set in it. */
+.pw-framed-sized .pw-framed-body > *, .pw-framed-sized .pw-framed-foot > * { zoom: var(--text-zoom, 1); }
 .pw-framed-foot { flex-shrink: 0; display: flex; flex-direction: column; gap: 16px; padding-top: 14px; }
 @media (min-height: 1000px) { .pw-framed { justify-content: center; } }
 @media (max-width: 359px) {

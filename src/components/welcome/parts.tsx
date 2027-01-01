@@ -42,11 +42,11 @@ export function keepTabInside(e: React.KeyboardEvent<HTMLElement>) {
 
 /** A framed page over the whole screen. What is in `foot` stays in reach while the
  *  rest scrolls inside the frame. Focus moves to the page when it opens. */
-export function Framed({ label, children, foot, gap = 16, center = false }: { label: string; children: ReactNode; foot: ReactNode; gap?: number; center?: boolean }) {
+export function Framed({ label, children, foot, gap = 16, center = false, sized = false }: { label: string; children: ReactNode; foot: ReactNode; gap?: number; center?: boolean; /** Set in the size of words the reader chose. */ sized?: boolean }) {
   const page = useRef<HTMLDivElement>(null);
   useEffect(() => { page.current?.focus(); }, []);
   return (
-    <div className="pw-framed fx" role="dialog" aria-modal="true" aria-label={label}>
+    <div className={sized ? "pw-framed pw-framed-sized fx" : "pw-framed fx"} role="dialog" aria-modal="true" aria-label={label}>
       <div className="pw-framed-out">
         <div className="pw-framed-in" tabIndex={-1} ref={page} onKeyDown={keepTabInside}>
           <div className="pw-framed-body" style={{ gap, ...(center ? { alignItems: "center", textAlign: "center" } : null) }}>{children}</div>

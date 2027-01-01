@@ -1,0 +1,35 @@
+{
+  "name": "prayer-warrior-mobile",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "engines": {
+    "node": ">=24"
+  },
+  "dependencies": {
+    "@capacitor/android": "9.2.1",
+    "@capacitor/app": "9.0.3",
+    "@capacitor/cli": "9.2.1",
+    "@capacitor/core": "9.2.1",
+    "@capacitor/ios": "9.2.1",
+    "@capacitor/local-notifications": "9.0.1"
+  },
+  "devDependencies": {
+    "playwright-core": "1.66.1"
+  },
+  "scripts": {
+    "build": "node scripts/pages.mjs && node scripts/build.mjs && cap sync",
+    "assets": "node scripts/assets.mjs",
+    "test": "node scripts/smoke.mjs",
+    "check": "node scripts/check.mjs",
+    "preflight": "node scripts/check.mjs --release",
+    "ios": "cap open ios",
+    "android": "cap open android",
+    "galaxy": "cd android && ./gradlew :app:assembleRelease",
+    "archive:iphone": "bash scripts/archive-iphone.sh",
+    "sign:galaxy": "bash scripts/sign-galaxy.sh",
+    "test:iphone": "bash scripts/test-iphone.sh",
+    "test:android": "bash scripts/test-android.sh",
+    "test:cloud": "bash scripts/cloud-test.sh"
+  }
+}

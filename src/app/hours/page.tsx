@@ -199,7 +199,7 @@ export default function HoursPage() {
                 key={h.name} type="button" onClick={() => pickHour(h.name)} aria-pressed={on}
                 style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, width: "100%", minHeight: 62, padding: "10px 0", border: 0, borderTop: "1px solid var(--edge)", background: "none", textAlign: "left", fontSize: "inherit", lineHeight: "inherit", color: on ? "var(--red)" : "var(--ink)" }}
               >
-                <span>
+                <span style={{ whiteSpace: "normal", minWidth: 0 }}>
                   <span className="sc" style={{ display: "block", fontSize: 23, fontWeight: on ? 700 : 500, lineHeight: 1.15 }}>{h.name}</span>
                   <span className={on ? undefined : "soft"} style={{ fontSize: 17, fontStyle: "italic" }}>{h.en}</span>
                 </span>

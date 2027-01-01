@@ -88,7 +88,9 @@ button { font-family: inherit; color: inherit; cursor: pointer; }
 /* On a short phone the plate shrinks, then steps aside. The prayer text never shrinks.
    Only on framed pages (.fx), which must fit the screen. */
 @media (max-height: 720px) {
-  .fx figure .fr, .fx .plate { height: 104px !important; width: auto !important; aspect-ratio: 3/4; }
+  /* The frame keeps the shape of its own engraving. */
+  .fx figure .fr, .fx .plate { height: 104px !important; width: auto !important; }
+  .fx .plate .eng { width: auto; }
   .fx figure figcaption { display: none; }
   .fx .h1 { font-size: 27px; }
 }

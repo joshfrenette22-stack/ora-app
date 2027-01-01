@@ -1,0 +1,62 @@
+name: Prayer Warrior test builds
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: mobile-test-${{ github.ref }}
+  cancel-in-progress: true
+jobs:
+  compile:
+    name: ${{ matrix.platform }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: iPhone
+            os: macos-26
+          - platform: Galaxy
+            os: ubuntu-latest
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            mobile/package-lock.json
+      - run: npm ci --no-audit && npm --prefix mobile ci --no-audit
+      - run: npm --prefix mobile run build && npm --prefix mobile run check
+      - name: Build iPhone and launch it in Simulator
+        if: runner.os == 'macOS'
+        working-directory: mobile
+        run: bash scripts/test-iphone.sh
+      - uses: actions/setup-java@v5
+        if: runner.os == 'Linux'
+        with:
+          distribution: temurin
+          java-version: '21'
+      - name: Install Android SDK and build Galaxy APKs
+        if: runner.os == 'Linux'
+        working-directory: mobile
+        run: |
+          sdkmanager --install "build-tools;37.0.0" "platform-tools"
+          if sdkmanager --list | grep 'platforms;android-37.0 ' >/dev/null; then
+            sdkmanager --install "platforms;android-37.0"
+          else
+            sdkmanager --install "platforms;android-37"
+          fi
+          bash scripts/test-android.sh
+      - name: Save test files
+        if: always()
+        uses: actions/upload-artifact@v6
+        with:
+          name: Prayer-Warrior-${{ matrix.platform }}-${{ github.run_number }}
+          path: mobile/artifacts/cloud/
+          if-no-files-found: warn
+          retention-days: 7

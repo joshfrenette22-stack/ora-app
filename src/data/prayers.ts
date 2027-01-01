@@ -3,7 +3,7 @@
  *  an optional `category` for the picker UI, and an optional illustration. */
 
 import { ROSARY_PRAYERS, DEVOTIONS } from "./content";
-import { auxiliumEverydayText } from "./auxilium";
+import { protectionText } from "./protection";
 import { DIVINE_MERCY_STEPS } from "./divineMercy";
 import type { IllustrationKey } from "@/lib/illustrations";
 
@@ -120,10 +120,10 @@ export const PRAYER_CATALOG: Prayer[] = [
     illustration: "devotion-memorare",
   },
   {
-    id: "auxilium-christianorum",
-    title: "Auxilium Christianorum",
-    sub: "Help of Christians · daily prayers",
-    text: auxiliumEverydayText(),
+    id: "prayers-for-protection",
+    title: "Prayers for Protection",
+    sub: "St. Michael · two litanies",
+    text: protectionText(),
     category: "Devotion",
     lucide: "shield",
     illustration: "devotion-st-michael",
@@ -214,7 +214,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     id: "eternal-rest",
     title: "Eternal Rest",
     sub: "For the Faithful Departed",
-    text: "Eternal rest grant unto them, O Lord, and let perpetual light shine upon them. May the souls of all the faithful departed, through the mercy of God, rest in peace. Amen.",
+    text: devotionText("eternal"),
     category: "Daily",
     lucide: "candle",
   },

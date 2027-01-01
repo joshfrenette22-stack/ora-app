@@ -1,0 +1,253 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications as notices, type LocalNotificationSchema, type Weekday } from "@capacitor/local-notifications";
+import { REMINDERS } from "@/lib/reminders";
+import { Pattee } from "@/components/Missal";
+
+const STORAGE = "pw-local-reminders-v2";
+const LEGACY = "pw-local-reminders-v1";
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// Both UNCalendarNotificationTrigger and Android Calendar count Sunday as 1.
+const EVERY_DAY = DAYS.map((_, i) => (i + 1) as Weekday);
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+type Choice = { time: string; days: Weekday[] };
+type Choices = Record<string, Choice>;
+type Preferences = { choices: Choices; showNames: boolean };
+// What the card shows for every prayer, on or off. Turning a prayer off keeps its time and days.
+type Draft = Choice & { on: boolean };
+type Drafts = Record<string, Draft>;
+
+// Keep the existing daily IDs, even if the prayer list is reordered. Weekly
+// alarms each have a separate ID so changing days cannot leave an old alert.
+const DAILY: Record<string, number> = { morning: 8100, angelus: 8101, mercy: 8102, rosary: 8103, night: 8104 };
+const weeklyId = (key: string, day: Weekday) => 8200 + 10 * (DAILY[key] - 8100) + day;
+const ownedIds = Object.keys(DAILY).flatMap(key => [DAILY[key], ...EVERY_DAY.map(day => weeklyId(key, day))]);
+
+function loadPreferences(): Preferences {
+  const choices: Choices = {};
+  try {
+    const saved = localStorage.getItem(STORAGE);
+    const data = JSON.parse(saved ?? localStorage.getItem(LEGACY) ?? "{}");
+    for (const { key } of REMINDERS) {
+      const choice = saved ? data?.choices?.[key] : { time: data?.[key], days: EVERY_DAY };
+      if (typeof choice?.time !== "string" || !TIME.test(choice.time) || !Array.isArray(choice.days)) continue;
+      const days = EVERY_DAY.filter(day => choice.days.includes(day));
+      if (days.length) choices[key] = { time: choice.time, days };
+    }
+    // Existing daily alerts showed prayer names. New installs use a discreet preview.
+    return { choices, showNames: saved ? data?.showNames === true : Object.keys(choices).length > 0 };
+  } catch {
+    return { choices: {}, showNames: false };
+  }
+}
+
+function alarms({ choices, showNames }: Preferences): LocalNotificationSchema[] {
+  const result: LocalNotificationSchema[] = [];
+  for (const { key, title } of REMINDERS) {
+    const choice = choices[key];
+    if (!choice) continue;
+    if (!TIME.test(choice.time)) throw Error("time");
+    if (!choice.days.length) throw Error("days");
+    const [hour, minute] = choice.time.split(":").map(Number);
+    // One calendar trigger for every day, or one per selected weekday. Never
+    // use a fixed 24-hour interval, which can drift after a clock change.
+    const weekdays = choice.days.length === 7 ? [undefined] : choice.days;
+    for (const weekday of weekdays) {
+      result.push({
+        id: weekday === undefined ? DAILY[key] : weeklyId(key, weekday),
+        title: "Prayer Warrior",
+        body: showNames ? title : "Time to pray.",
+        extra: { prayer: key },
+        isExactNotification: false,
+        schedule: { on: { hour, minute, second: 0, weekday }, repeats: true },
+      });
+    }
+  }
+  return result;
+}
+
+async function applyAlarms(notifications: LocalNotificationSchema[]) {
+  // Both native plugins replace matching IDs. Never cancel unrelated notifications.
+  if (notifications.length) await notices.schedule({ notifications });
+  const keep = new Set(notifications.map(n => n.id));
+  const removed = ownedIds.filter(id => !keep.has(id)).map(id => ({ id }));
+  if (removed.length) await notices.cancel({ notifications: removed });
+}
+
+const usual = (): Drafts => Object.fromEntries(REMINDERS.map(({ key, time }) => [key, { time, days: EVERY_DAY, on: false }]));
+
+function loadDrafts(): { drafts: Drafts; showNames: boolean } {
+  const { choices, showNames } = loadPreferences();
+  const drafts = usual();
+  try {
+    // The times and days of prayers that were saved switched off.
+    const off = JSON.parse(localStorage.getItem(STORAGE) ?? "{}")?.off;
+    for (const { key } of REMINDERS) {
+      const kept = off?.[key];
+      if (typeof kept?.time !== "string" || !TIME.test(kept.time) || !Array.isArray(kept.days)) continue;
+      const days = EVERY_DAY.filter(day => kept.days.includes(day));
+      if (days.length) drafts[key] = { time: kept.time, days, on: false };
+    }
+  } catch { /* the usual times stand */ }
+  for (const key of Object.keys(choices)) drafts[key] = { ...choices[key], on: true };
+  return { drafts, showNames };
+}
+
+/** Only the prayers that are switched on are scheduled. */
+function chosen(drafts: Drafts): Choices {
+  const choices: Choices = {};
+  for (const { key } of REMINDERS) if (drafts[key].on) choices[key] = { time: drafts[key].time, days: drafts[key].days };
+  return choices;
+}
+
+function clock(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+// The card measures itself: when a time cannot sit beside the longest prayer name, every
+// time goes under its name, so the list keeps one layout.
+const CSS = `
+.pwr { border: 1px solid var(--ink); padding: 3px; margin: 0; min-width: 0; }
+.pwr-in { border: 1px solid var(--ink); padding: 8px 8px 12px; container-type: inline-size; }
+.pwr-item { padding: 4px 0; border-bottom: 1px solid var(--edge); }
+.pwr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pwr-name { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; min-width: 0; font-size: 20px; line-height: 1.2; }
+.pwr-name input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.pwr-name input:focus-visible + .ck { outline: 2px solid var(--red); outline-offset: 2px; }
+.pwr-time {
+  box-sizing: border-box; min-height: 44px; min-width: 7.4em; padding: 0 10px; margin: 0; flex-shrink: 0;
+  border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 18px; text-align: left; -webkit-appearance: none; appearance: none;
+}
+.pwr-time-off { flex-shrink: 0; font-size: 17px; font-style: italic; color: var(--soft); white-space: nowrap; }
+/* Seven across where each day keeps a full finger's width; else four and three; else as many as fit. */
+.pwr-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 3px; margin: 4px 0 10px; }
+@container (min-width: 188px) { .pwr-days { grid-template-columns: repeat(4, 1fr); } }
+@container (min-width: 326px) { .pwr-days { grid-template-columns: repeat(7, 1fr); } }
+.pwr-day {
+  min-height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 17px; font-variant-caps: small-caps; white-space: nowrap;
+}
+.pwr-day[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.pwr-note { font-size: 17px; line-height: 1.35; margin: 12px 0; }
+@container (max-width: 350px) {
+  .pwr-row { flex-direction: column; align-items: stretch; gap: 0; }
+  .pwr-time-off { margin: -6px 0 8px 36px; align-self: flex-start; }
+  .pwr-time { margin: 0 0 8px 36px; align-self: flex-start; min-width: 0; width: 8em; max-width: calc(100% - 36px); }
+}
+@container (max-width: 200px) {
+  .pwr-time-off { margin-left: 0; }
+  .pwr-time { margin-left: 0; max-width: 100%; }
+}
+`;
+
+export function ReminderPicker() {
+  const [drafts, setDrafts] = useState<Drafts>(usual);
+  const [showNames, setShowNames] = useState(false);
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [android, setAndroid] = useState(false);
+  useEffect(() => {
+    const kept = loadDrafts();
+    setDrafts(kept.drafts);
+    setShowNames(kept.showNames);
+    setAndroid(Capacitor.getPlatform() === "android");
+  }, []);
+
+  function change(key: string, next: Partial<Draft>) {
+    const draft = { ...drafts[key], ...next };
+    // A prayer switched back on with no day left starts again from every day.
+    if (next.on && !draft.days.length) draft.days = EVERY_DAY;
+    setDrafts({ ...drafts, [key]: draft });
+    setNote("");
+  }
+
+  async function save() {
+    if (!Capacitor.isNativePlatform()) { setNote("Save reminders in the installed app."); return; }
+    setBusy(true);
+    const previous = loadPreferences();
+    const prefs: Preferences = { choices: chosen(drafts), showNames };
+    try {
+      const notifications = alarms(prefs);
+      // Turning all reminders off must still work after permission is revoked.
+      if (notifications.length && (await notices.requestPermissions()).display !== "granted") {
+        setNote("Allow notifications in your phone settings, then save again.");
+        return;
+      }
+      try {
+        await applyAlarms(notifications);
+        const off: Choices = {};
+        for (const { key } of REMINDERS) if (!drafts[key].on) off[key] = { time: drafts[key].time, days: drafts[key].days };
+        localStorage.setItem(STORAGE, JSON.stringify({ ...prefs, off }));
+      } catch {
+        // A partially accepted batch must not leave daily and weekly copies.
+        await applyAlarms(alarms(previous)).catch(() => {});
+        setNote("Could not save reminders. Check notification settings and try again.");
+        return;
+      }
+      const weekly = notifications.some(n => n.schedule?.on?.weekday !== undefined);
+      setNote(!notifications.length ? "All daily reminders are off." : weekly ? "Reminders saved for your chosen days." : "Daily reminders saved on this phone.");
+    } catch (error) {
+      if (error instanceof Error && error.message === "time") setNote("Choose a time for each selected prayer.");
+      else if (error instanceof Error && error.message === "days") setNote("Choose at least one day for each selected prayer.");
+      else setNote("Check notification settings and save again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    // The red heading above the card names it on the page; this name is for screen readers.
+    <fieldset className="pwr" aria-label="Prayer reminders" disabled={busy}>
+      <style>{CSS}</style>
+      <div className="pwr-in">
+        {REMINDERS.map(({ key, title }) => {
+          const draft = drafts[key];
+          return (
+            <div key={key} className="pwr-item">
+              <div className="pwr-row">
+                <label className="pwr-name">
+                  <input type="checkbox" checked={draft.on} onChange={e => change(key, { on: e.target.checked })} />
+                  <span className="ck" aria-hidden="true">{draft.on && <Pattee size={13} />}</span>
+                  <span>{title}</span>
+                </label>
+                {draft.on ? (
+                  <input className="pwr-time" type="time" aria-label={"Time for " + title} value={draft.time}
+                    onChange={e => change(key, { time: e.target.value })} />
+                ) : <span className="pwr-time-off">{clock(draft.time)}</span>}
+              </div>
+              {draft.on && (
+                <div role="group" aria-label={"Days for " + title} className="pwr-days">
+                  {EVERY_DAY.map(day => {
+                    const on = draft.days.includes(day);
+                    const label = DAYS[day - 1];
+                    return (
+                      <button key={day} type="button" className="pwr-day" aria-pressed={on} aria-label={label}
+                        onClick={() => change(key, { days: on ? draft.days.filter(d => d !== day) : EVERY_DAY.filter(d => d === day || draft.days.includes(d)) })}>
+                        {label.slice(0, 2)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <label className="pwr-name" style={{ fontSize: 18, marginTop: 4 }}>
+          <input type="checkbox" checked={showNames} onChange={e => { setShowNames(e.target.checked); setNote(""); }} />
+          <span className="ck" aria-hidden="true">{showNames && <Pattee size={13} />}</span>
+          <span>Show prayer names on my lock screen</span>
+        </label>
+        <p className="pwr-note">
+          Tick a prayer to choose its time and days, then save. Untick it and save to turn it off.
+          {android && " Android may delay reminders to save battery."}
+        </p>
+        <button type="button" className="btn" style={{ width: "100%" }} onClick={save}>{busy ? "Saving…" : "Save reminders"}</button>
+        <p role="status" className="rub" style={{ fontSize: 17, marginTop: note ? 10 : 0 }}>{note}</p>
+      </div>
+    </fieldset>
+  );
+}

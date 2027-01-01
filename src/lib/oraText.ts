@@ -8,7 +8,7 @@
 // Something new to read aloud has to be added here too, or it will be read by the
 // listener's own device instead of the chosen voice.
 
-import { AUXILIUM_CONCLUDING, AUXILIUM_DAILY, AUXILIUM_PROPERS, auxBlockSpeech } from "@/data/auxilium";
+import { PROTECTION, protBlockSpeech } from "@/data/protection";
 import { DEVOTIONS } from "@/data/content";
 import { DIVINE_MERCY_STEPS } from "@/data/divineMercy";
 import { HOLY_FACE_STEPS } from "@/data/holyFace";
@@ -44,7 +44,7 @@ export function fixedTexts(): Set<string> {
     ...Object.values(DEVOTIONS).flatMap((d) => (d.blocks as readonly { type: string; text?: string }[]).map((b) => b.text)),
     ...HOLY_FACE_STEPS.map((s) => s.speech),
     ...DIVINE_MERCY_STEPS.map((s) => s.speech),
-    ...[AUXILIUM_DAILY, ...Object.values(AUXILIUM_PROPERS).map((p) => p.blocks), AUXILIUM_CONCLUDING].flatMap((b) => b.map(auxBlockSpeech)),
+    ...PROTECTION.map(protBlockSpeech),
     ...PRACTICE_LOVE.chapters.flatMap((c) => chapterSegments(PRACTICE_LOVE, c).map((s) => s.text)),
     // Shown when a day has no readings of its own.
     ...[0, 1, 2, 3, 4, 5, 6].flatMap((i) => massSpeeches(readingsForDate(new Date(Date.UTC(2028, 0, 1 + i))))),

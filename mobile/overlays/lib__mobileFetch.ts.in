@@ -1,0 +1,40 @@
+import { Capacitor, CapacitorHttp, registerPlugin } from "@capacitor/core";
+
+const origin = "https://ora-app-theta.vercel.app";
+const paths = new Set(["/api/today", "/api/readings", "/api/calendar", "/api/saints", "/api/hours", "/api/tts"]);
+// Widget reads use the existing host/path checks plus a date-only transport.
+// Both native implementations disable redirects, cookies and authentication.
+export const missal = registerPlugin<{
+  publicDay(data: {date: string; endpoint: string}): Promise<{body: string}>;
+  sync(data: {iso: string; done: string[]; ack: string[]; days?: object[]}):
+    Promise<{changes: {id: string; iso: string; key: string; on: boolean}[]}>;
+}>("MissalWidgets");
+
+export async function mobileFetch(path: string, options: {signal?: AbortSignal; widget?: boolean} = {}): Promise<Response> {
+  const url = new URL(path, origin);
+  if (url.origin !== origin || !paths.has(url.pathname)) throw Error("Unknown mobile endpoint");
+  if (options.widget) {
+    if ((url.pathname !== "/api/today" && url.pathname !== "/api/readings") ||
+        !/^\?date=\d{4}-\d{2}-\d{2}$/.test(url.search) || url.hash || url.username || url.password) {
+      throw Error("Unknown widget request");
+    }
+    const {body} = await missal.publicDay({date: url.search.slice(6), endpoint: url.pathname});
+    return new Response(body, {headers: {"Content-Type": "application/json"}});
+  }
+  if (!Capacitor.isNativePlatform()) return fetch(url.href, options);
+  const audio = url.pathname === "/api/tts" && !url.searchParams.has("probe");
+  const signal = options.signal;
+  signal?.throwIfAborted();
+  const result = await CapacitorHttp.get({
+    url: url.href, responseType: audio ? "arraybuffer" : "text",
+    connectTimeout: 12000, readTimeout: audio ? 55000 : 20000, disableRedirects: true
+  });
+  signal?.throwIfAborted();
+  let body: BodyInit | null = null;
+  if (![204,205,304].includes(result.status)) {
+    if (audio && result.status === 200) {
+      body = Uint8Array.from(atob(result.data), x => x.charCodeAt(0));
+    } else body = typeof result.data === "string" ? result.data : JSON.stringify(result.data);
+  }
+  return new Response(body, {status: result.status, headers: { "Content-Type": audio ? "audio/mpeg" : "application/json" }});
+}

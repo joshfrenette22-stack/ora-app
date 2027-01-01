@@ -15,8 +15,8 @@ const CACHE = `ora-${BUILD}`;
 /** Every page of the app. `node scripts/check-no-signal.mjs` checks none is missing. */
 const PAGES = [
   "/", "/pray", "/readings", "/calendar", "/saints", "/hours", "/rosary", "/divine-mercy", "/holy-face",
-  "/devotions", "/auxilium", "/confession", "/practice-love", "/playlist", "/settings",
-  "/settings/voice", "/settings/you", "/settings/code", "/settings/reminder", "/settings/privacy", "/settings/delete", "/settings/about", "/settings/contact",
+  "/devotions", "/protection", "/confession", "/practice-love", "/playlist", "/settings",
+  "/settings/voice", "/settings/you", "/settings/account", "/settings/terms", "/settings/code", "/settings/reminder", "/settings/privacy", "/settings/delete", "/settings/about", "/settings/contact",
 ];
 const TEXTS = ["/api/today", "/api/readings", "/api/saints", "/api/hours", "/api/calendar"];
 const DAYS_AHEAD = 7;

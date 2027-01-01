@@ -258,6 +258,7 @@ function PrayScreen({ steps, at, aloud, playing, loading, speaking, wordIndex, n
   const nextRef = useRef<HTMLButtonElement>(null);
   const hereRef = useRef<HTMLButtonElement>(null);
   const wordsRef = useRef<HTMLDivElement>(null);
+  const pageRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
     if (list) {
       hereRef.current?.scrollIntoView({ block: "center" });
@@ -266,7 +267,8 @@ function PrayScreen({ steps, at, aloud, playing, loading, speaking, wordIndex, n
       nextRef.current?.focus({ preventScroll: true });
     }
   }, [list]);
-  useEffect(() => { wordsRef.current?.scrollTo(0, 0); }, [at]);
+  // A new prayer opens at its first words. On the smallest phones the page scrolls, not the box.
+  useEffect(() => { wordsRef.current?.scrollTo(0, 0); pageRef.current?.scrollTo(0, 0); }, [at]);
 
   // Under 720 tall the plate shrinks; under 600 it steps aside. The words keep their size.
   const room = useRoom();
@@ -327,7 +329,7 @@ function PrayScreen({ steps, at, aloud, playing, loading, speaking, wordIndex, n
         <Head title={title} sub={sub}
           left={<button type="button" className="ib" aria-label="Close and keep my place" onClick={onLeave}><Ic name="x" /></button>}
           right={<button type="button" className="ib" aria-label="All the prayers" onClick={() => setList(true)}><Ic name="list" /></button>} />
-        <div className="gut" style={{ flex: 1, minHeight: 0, padding: `16px 22px ${BOTTOM}`, display: "flex", flexDirection: "column", gap: 14, overflowY: tight ? "auto" : undefined }}>
+        <div ref={pageRef} className="gut" style={{ flex: 1, minHeight: 0, padding: `16px 22px ${BOTTOM}`, display: "flex", flexDirection: "column", gap: 14, overflowY: tight ? "auto" : undefined }}>
           {plate && (
             <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6, flexShrink: 0 }}>
               <Plate name={plate.name} width={small ? "auto" : plate.width} height={small ? 104 : plate.height} style={small ? { aspectRatio: "3 / 4" } : undefined} />

@@ -1,0 +1,11 @@
+"use client";
+
+import { useEffect } from "react";
+import { useRouter } from "next/navigation";
+
+// The native edition keeps everything on the phone: accounts belong to the website.
+export default function AccountPage() {
+  const router = useRouter();
+  useEffect(() => { router.replace("/settings/you"); }, [router]);
+  return null;
+}

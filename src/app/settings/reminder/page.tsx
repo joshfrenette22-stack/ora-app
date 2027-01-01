@@ -95,9 +95,10 @@ function ReminderTime() {
             );
           })}
         </div>
-        <div style={{ display: "flex", gap: 10 }}>
-          <button type="button" className="btn btn2" style={{ flex: 1 }} onClick={leave}>Cancel</button>
-          <button type="button" className="btn" style={{ flex: 1.4 }} disabled={!days.length} onClick={set}>
+        {/* At the larger text sizes the two no longer fit side by side: they stack, and no word breaks. */}
+        <div style={{ display: "flex", flexWrap: "wrap", gap: 10 }}>
+          <button type="button" className="btn btn2" style={{ flex: "1 1 auto", whiteSpace: "nowrap" }} onClick={leave}>Cancel</button>
+          <button type="button" className="btn" style={{ flex: "1.4 1 auto", whiteSpace: "nowrap" }} disabled={!days.length} onClick={set}>
             {days.length ? `Set ${clockTime(chosen)}` : "Choose a day"}
           </button>
         </div>

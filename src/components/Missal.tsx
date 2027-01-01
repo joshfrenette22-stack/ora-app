@@ -104,15 +104,24 @@ export function Tick({ on }: { on: boolean }) {
 }
 
 /** An engraving in its ruled frame. Night pages reverse it (missal.css). */
-export function Plate({ name, width, height, alt, frame = true, className = "", style }: {
-  name: PlateKey; width: number | string; height: number | string; alt?: string; frame?: boolean; className?: string; style?: CSSProperties;
+export function Plate({ name, width, height, alt, frame = true, lazy = false, className = "", style }: {
+  name: PlateKey; width: number | string; height: number | string; alt?: string; frame?: boolean; lazy?: boolean; className?: string; style?: CSSProperties;
 }) {
   const p = PLATES[name];
+  // The frame takes the shape of its engraving, as large as the room given allows, so the
+  // picture fills it and no blank band is left inside the rule.
+  const edge = frame ? 10 : 0; // the rule and the air inside it, both sides
+  if (typeof height === "number" && (typeof width === "number" || width === "auto")) {
+    const tall = height - edge, wide = typeof width === "number" ? width - edge : Infinity;
+    const k = Math.min(wide / p.width, tall / p.height);
+    width = Math.round(p.width * k) + edge;
+    height = Math.round(p.height * k) + edge;
+  }
   return (
     <div className={`${frame ? "fr " : ""}plate ${className}`.trim()} style={{ width, height, flexShrink: 0, ...style }}>
       {/* A plain img: the plates are already small webp files, kept on the phone by the service worker. */}
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img className="eng" src={p.src} alt={alt ?? p.alt} draggable={false} />
+      <img className="eng" src={p.src} alt={alt ?? p.alt} loading={lazy ? "lazy" : undefined} draggable={false} />
     </div>
   );
 }
