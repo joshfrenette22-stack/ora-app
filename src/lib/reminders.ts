@@ -1,5 +1,5 @@
 // Prayer reminders, as a file the phone's own calendar adds. The calendar does the
-// reminding, so they need no account, and they ring with Ora closed and no signal.
+// reminding, so they ring with Prayer Warrior closed and no signal.
 
 export interface Reminder {
   key: string;
@@ -20,6 +20,11 @@ export const REMINDERS: Reminder[] = [
 
 /** The query key for fast days, days without meat and holy days. */
 export const CHURCH_DAYS = "days";
+
+/** In the same order as Date.getUTCDay(). */
+export const WEEKDAYS = ["SU", "MO", "TU", "WE", "TH", "FR", "SA"] as const;
+export type Weekday = typeof WEEKDAYS[number];
+export type ReminderWeekdays = Partial<Record<string, readonly Weekday[]>>;
 
 export interface ReminderDay { date: string; name: string; rules: string[] }
 
@@ -47,16 +52,18 @@ function fold(line: string): string {
 }
 
 interface Options {
-  /** Chosen daily prayers: key to "HH:MM". */
+  /** Chosen prayers: key to "HH:MM". */
   times: Record<string, string>;
+  /** No selection for a prayer means every day. */
+  weekdays?: ReminderWeekdays;
   days: ReminderDay[];
   /** The day they start. */
   from: string;
-  /** Where Ora is, for the links. */
+  /** Where Prayer Warrior is, for the links. */
   site: string;
 }
 
-export function calendarFile({ times, days, from, site }: Options): string {
+export function calendarFile({ times, weekdays = {}, days, from, site }: Options): string {
   const stamp = `${compact(from)}T000000Z`;
   const alarm = (trigger: string, text: string) => ["BEGIN:VALARM", "ACTION:DISPLAY", `TRIGGER:${trigger}`, `DESCRIPTION:${escape(text)}`, "END:VALARM"];
   const event = (uid: string, title: string, link: string, lines: string[]) => [
@@ -65,9 +72,21 @@ export function calendarFile({ times, days, from, site }: Options): string {
   ];
 
   // No time zone on the times: noon is noon wherever the phone is.
-  const prayers = REMINDERS.filter((r) => times[r.key]).flatMap((r) => event(r.key, r.title, site + r.path, [
-    `DTSTART:${compact(from)}T${times[r.key].replace(":", "")}00`, "DURATION:PT10M", "RRULE:FREQ=DAILY", ...alarm("PT0M", r.title),
-  ]));
+  const prayers = REMINDERS.filter((r) => times[r.key]).flatMap((r) => {
+    const chosen = weekdays[r.key];
+    const start = new Date(from);
+    let rule = "FREQ=DAILY";
+    if (chosen?.length) {
+      // DTSTART is an occurrence too, so it must fall on a chosen day.
+      const offset = Math.min(...chosen.map((day) => (WEEKDAYS.indexOf(day) - start.getUTCDay() + 7) % 7));
+      start.setUTCDate(start.getUTCDate() + offset);
+      rule = `FREQ=WEEKLY;BYDAY=${chosen.join(",")}`;
+    }
+    return event(r.key, r.title, site + r.path, [
+      `DTSTART:${compact(start.toISOString().slice(0, 10))}T${times[r.key].replace(":", "")}00`,
+      "DURATION:PT10M", `RRULE:${rule}`, ...alarm("PT0M", r.title),
+    ]);
+  });
   const church = days.flatMap((day) => {
     const asks = dayAsks(day);
     if (!asks) return [];

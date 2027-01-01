@@ -4,7 +4,7 @@ import { useEffect, useState, useSyncExternalStore } from "react";
 import Link from "next/link";
 import { Pattee } from "@/components/Missal";
 import { localDateISO } from "@/lib/clientDate";
-import { CHURCH_DAYS, REMINDERS } from "@/lib/reminders";
+import { CHURCH_DAYS, REMINDERS, WEEKDAYS } from "@/lib/reminders";
 import { clockTime, onReminderChoice, reminderChoice, setReminderChoice, usualReminders } from "@/app/settings/reminderChoice";
 
 /** Pick prayers and times; the phone's own calendar does the reminding. */
@@ -16,7 +16,12 @@ export function ReminderPicker() {
   useEffect(() => setToday(localDateISO()), []);
 
   const query = new URLSearchParams({ from: today });
-  for (const { key } of REMINDERS) if (on[key] && times[key]) query.set(key, times[key]);
+  for (const { key } of REMINDERS) {
+    if (!on[key] || !times[key]) continue;
+    query.set(key, times[key]);
+    const days = choice.days[key];
+    if (days?.length && days.length < WEEKDAYS.length) query.set(`${key}Days`, days.join(","));
+  }
   if (on[CHURCH_DAYS]) query.set(CHURCH_DAYS, "1");
   const any = [...query.keys()].length > 1;
 

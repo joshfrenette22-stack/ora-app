@@ -1,12 +1,15 @@
-// Which reminders are ticked and at what times, while the app is open. Nothing is
-// saved (as before, when this lived inside the one page): it is held here so that
-// Settings and the page for choosing a time see the same choice.
+// Settings and the time sheet share these choices while the app is open.
+// Once added, the phone's calendar keeps the reminders.
 
-import { REMINDERS } from "@/lib/reminders";
+import { REMINDERS, type ReminderWeekdays } from "@/lib/reminders";
 
-export interface ReminderChoice { on: Record<string, boolean>; times: Record<string, string> }
+export interface ReminderChoice {
+  on: Record<string, boolean>;
+  times: Record<string, string>;
+  days: ReminderWeekdays;
+}
 
-const USUAL: ReminderChoice = { on: {}, times: Object.fromEntries(REMINDERS.map((r) => [r.key, r.time])) };
+const USUAL: ReminderChoice = { on: {}, times: Object.fromEntries(REMINDERS.map((r) => [r.key, r.time])), days: {} };
 let choice = USUAL;
 const listeners = new Set<() => void>();
 

@@ -22,7 +22,7 @@ export default function PrivacyPage() {
     <div className="gut set-page">
       <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 8 }}>
         <h1 className="h1" style={{ fontSize: 34 }}>Privacy</h1>
-        <p style={{ fontStyle: "italic" }}>The app has no accounts and no advertising. This page lists everything it keeps.</p>
+        <p style={{ fontStyle: "italic" }}>Prayer Warrior has no ads. You can use it without signing in.</p>
       </header>
       <Divider />
 
@@ -36,8 +36,9 @@ export default function PrivacyPage() {
 
       <section style={GROUP}>
         <h2 className="caps red" style={{ margin: 0, fontSize: 14 }}>Sent to our server</h2>
-        <Kept what="Your first name">Only if you give one. It is kept beside a random number, not an email or a phone number.</Kept>
-        {/* The board says only "counted": the app also notes which prayer and how long. */}
+        <Kept what="Your first name">Only if you give one. It is kept under a random number.</Kept>
+        <Kept what="Your account">If you sign in with Apple or Google, your sign-in details and email are linked to that number. Your prayers are not sent to Apple or Google.</Kept>
+        <Kept what="Notes you send">We keep your note and any reply address separately from your account. Deleting your account leaves these notes in place. We use a scrambled network address to limit notes each day.</Kept>
         <Kept what="A count of prayers">Each prayer you finish is counted under that same number, with which prayer it was and how long it took, for the total of prayers offered together.</Kept>
         {/* The board leaves out that they are otherwise kept on the phone. */}
         <Kept what="Your streak and playlist">Kept on this phone. Sent only if you use a code for another phone. Anyone with the code can see and change them.</Kept>
@@ -52,8 +53,7 @@ export default function PrivacyPage() {
       <div className="box">
         <div style={{ display: "flex", flexDirection: "column", gap: 10, textAlign: "center" }}>
           <h2 className="h2">Your data on our server</h2>
-          {/* The board also promises the count. Nothing in the app can remove it yet. */}
-          <p>Remove your name and your code from our server.</p>
+          <p>Remove your name, your count and your code from our server.</p>
           <Link className="btn btn2" href="/settings/delete" style={{ color: "var(--red)", borderColor: "var(--red)" }}>Delete my data</Link>
         </div>
       </div>
