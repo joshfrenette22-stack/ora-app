@@ -4,10 +4,10 @@
 
 export type VoiceTier = "Neural2" | "Chirp3-HD" | "Studio";
 
-export type VoiceProvider = "google" | "elevenlabs";
+export type VoiceProvider = "google" | "elevenlabs" | "kokoro";
 
 export interface Voice {
-  id: string; // provider voice id: Google name "en-US-Neural2-D" or an ElevenLabs voice_id
+  id: string; // provider voice id: Google name "en-US-Neural2-D", an ElevenLabs voice_id, or "kokoro-<voice>"
   short: string; // display identifier, e.g. "D" or "Charon"
   /** Distinct display name shown in the pickers. */
   name: string;
@@ -21,13 +21,19 @@ export interface Voice {
   provider?: VoiceProvider;
 }
 
-export const DEFAULT_VOICE = "en-US-Neural2-D";
+// Michael, read by the open Kokoro model on our own voice server (see kokoro.ts).
+export const DEFAULT_VOICE = "kokoro-am_michael";
+
+/** The Google voice that reads when no other is named, or when Michael's server can't be reached. */
+export const GOOGLE_DEFAULT_VOICE = "en-US-Neural2-D";
 
 export const VOICES: Voice[] = [
+  // Our own voice: no charge per character, so it counts as free.
+  { id: "kokoro-am_michael", short: "Michael", name: "Michael", gender: "Male", tier: "Neural2", desc: "Warm & natural", free: true, provider: "kokoro" },
   // Neural2 — natural and free (1M characters/month).
   { id: "en-US-Neural2-D", short: "D", name: "Gabriel", gender: "Male", tier: "Neural2", desc: "Calm & clear", free: true },
   { id: "en-US-Neural2-J", short: "J", name: "Raphael", gender: "Male", tier: "Neural2", desc: "Deep & steady", free: true },
-  { id: "en-US-Neural2-A", short: "A", name: "Michael", gender: "Male", tier: "Neural2", desc: "Bright & even", free: true },
+  { id: "en-US-Neural2-A", short: "A", name: "Ambrose", gender: "Male", tier: "Neural2", desc: "Bright & even", free: true },
   { id: "en-US-Neural2-C", short: "C", name: "Thérèse", gender: "Female", tier: "Neural2", desc: "Warm & gentle", free: true },
   { id: "en-US-Neural2-F", short: "F", name: "Cecilia", gender: "Female", tier: "Neural2", desc: "Soft & clear", free: true },
   { id: "en-US-Neural2-H", short: "H", name: "Bernadette", gender: "Female", tier: "Neural2", desc: "Light & graceful", free: true },

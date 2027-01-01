@@ -16,7 +16,7 @@ const edit = (file,pattern,value) => {
 rmSync(stage,{recursive:true,force:true});
 mkdirSync(stage);
 for(const f of ['src','public','postcss.config.mjs','tsconfig.json','package.json']) cpSync('../'+f,stage+'/'+f,{recursive:true});
-for(const f of ['src/app/api','src/app/icon.tsx','src/app/apple-icon.tsx','src/app/opengraph-image.tsx','src/app/manifest.ts','public/sw.js']) rmSync(stage+'/'+f,{recursive:true,force:true});
+for(const f of ['src/app/api','src/app/icon.tsx','src/app/apple-icon.tsx','src/app/opengraph-image.tsx','src/app/manifest.ts','public/sw.js','public/welcome']) rmSync(stage+'/'+f,{recursive:true,force:true});
 for(const f of readdirSync('overlays')) {
   const dest = f.replace(/\.in$/,'').replaceAll('__','/');
   mkdirSync(resolve(stage,'src',dest,'..'),{recursive:true});
