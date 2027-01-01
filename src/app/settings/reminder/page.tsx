@@ -2,7 +2,7 @@
 
 import { Suspense, useEffect, useRef, useState, useSyncExternalStore } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import { REMINDERS } from "@/lib/reminders";
+import { REMINDERS, WEEKDAYS, type Weekday } from "@/lib/reminders";
 import { SettingsBody } from "../SettingsBody";
 import { clockTime, onReminderChoice, reminderChoice, setReminderChoice, usualReminders } from "../reminderChoice";
 
@@ -27,6 +27,7 @@ function Wheel({ name, values, at, show, onPick }: { name: string; values: numbe
 }
 
 const HOURS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12];
+const DAY_NAMES = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 
 /** Choosing the time of one reminder (design/boards/ReminderTime.html): a sheet over Settings. */
 export default function ReminderTimePage() {
@@ -43,6 +44,7 @@ function ReminderTime() {
   const [h24, m] = choice.times[reminder.key].split(":").map(Number);
   // The nearest quarter at or before the saved minute.
   const [time, setTime] = useState({ hour: h24 % 12 || 12, minute: Math.floor(m / 15), pm: h24 >= 12 });
+  const [days, setDays] = useState<readonly Weekday[]>(choice.days[reminder.key] ?? WEEKDAYS);
   const sheet = useRef<HTMLDivElement>(null);
 
   const leave = () => router.push("/settings");
@@ -56,7 +58,11 @@ function ReminderTime() {
   const chosen = `${two((time.hour % 12) + (time.pm ? 12 : 0))}:${two(MINUTES[time.minute])}`;
   function set() {
     // Choosing a time for a reminder is asking for it.
-    setReminderChoice({ on: { ...choice.on, [reminder.key]: true }, times: { ...choice.times, [reminder.key]: chosen } });
+    setReminderChoice({
+      on: { ...choice.on, [reminder.key]: true },
+      times: { ...choice.times, [reminder.key]: chosen },
+      days: { ...choice.days, [reminder.key]: WEEKDAYS.filter((day) => days.includes(day)) },
+    });
     leave();
   }
 
@@ -77,9 +83,23 @@ function ReminderTime() {
             <span className="set-wheel" aria-hidden="true" />
           </div>
         </div>
+        <div role="group" aria-label="Days" style={{ display: "flex", justifyContent: "space-between", gap: 3 }}>
+          {WEEKDAYS.map((day, i) => {
+            const picked = days.includes(day);
+            return (
+              <button key={day} type="button" className="sc set-day" aria-label={DAY_NAMES[i]} aria-pressed={picked}
+                style={picked ? { background: "var(--ink)", color: "var(--paper)" } : undefined}
+                onClick={() => setDays(picked ? days.filter((d) => d !== day) : [...days, day])}>
+                {DAY_NAMES[i].slice(0, 2)}
+              </button>
+            );
+          })}
+        </div>
         <div style={{ display: "flex", gap: 10 }}>
           <button type="button" className="btn btn2" style={{ flex: 1 }} onClick={leave}>Cancel</button>
-          <button type="button" className="btn" style={{ flex: 1.4 }} onClick={set}>Set {clockTime(chosen)}</button>
+          <button type="button" className="btn" style={{ flex: 1.4 }} disabled={!days.length} onClick={set}>
+            {days.length ? `Set ${clockTime(chosen)}` : "Choose a day"}
+          </button>
         </div>
       </div>
     </>

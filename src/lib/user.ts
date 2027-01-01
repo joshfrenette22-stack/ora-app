@@ -8,35 +8,36 @@ export function getCachedName(): string | null {
   return localStorage.getItem(STORAGE_KEY);
 }
 
-/** Save display name locally and to Supabase profile. */
-export async function setUserName(name: string) {
-  if (!name) {
-    localStorage.removeItem(STORAGE_KEY);
-    return;
-  }
-  localStorage.setItem(STORAGE_KEY, name);
-
-  // Ensure we have an anonymous session
-  let { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    const { data } = await supabase.auth.signInAnonymously({
-      options: { data: { display_name: name } },
-    });
-    user = data.user;
-  }
-
-  if (user) {
-    await supabase.from("profiles").upsert({
-      id: user.id,
-      display_name: name,
-    });
-  }
+export function cacheName(name: string | null) {
+  if (name) localStorage.setItem(STORAGE_KEY, name);
+  else localStorage.removeItem(STORAGE_KEY);
 }
 
-/** Ensure an anonymous auth session exists (called before a prayer is counted). */
-export async function ensureSession() {
-  const { data: { user } } = await supabase.auth.getUser();
-  if (!user) {
-    await supabase.auth.signInAnonymously();
+// Share anonymous signup between simultaneous name saves and prayer logs. A
+// network failure must never replace a signed-in account with a fresh guest.
+async function getOrCreateUser() {
+  const { data, error } = await supabase.auth.getUser();
+  if (data.user) return data.user;
+  if (error && error.name !== "AuthSessionMissingError") throw error;
+  const result = await supabase.auth.signInAnonymously();
+  if (result.error) throw result.error;
+  return result.data.user;
+}
+
+let starting: ReturnType<typeof getOrCreateUser> | undefined;
+export function ensureSession() {
+  starting ??= getOrCreateUser().finally(() => { starting = undefined; });
+  return starting;
+}
+
+/** Save display name locally and to the current guest or signed-in profile. */
+export async function setUserName(name: string) {
+  cacheName(name);
+  if (!name) {
+    const { data } = await supabase.auth.getSession();
+    if (data.session) await supabase.from("profiles").update({ display_name: null }).eq("id", data.session.user.id);
+    return;
   }
+  const user = await ensureSession();
+  if (user) await supabase.from("profiles").upsert({ id: user.id, display_name: name });
 }
