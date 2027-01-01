@@ -32,9 +32,10 @@
 .set-sheet > * { width: 100%; max-width: 516px; margin-left: auto; margin-right: auto; }
 .set-wheel { height: 46px; display: grid; place-items: center; width: 100%; border: 0; background: none; padding: 0; font-size: 22px; color: var(--soft); }
 .set-wheel-now { font-size: 30px; font-weight: 600; color: var(--red); border-top: 1px solid var(--red); border-bottom: 1px solid var(--red); }
-.set-day { width: 42px; height: 42px; border: 1px solid var(--ink); font-size: 16px; background: transparent; color: var(--ink); padding: 0; }
+/* The seven share the row, so at the larger text sizes a name still sits on one line inside its box. */
+.set-day { flex: 1 1 0; min-width: 0; max-width: 56px; min-height: 42px; border: 1px solid var(--ink); font-size: 16px; background: transparent; color: var(--ink); padding: 0; white-space: nowrap; }
 @media (min-width: 769px) { .set-sheet { left: 256px; } }
-@media (max-width: 359px) { .set-sheet { padding-left: 16px; padding-right: 16px; } }
+@media (max-width: 359px) { .set-sheet { padding-left: 16px; padding-right: 16px; } .set-day { font-size: 13px; letter-spacing: 0; } }
 /* On a short phone the sheet gives up a little air so the buttons stay on the screen. */
 @media (max-height: 600px) { .set-sheet { gap: 8px; padding-top: 12px; } .set-wheel { height: 38px; } }
 
