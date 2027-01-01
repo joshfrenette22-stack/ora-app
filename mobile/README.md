@@ -23,9 +23,34 @@ The build regenerates the two public HTML files, creates a temporary Next.js sta
 - The iPhone and Android projects bundle 15 top-level screens, fonts, prayers and illustrations. The installed app loads local code. Daily content and audio rely on the existing HTTPS service. The mobile request adapter allows only the named public content and voice routes. Native messaging uses the providers described below. The PWA updater and service worker are excluded. New code requires another signed release.
 - Name, prayer progress and playlist stay local. Mobile omits anonymous account creation, community counts, remote prayer logs and cross-device codes. Web behavior is unchanged. Revisit consent, account deletion, retention and labels before restoring any of those services.
 - Five local prayer reminders each support a time and a choice of weekdays. All seven days use a single daily trigger. Older daily settings keep their times and preview preference. New installs hide prayer names in alerts by default. Saving requests notification permission only when a prayer is enabled. Tapping an alert opens that prayer. There is no calendar or exact-alarm permission. The web-only fast-day calendar export and automatic week-ahead cache are excluded.
-- The iPhone widget **Prayer for this hour** supports small and medium Home Screen sizes plus inline, circular and rectangular Lock Screen displays. Galaxy has one resizable **Prayer Warrior** widget with compact and wide layouts. Both suggest a prayer by local time. They need no account, history, internet access or notification permission to show a suggestion. Taps use `prayerwarrior://prayer/<key>` and only recognized prayer keys should open. Some prayers, including the Hours, still need a connection for their text.
+- iPhone Home Screen widgets include **Today** (small), **Prayer for this hour** and **Your day** (medium), and **Today’s Gospel** (large). **Feast line** is an inline Lock Screen widget and **Next prayer** is circular. Android offers **Today**, **Prayer for this hour** and **Your day**. Tap the checkboxes directly on Android or iOS 17 and newer. On iOS 16 the checklist opens Today.
 - Occasional announcements are a separate opt-in. They use Firebase Cloud Messaging (FCM) and Apple Push Notification service (APNs) on iPhone. They must remain off by default. The release checklist below applies even if local builds have no provider configuration. Delivery and timing are best effort.
 - Support and privacy documents are inside Settings and generated for the web under `public/mobile`. Confirm the policy with the publisher before merging those public files. Rebuild after changing contact information. The app ID is `com.joshfrenette.prayerwarrior`, version 1.0, build 1. The iOS extension uses `com.joshfrenette.prayerwarrior.widget`. Verify the registered Apple team, extension provisioning and Android signing identity before distribution.
+
+## Widget behavior and privacy
+
+Open the app once to initialize the local record. Until then the widgets invite the reader to open the book. The compact circular widget uses “Open book” and provides the full message to VoiceOver. Open online to populate the feast, rules and Gospel. Your progress is visible to anyone who can see the widget.
+
+The suggestion switches at 04:00, 11:00, 14:00, 17:00 and 20:00 local time, matching `src/lib/goodForNow.ts`. From Easter Sunday through Pentecost, the noon prayer is the Regina Caeli. The circular widget counts forward to 07:00, 12:00, 15:00, 18:00 and 21:00 and reads “Now” for that hour. These times do not schedule or alter reminders. The operating system may delay widget updates.
+
+- The mobile request allowlist admits date-only widget GETs to `/api/today` and `/api/readings` on the production origin. Separate native transports avoid the WebView cookie jar and refuse redirects. No account, tracking ID, checklist or authorization header goes with the request. The app requests today and tomorrow. Background refresh uses the same restricted public endpoints as needed. The public calendar cache retains the previous six dates, today and prefetched tomorrow. Missing dates never use an earlier feast.
+- The private device store holds the four daily prayer marks and pending changes. The app merges those changes into `ora-journey` by date and key, preserving other marks and listening seconds. It acknowledges each change after local readback. Unacknowledged changes survive a restart. Widget access requires no sign-in, notification subscription or permission. Android uses app-private storage. The iPhone app and extension both require the `group.com.joshfrenette.prayerwarrior` App Group. Before a physical-device build, confirm that both signing profiles permit that group. Simulator signing does not establish this.
+- The only accepted widget URLs have the form `prayerwarrior://prayer/<key>`. Keys are today, morning, angelus, regina, mercy, evening, night, readings and listen. Rosary is retained for older widgets. Gospel actions select the Gospel tab, including on Saturday evening. Listen starts narration there. The widget stores an excerpt, so reading the full text or playing a cloud voice can still require a connection.
+- Fonts come from `src/app/picture-parts`. To regenerate the four ink masks from the original engravings, run `node mobile/scripts/widget-plates.mjs` from the repository root. Keep the generated PNGs in version control so both native builds use the same artwork.
+
+## Playback and checks
+
+The export applies `mobile/patches/playback.patch` only to the temporary mobile copy. The player uses the media clock, aligns phrases to detected pauses, and estimates word starts between them. The same timing controls tap-to-seek. Individual cloud words are estimates because the recordings contain no word timestamps. On-device narration uses word events when available and excludes paused time from the fallback estimate.
+
+After building the export, run the following from the repository root with Node 24, Xcode and the Android SDK installed.
+
+```sh
+node --experimental-transform-types mobile/scripts/test-playback.mjs
+TZ=America/Denver mobile/ios/DataTests/run.sh
+(cd mobile/android && ./gradlew :app:testDebugUnitTest :app:assembleDebug)
+```
+
+Add `--public` to the Swift test command for read-only live API coverage. With an isolated Android emulator running, use `:app:connectedDebugAndroidTest` for storage and bridge checks. The browser smoke suite simulates native events, checkmarks and audio requests. It sends no alerts. Review real hardware separately for operating-system placement, background refresh, audio output and signed App Group access.
 
 ## Announcement setup and release checks
 

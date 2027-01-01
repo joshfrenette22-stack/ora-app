@@ -5,40 +5,61 @@ import { Capacitor } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { REMINDERS } from "@/lib/reminders";
+import { goodFor } from "@/lib/goodForNow";
+import { connectBook } from "@/lib/widgetBook";
 
-// Only the five local prayer keys can be opened. Never navigate to a supplied URL.
+// A link is a closed vocabulary of actions, never a destination supplied by a caller.
 const widgetLink = /^prayerwarrior:\/\/prayer\/([a-z]+)$/;
+const routes = new Map([
+  ["today", "/"], ["morning", goodFor("Morning", false).href],
+  ["angelus", goodFor("Noon", false).href], ["regina", goodFor("Noon", true).href],
+  ["mercy", goodFor("3 PM", false).href], ["evening", goodFor("Evening", false).href],
+  ["night", goodFor("Night", false).href], ["rosary", "/rosary"],
+  ["readings", "/readings?section=gospel"], ["listen", "/readings?section=gospel&listen=1"],
+]);
 
 export function MobileEvents() {
   const router = useRouter();
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
+    const book = Capacitor.isPluginAvailable("MissalWidgets") ? connectBook() : null;
     let active = true;
     let receivedLink = false;
     let last: { path: string; time: number } | undefined;
-    function openPrayer(key: unknown) {
-      const target = REMINDERS.find(r => r.key === key);
-      if (!active || !target) return;
-      // Cold starts can deliver both a launch URL and an appUrlOpen event.
+    function navigate(path?: string) {
+      if (!active || !path) return;
       const time = Date.now();
-      if (last?.path === target.path && time - last.time < 1000) return;
-      last = { path: target.path, time };
-      router.push(target.path);
+      if (last?.path === path && time - last.time < 1000) return;
+      last = { path, time };
+      const dest = new URL(path, window.location.href);
+      const same = dest.pathname.replace(/\/$/, "") === window.location.pathname.replace(/\/$/, "");
+      // Hours and Devotions read their query/hash on mount. A second widget tap
+      // on that same screen must open a fresh selection, too.
+      if (same) {
+        window.history.replaceState(null, "", window.location.pathname + dest.search + dest.hash);
+      } else router.push(path);
+      window.dispatchEvent(new CustomEvent("pw-widget-open", { detail: same }));
+    }
+    function openLink(url: string) {
+      const key = widgetLink.exec(url)?.[1];
+      if (key) navigate(routes.get(key));
     }
     const listeners = [
       LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
-        openPrayer(notification.extra?.prayer);
+        navigate(REMINDERS.find(r => r.key === notification.extra?.prayer)?.path);
       }),
       App.addListener("appUrlOpen", ({ url }) => {
         receivedLink = true;
-        openPrayer(widgetLink.exec(url)?.[1]);
+        openLink(url);
       }),
+      App.addListener("appStateChange", ({ isActive }) => { if (isActive) book?.refresh(); }),
     ];
     void App.getLaunchUrl().then(launch => {
-      if (!receivedLink && launch?.url) openPrayer(widgetLink.exec(launch.url)?.[1]);
+      if (!receivedLink && launch?.url) openLink(launch.url);
     }).catch(() => {});
     return () => {
       active = false;
+      book?.stop();
       for (const listener of listeners) void listener.then(handle => handle.remove()).catch(() => {});
     };
   }, [router]);

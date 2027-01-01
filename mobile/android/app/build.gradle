@@ -60,3 +60,13 @@ if (servicesFile.isFile()) {
     }
     apply plugin: 'com.google.gms.google-services'
 }
+
+// Native widget text must use the book's type even in launchers that cannot
+// resolve @font in a restricted RemoteViews context. Share the source assets.
+def widgetAssets = tasks.register('prepareWidgetAssets', Sync) {
+    from('../../../src/app/picture-parts') { include 'EBGaramond-*.ttf' }
+    from('../../widget-plates') { include 'lectern.png', 'angelus.png', 'mercy.png', 'compline.png' }
+    into layout.buildDirectory.dir('generated/widgetAssets/missal')
+}
+android.sourceSets.main.assets.srcDir(layout.buildDirectory.dir('generated/widgetAssets').get().asFile)
+tasks.named('preBuild').configure { dependsOn widgetAssets }

@@ -52,7 +52,12 @@
                 <category android:name="android.intent.category.BROWSABLE" />
                 <data android:scheme="prayerwarrior" />
                 <data android:host="prayer" />
+                <data android:path="/today" />
                 <data android:path="/morning" />
+                <data android:path="/regina" />
+                <data android:path="/evening" />
+                <data android:path="/readings" />
+                <data android:path="/listen" />
                 <data android:path="/angelus" />
                 <data android:path="/mercy" />
                 <data android:path="/rosary" />
@@ -66,6 +71,7 @@
             android:label="@string/widget_name">
             <intent-filter>
                 <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+                <action android:name="android.intent.action.DATE_CHANGED" />
                 <action android:name="android.intent.action.TIME_SET" />
                 <action android:name="android.intent.action.TIMEZONE_CHANGED" />
                 <action android:name="android.intent.action.BOOT_COMPLETED" />
@@ -75,6 +81,26 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/prayer_widget_info" />
         </receiver>
+
+        <receiver android:name=".TodayWidget" android:exported="false"
+            android:label="@string/widget_today">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/today_widget_info" />
+        </receiver>
+
+        <receiver android:name=".YourDayWidget" android:exported="false"
+            android:label="@string/widget_your_day">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/your_day_widget_info" />
+        </receiver>
+
+        <service android:name=".PublicCalendar" android:exported="false" android:process=":calendar" />
+        <service android:name=".CalendarJob" android:exported="true"
+            android:permission="android.permission.BIND_JOB_SERVICE" />
 
         <provider
             android:name="androidx.core.content.FileProvider"

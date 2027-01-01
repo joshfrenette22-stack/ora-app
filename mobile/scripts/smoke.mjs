@@ -34,8 +34,10 @@ try{
       window.news=false;
       window.newsChoices=[];
       window.listeners={};
+      window.book = {pending:[],requests:[],days:[],done:[],spoken:[]};
       window.Capacitor={
         PluginHeaders:[
+          {name:'MissalWidgets',methods:['sync','publicDay'].map(name=>({name,rtype:'promise'}))},
           {name:'CapacitorHttp',methods:[{name:'get',rtype:'promise'}]},
           {name:'App',methods:[{name:'getLaunchUrl',rtype:'promise'},{name:'addListener',rtype:'callback'},{name:'removeListener',rtype:'promise'}]},
           {name:'PrayerAnnouncements',methods:['status','setEnabled'].map(name=>({name,rtype:'promise'}))},
@@ -43,12 +45,31 @@ try{
         ],
         nativeCallback:(_plugin,_method,data,cb)=>{window.listeners[data.eventName]=cb;return data.eventName;},
         nativePromise:async(plugin,method,data)=>{
+          if(plugin==='MissalWidgets') {
+            const book=window.book;
+            if(method==='publicDay') {
+              book.requests.push(data);
+              const res=await fetch('https://ora-app-theta.vercel.app'+data.endpoint+'?date='+data.date);
+              if(!res.ok) throw Error('no public day');
+              return {body:await res.text()};
+            }
+            book.iso=data.iso;
+            book.done=data.done;
+            book.pending=book.pending.filter(x=>!data.ack.includes(x.id));
+            if(data.days) book.days=data.days;
+            return {changes:book.pending};
+          }
           if(plugin==='PrayerAnnouncements'){
             if(method==='setEnabled'){window.news=data.enabled;window.newsChoices.push(data.enabled);}
             return {available:true,enabled:window.news};
           }
           if(plugin==='App' && method==='getLaunchUrl')return {url:sessionStorage.getItem('launchURL')};
           if(plugin==='CapacitorHttp'){
+            const u=new URL(data.url);
+            if(u.pathname==='/api/tts' && u.searchParams.has('text')) {
+              window.book.spoken.push(u.searchParams.get('text'));
+              return {status:403,data:''}; // No generated audio or provider calls.
+            }
             const res=await fetch(data.url);
             return {status:res.status,data:res.status===204?'':await res.json(),headers:{}};
           }
@@ -103,6 +124,34 @@ try{
     assert.deepEqual(await page.evaluate(()=>window.newsChoices),[]);
     assert.equal(await page.evaluate(()=>window.scheduled.length),0);
     await shot('01-today');
+    await page.waitForFunction(()=>window.book.days.length===2);
+    const book=await page.evaluate(()=>window.book);
+    assert.equal(book.requests.length,4);
+    assert.equal(book.days[0].date,book.iso);
+    assert.notEqual(book.days[1].date,book.iso);
+    for (const req of book.requests) {
+      assert.deepEqual(Object.keys(req).sort(),['date','endpoint']);
+      assert(['/api/readings','/api/today'].includes(req.endpoint));
+      assert(/^\d{4}-\d{2}-\d{2}$/.test(req.date));
+    }
+    assert(book.days[0].gospelText.length>0 && book.days[0].gospelText.length<=331);
+    const tick=button('The Rosary: mark as prayed');
+    await tick.click();
+    await page.waitForFunction(()=>window.book.done.includes('rosary'));
+    await page.evaluate(()=>{
+      const iso=window.book.iso;
+      const days=JSON.parse(localStorage.getItem('ora-journey'));
+      days[iso].seconds=47;
+      localStorage.setItem('ora-journey',JSON.stringify(days));
+      window.book.pending=[{id:'a',iso,key:'rosary',on:false},{id:'b',iso,key:'hours',on:true}];
+      window.listeners.appStateChange({isActive:true});
+    });
+    await page.waitForFunction(()=>!window.book.pending.length && window.book.done.includes('hours'));
+    assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('ora-journey'))[window.book.iso]),{done:['hours'],seconds:47});
+    await page.getByRole('button',{name:'The Rosary: mark as prayed',pressed:false}).waitFor();
+    await page.getByRole('button',{name:'The Hours: mark as prayed',pressed:true}).waitFor();
+    await button('The Hours: mark as prayed').click();
+    await page.waitForFunction(()=>window.book.done.length===0);
     await go('/pray'); await shot('02-pray');
     await go('/rosary'); await page.getByText('One decade',{exact:true}).first().click(); await page.getByText('In silence',{exact:true}).first().click();
     await page.getByRole('button',{name:'Begin',exact:true}).click();
@@ -161,6 +210,20 @@ try{
     await page.waitForURL(url+'/divine-mercy/');
     await page.evaluate(()=>window.listeners.localNotificationActionPerformed({notification:{extra:{prayer:'night'}}}));
     await page.waitForURL(url+'/hours/?hour=night');
+    const widget=key=>page.evaluate(k=>window.listeners.appUrlOpen({url:'prayerwarrior://prayer/'+k}),key);
+    await widget('evening');
+    await page.waitForURL(url+'/hours/?hour=evening');
+    await page.getByRole('heading',{name:'Vespers',exact:true}).first().waitFor();
+    await widget('readings');
+    const gospelTab=page.getByRole('tab',{name:'Gospel',selected:true});
+    await gospelTab.waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.book.spoken),[]);
+    await widget('listen');
+    await page.waitForFunction(()=>window.book.spoken.length>0);
+    assert.match(await page.evaluate(()=>window.book.spoken[0]),/Gospel/i);
+    await gospelTab.waitFor();
+    await widget('today');
+    await page.waitForURL(url+'/');
     await page.evaluate(()=>sessionStorage.setItem('launchURL','prayerwarrior://prayer/rosary'));
     await page.goto(url);
     await page.waitForURL(url+'/rosary/');
@@ -182,7 +245,7 @@ try{
     await button('Take Our Father out').click();
     await button('Add your first prayer').waitFor();
     assert.deepEqual(issues,[]);
-    console.log(name,'PASS · welcome, local name, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
+    console.log(name,'PASS · welcome, local name, two-way ticks, widget day requests, Gospel read and listen, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
     await page.close();
   }
 }finally{await browser?.close();server.closeAllConnections();server.close();}

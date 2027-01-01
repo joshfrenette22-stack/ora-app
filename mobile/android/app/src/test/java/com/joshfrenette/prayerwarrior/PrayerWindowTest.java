@@ -1,8 +1,7 @@
 package com.joshfrenette.prayerwarrior;
 
-import static org.junit.Assert.assertEquals;
-import static org.junit.Assert.assertTrue;
-
+import static org.junit.Assert.*;
+import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
 import org.junit.Test;
@@ -10,27 +9,50 @@ import org.junit.Test;
 public class PrayerWindowTest {
     private static final ZoneId DENVER = ZoneId.of("America/Denver");
 
-    @Test public void everyMinuteRoutesToTheRightPrayerAndSchedulesItsSuccessor() {
-        ZonedDateTime midnight = ZonedDateTime.of(2027, 1, 1, 0, 0, 0, 0, DENVER);
+    @Test public void everyMinuteIncludesBothNoonChoicesAndMidnightRefresh() {
+        ZonedDateTime midnight = LocalDate.of(2027, 1, 1).atStartOfDay(DENVER);
         for (int minute = 0; minute < 1440; minute++) {
             ZonedDateTime now = midnight.plusMinutes(minute);
-            int hour = now.getHour();
-            String expected = hour < 5 ? "night" : hour < 12 ? "morning" :
-                    hour < 15 ? "angelus" : hour < 19 ? "mercy" : hour < 21 ? "rosary" : "night";
-            ZonedDateTime change = PrayerWindow.nextChange(now);
-            assertEquals(expected, PrayerWindow.current(now).key);
-            assertTrue(change.isAfter(now));
-            assertEquals(expected, PrayerWindow.current(change.minusSeconds(1)).key);
-            assertTrue(!expected.equals(PrayerWindow.current(change).key));
+            int h = now.getHour();
+            String expected = h < 4 ? "night" : h < 11 ? "morning" : h < 14 ? "angelus"
+                    : h < 17 ? "mercy" : h < 20 ? "evening" : "night";
+            assertEquals(expected, PrayerWindow.current(now, false).key);
+            assertEquals(expected.equals("angelus") ? "regina" : expected, PrayerWindow.current(now, true).key);
+            ZonedDateTime next = PrayerWindow.nextChange(now);
+            assertTrue(next.isAfter(now));
+            assertEquals(expected, PrayerWindow.current(next.minusSeconds(1), false).key);
+            if (h >= 21) assertEquals(midnight.plusDays(1), next);
+            else assertTrue(!expected.equals(PrayerWindow.current(next, false).key)
+                    || !PrayerWindow.office(h).equals(PrayerWindow.office(next.getHour())));
         }
     }
 
-    @Test public void springAndFallClockChangesKeepTheNextMorningAtFive() {
-        for (int[] date : new int[][] {{3, 13}, {11, 6}}) {
-            ZonedDateTime night = ZonedDateTime.of(2027, date[0], date[1], 21, 25, 0, 0, DENVER);
-            ZonedDateTime next = PrayerWindow.nextChange(night);
-            assertEquals(night.toLocalDate().plusDays(1).atTime(5, 0), next.toLocalDateTime());
-            assertEquals("morning", PrayerWindow.current(next).key);
+    @Test public void springAndFallClockChangesKeepTheNextMorningAtFour() {
+        for (int[] date : new int[][] {{3, 14}, {11, 7}}) {
+            ZonedDateTime midnight = LocalDate.of(2027, date[0], date[1]).atStartOfDay(DENVER);
+            assertEquals(midnight.toLocalDate().atTime(4, 0), PrayerWindow.nextChange(midnight).toLocalDateTime());
         }
+    }
+
+    @Test public void easterAndPentecostAreBothInclusive() {
+        LocalDate easter = LocalDate.parse("2027-03-28");
+        assertFalse(PrayerWindow.reginaCaeli(easter.minusDays(1)));
+        for (int i = 0; i <= 49; i++) assertTrue(PrayerWindow.reginaCaeli(easter.plusDays(i)));
+        assertFalse(PrayerWindow.reginaCaeli(easter.plusDays(50)));
+    }
+
+    @Test public void hoursFollowTheDailyPlanAtTheirOwnBoundaries() {
+        for (int hour = 0; hour < 24; hour++) {
+            String expected = hour < 5 ? "Night Prayer" : hour < 8 ? "Morning Prayer"
+                    : hour < 11 ? "Mid-Morning" : hour < 14 ? "Midday Prayer"
+                    : hour < 17 ? "Mid-Afternoon" : hour < 21 ? "Evening Prayer" : "Night Prayer";
+            assertEquals(expected, PrayerWindow.office(hour));
+        }
+    }
+
+    @Test public void rosaryMysteriesUseTheLocalDay() {
+        String[] weekdays = {"Joyful", "Sorrowful", "Glorious", "Luminous", "Sorrowful", "Joyful", "Glorious"};
+        LocalDate monday = LocalDate.of(2027, 1, 4);
+        for (int i = 0; i < 7; i++) assertEquals(weekdays[i], PrayerWindow.mysteries(monday.plusDays(i)));
     }
 }

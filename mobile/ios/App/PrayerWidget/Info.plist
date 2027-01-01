@@ -23,5 +23,12 @@
 		<key>NSExtensionPointIdentifier</key>
 		<string>com.apple.widgetkit-extension</string>
 	</dict>
+	<key>UIAppFonts</key>
+	<array>
+		<string>EBGaramond-Italic.ttf</string>
+		<string>EBGaramond-Medium.ttf</string>
+		<string>EBGaramond-SemiBold.ttf</string>
+		<string>UncialAntiqua-Regular.ttf</string>
+	</array>
 </dict>
 </plist>

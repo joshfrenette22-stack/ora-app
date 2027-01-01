@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<appwidget-provider xmlns:android="http://schemas.android.com/apk/res/android"
+    android:description="@string/widget_today_description"
+    android:initialLayout="@layout/prayer_widget"
+    android:previewImage="@mipmap/ic_launcher"
+    android:minWidth="130dp"
+    android:minHeight="140dp"
+    android:minResizeWidth="120dp"
+    android:minResizeHeight="140dp"
+    android:maxResizeWidth="280dp"
+    android:maxResizeHeight="240dp"
+    android:targetCellWidth="2"
+    android:targetCellHeight="2"
+    android:resizeMode="horizontal|vertical"
+    android:updatePeriodMillis="0"
+    android:widgetCategory="home_screen" />

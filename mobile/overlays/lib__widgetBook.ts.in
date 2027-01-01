@@ -1,0 +1,118 @@
+import { reginaCaeliDay } from "./churchYear";
+import { localDateISO, shiftISO } from "./clientDate";
+import { getDay, markPrayed, unmarkPrayed, onJourneyChange, type JourneyKey } from "./journey";
+import { mobileFetch, missal } from "./mobileFetch";
+import type { TodayData } from "./todayData";
+
+type Reading = { date: string; gospel: { body: string; intro?: string; cite: string }; source?: string };
+type Entry = NonNullable<Awaited<ReturnType<typeof entry>>>;
+const keys: JourneyKey[] = ["readings", "rosary", "hours", "devotion"];
+
+function excerpt(body: string) {
+  const plain = body.replace(/<[^>]*>/g, " ").replace(/\s+/g, " ").trim();
+  if (plain.length <= 330) return plain;
+  const head = plain.slice(0, 330);
+  const end = Math.max(head.lastIndexOf("."), head.lastIndexOf("?"), head.lastIndexOf("!"));
+  if (end >= 0) return head.slice(0, end + 1);
+  return head.replace(/\s+\S*$/, "") + "…";
+}
+
+async function publicData<T>(path: string): Promise<T> {
+  const response = await mobileFetch(path, {widget: true});
+  if (!response.ok) throw Error("Day unavailable");
+  return response.json();
+}
+
+async function entry(date: string) {
+  const [info, reading] = await Promise.all([
+    publicData<TodayData>("/api/today?date=" + date).catch(() => null),
+    publicData<Reading>("/api/readings?date=" + date).catch(() => null),
+  ]);
+  if (info?.date !== date || !info.liturgical?.name) return null;
+  const { name, label, color, rank } = info.liturgical;
+  const gospel = reading?.date === date ? reading.gospel : null;
+  return {
+    date, name, label, color, rank, rules: info.rules ?? [],
+    reginaCaeli: reginaCaeliDay(new Date(date + "T00:00:00Z")),
+    gospelTitle: gospel?.intro ?? "", gospelCite: gospel?.cite ?? "",
+    gospelText: excerpt(gospel?.body ?? ""), source: gospel ? reading?.source ?? "" : "",
+  };
+}
+
+// Acknowledge only after the existing journey store has read the change back.
+// This is idempotent across a crash, keeps earlier dates and listening time,
+// and never passes the rest of the local ledger to the native extension.
+export function connectBook() {
+  let closed = false, applying = false, busy = false, dirty = false;
+  let last = "", fetched = "", fetching = "";
+  let pages: Entry[] | undefined;
+  let ack: string[] = [];
+  const record = (iso: string) => {
+    const {done} = getDay(iso);
+    return keys.filter(key => done.includes(key));
+  };
+  async function sync() {
+    dirty = true;
+    if (busy || closed) return;
+    busy = true;
+    try {
+      while (dirty && !closed) {
+        dirty = false;
+        const iso = localDateISO(), done = record(iso);
+        const sent = pages;
+        const result = await missal.sync({ iso, done, ack, ...(sent && { days: sent }) });
+        if (closed) return;
+        if (pages === sent) pages = undefined;
+        ack = [];
+        applying = true;
+        for (const change of result.changes) {
+          const {id, iso: day, on} = change;
+          const key = change.key as JourneyKey;
+          if (!id || !/^\d{4}-\d\d-\d\d$/.test(day) || !keys.includes(key) || typeof on !== "boolean") continue;
+          if (getDay(day).done.includes(key) !== on) (on ? markPrayed : unmarkPrayed)(key, day);
+          if (getDay(day).done.includes(key) === on) ack.push(id);
+        }
+        applying = false;
+        last = iso + record(iso).join();
+        if (ack.length) dirty = true;
+      }
+    } catch {
+      // Missing entitlements or a temporarily unavailable shared container
+      // must never prevent praying. The next foreground event retries.
+      last = "";
+    } finally {
+      applying = busy = false;
+    }
+  }
+  const changed = () => {
+    const iso = localDateISO();
+    if (!applying && iso + record(iso).join() !== last) void sync();
+  };
+  function refresh() {
+    if (closed || document.hidden) return;
+    void sync();
+    const today = localDateISO();
+    if (!navigator.onLine || fetched === today || fetching === today) return;
+    fetching = today;
+    void Promise.all([entry(today), entry(shiftISO(today, 1))]).then(days => {
+      if (closed || today !== localDateISO()) return;
+      pages = days.filter((day): day is Entry => day !== null);
+      if (pages.length === 2 && pages.every(d => d.gospelText)) fetched = today;
+      if (pages.length) void sync();
+    }).catch(() => {}).finally(() => { if (fetching === today) fetching = ""; });
+  }
+  const stop = onJourneyChange(changed);
+  window.addEventListener("online", refresh);
+  document.addEventListener("visibilitychange", refresh);
+  const timer = window.setInterval(() => {
+    if (!last.startsWith(localDateISO())) refresh();
+  }, 30000);
+  refresh();
+  return { refresh, stop() {
+    closed = true;
+    stop();
+    window.removeEventListener("online", refresh);
+    document.removeEventListener("visibilitychange", refresh);
+    window.clearInterval(timer);
+  }};
+}

@@ -1,12 +1,20 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="widget_name">Prayer Warrior</string>
-    <string name="widget_description">Open a prayer for this time of day.</string>
-    <string name="widget_morning">Morning Prayer</string>
-    <string name="widget_angelus">The Angelus</string>
-    <string name="widget_mercy">Divine Mercy Chaplet</string>
-    <string name="widget_rosary">The Rosary</string>
-    <string name="widget_night">Night Prayer</string>
-    <string name="widget_action">Pray now&#160; →</string>
-    <string name="widget_open">Pray now. Open %1$s in Prayer Warrior.</string>
+    <style name="MissalCell">
+        <item name="android:layout_width">0dp</item>
+        <item name="android:layout_height">match_parent</item>
+        <item name="android:layout_weight">1</item>
+        <item name="android:clickable">true</item>
+        <item name="android:focusable">true</item>
+    </style>
+    <string name="widget_name">Prayer for this hour</string>
+    <string name="widget_description">The prayer the book puts forward now.</string>
+    <string name="widget_today">Today</string>
+    <string name="widget_today_description">The date, the feast or saint, and the season.</string>
+    <string name="widget_your_day">Your day</string>
+    <string name="widget_your_day_description">The four things to pray today. Tap a box to tick it.</string>
+    <string name="tick_readings">Mass readings</string>
+    <string name="tick_rosary">The Rosary</string>
+    <string name="tick_hours">The Hours</string>
+    <string name="tick_devotion">A devotion</string>
 </resources>

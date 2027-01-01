@@ -1,6 +1,8 @@
+import { connectWidgetPages } from './widget-pages.mjs';
 import { cpSync, rmSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
+import { adaptMobileUI } from './native-usability.mjs';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const stage = resolve('.stage');
@@ -21,6 +23,9 @@ for(const f of readdirSync('overlays')) {
   cpSync('overlays/'+f,stage+'/src/'+dest);
 }
 cpSync('store/contact.json',stage+'/src/contact.json');
+// Apply playback corrections to the temporary native copy only. Fail the
+// export if a future change to the shared reader needs to be reconciled.
+execFileSync('git',['apply','--directory=mobile/.stage','mobile/patches/playback.patch'],{cwd:resolve('..'),stdio:'inherit'});
 process.chdir(stage);
 write('next.config.mjs',`export default {output:'export',outputFileTracingRoot:process.cwd()+'/../..',trailingSlash:true,images:{unoptimized:true},devIndicators:false};\n`);
 edit('src/app/layout.tsx',/import \{ (CarryOver|NoSignal|UpdateChecker) \} .*;\n/g,'');
@@ -64,6 +69,8 @@ for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page
   edit(file,/\bfetch\(/g,'mobileFetch(');
   write(file,read(file)+'\nimport { mobileFetch } from "@/lib/mobileFetch";\n');
 }
+adaptMobileUI(edit);
+connectWidgetPages(edit);
 const env = {...process.env, NEXT_TELEMETRY_DISABLED:'1'};
 for (const key of Object.keys(env)) if (key.startsWith('NEXT_PUBLIC_')) delete env[key];
 execFileSync(process.execPath,['../../node_modules/next/dist/bin/next','build','--webpack'],{stdio:'inherit',env});
