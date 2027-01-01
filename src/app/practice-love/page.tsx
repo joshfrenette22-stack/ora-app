@@ -1,49 +1,31 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import { Fleuron } from "@/components/Sacred";
-import { Illustration } from "@/components/Illustration";
-import { Kicker, LucideIcon } from "@/components/UI";
 import {
-  ListenButton,
   SpokenText,
   useNarration,
   useRegisterNarration,
   type NarrationSegment,
 } from "@/components/PrayerPlayer";
-import { PRACTICE_LOVE, blockSpeech, chapterSegments, type ReadingBlock } from "@/data/practiceLove";
+import { PRACTICE_LOVE, blockSpeech, chapterSegments, type ReadingChapter } from "@/data/practiceLove";
 import { markPrayed } from "@/lib/journey";
+import { Page, RuleHead, Tools, inWords } from "../devotions/parts";
 
 const BOOK = PRACTICE_LOVE;
 
-function BlockView({
-  block, dropcap, active, wordIndex,
-}: { block: ReadingBlock; dropcap: boolean; active: boolean; wordIndex: number }) {
-  if (block.type === "heading") {
-    return (
-      <div style={{ margin: "26px 0 14px" }}>
-        <Kicker style={{ color: "var(--gold-deep)", fontSize: 13, letterSpacing: ".04em", textTransform: "uppercase" }}>
-          {block.text}
-        </Kicker>
-      </div>
-    );
-  }
-  if (block.type === "lead") {
-    // The chapter's thesis line — an emphasised serif tagline.
-    return (
-      <SpokenText as="p" text={block.text} active={active} wordIndex={wordIndex}
-        style={{ fontFamily: "var(--font-serif)", fontStyle: "italic", fontSize: 19, lineHeight: 1.5, color: "var(--ink)", margin: "0 0 20px" }} />
-    );
-  }
-  return (
-    <SpokenText as="p" className={dropcap ? "pw-dropcap" : undefined} text={block.text} active={active} wordIndex={wordIndex}
-      style={{ fontFamily: "var(--font-body)", fontSize: 17.5, lineHeight: 1.75, color: "var(--ink-700)", margin: "0 0 16px" }} />
-  );
-}
+/** The book's chapters as the contents lists them: a long chapter is one line, read in parts. */
+const CONTENTS: { name: string; parts: number[] }[] = [];
+BOOK.chapters.forEach((c: ReadingChapter, i) => {
+  const name = c.number.split(" · ")[0];
+  const last = CONTENTS[CONTENTS.length - 1];
+  if (last?.name === name) last.parts.push(i);
+  else CONTENTS.push({ name, parts: [i] });
+});
 
 export default function PracticeLovePage() {
   const [chapterIdx, setChapterIdx] = useState(0);
   const chapter = BOOK.chapters[chapterIdx];
+  const entry = CONTENTS.find((e) => e.parts.includes(chapterIdx)) ?? CONTENTS[0];
 
   const segments = useMemo<NarrationSegment[]>(
     () => chapterSegments(BOOK, chapter),
@@ -55,92 +37,85 @@ export default function PracticeLovePage() {
   useRegisterNarration(narration, `${BOOK.title}: ${chapter.number}`, false, "app-icon-crucifix");
   const speaking = narration.status !== "idle";
 
-  // Index of the first narrated body block (gets the drop cap), and a running
-  // map from each block to its narration segment index.
+  function openChapter(i: number) {
+    setChapterIdx(i);
+    narration.reset(0);
+    document.querySelector(".pw-scroll")?.scrollTo(0, 0);
+  }
+
+  // The chapter's own line (its thesis) sits in the box with the title, when it opens the chapter.
+  const thesis = chapter.blocks[0]?.type === "lead" ? chapter.blocks[0] : null;
+  // The first body paragraph takes the red initial.
   const firstBodyIdx = chapter.blocks.findIndex((b) => b.type === "body");
+  // A running map from each block to its narration segment.
   let seg = -1;
 
   return (
-    <div className="pw-devotions-pad" style={{ maxWidth: 640, margin: "0 auto", padding: "32px 18px 72px" }}>
-      {/* Title block */}
-      <div style={{ textAlign: "center", marginBottom: 8 }}>
-        <div style={{ display: "flex", justifyContent: "center", marginBottom: 16 }}>
-          <Illustration name="app-icon-crucifix" size={132} invertOnDark opacity={0.7} />
-        </div>
-        <Kicker style={{ color: "var(--gold-deep)", letterSpacing: ".04em" }}>Audiobook · {BOOK.author}</Kicker>
-        <h1 className="pw-reveal" style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 32, color: "var(--ink)", margin: "6px 0 0", letterSpacing: "-.015em", lineHeight: 1.15 }}>
-          {BOOK.title}
-        </h1>
-        <p style={{ fontFamily: "var(--font-body)", fontSize: 15.5, color: "var(--stone-400)", margin: "12px auto 0", lineHeight: 1.5, maxWidth: 460 }}>
-          {BOOK.blurb}
-        </p>
-        <Fleuron width={200} style={{ margin: "20px auto 0" }} />
-      </div>
+    <Page>
+      <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 8 }}>
+        <div className="caps red">Audiobook · {BOOK.author}</div>
+        <h1 className="h1">{BOOK.title}</h1>
+        <p>St. Paul’s hymn to charity turned into a rule of life for loving Jesus Christ. Read aloud.</p>
+      </header>
 
-      {/* Chapter picker */}
-      <div style={{ display: "flex", flexWrap: "wrap", gap: 7, justifyContent: "center", marginBottom: 18 }}>
-        {BOOK.chapters.map((c, i) => {
-          const on = i === chapterIdx;
-          return (
-            <button key={c.id} onClick={() => { setChapterIdx(i); narration.reset(0); }} style={{
-              fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, letterSpacing: ".01em",
-              padding: "7px 13px", borderRadius: 999, cursor: "pointer",
-              border: on ? "none" : "1px solid var(--stone-200)",
-              background: on ? "var(--gilt)" : "var(--bone-raised)",
-              color: on ? "#2A1A0E" : "var(--ink-500)", transition: "all .15s",
-            }}>
-              {c.number.replace("Chapter ", "Ch. ")}
-            </button>
-          );
-        })}
-      </div>
-
-      {/* Reading card */}
-      <section style={{ position: "relative", overflow: "hidden", background: "var(--bone-raised)", border: "1px solid var(--stone-200)", borderRadius: 20, padding: "26px 26px 32px", boxShadow: "var(--shadow-sm)" }}>
-        <div style={{ position: "absolute", right: -14, top: -14, pointerEvents: "none", zIndex: 0 }}>
-          <Illustration name="app-icon-crucifix" size={168} invertOnDark opacity={0.14} />
-        </div>
-
-        {/* Chapter heading */}
-        <div style={{ position: "relative", marginBottom: 20 }}>
-          <Kicker style={{ color: "var(--gold-deep)", fontSize: 13, letterSpacing: ".05em", textTransform: "uppercase" }}>
-            {chapter.number}
-          </Kicker>
-          {chapter.title && (
-            <h2 style={{ fontFamily: "var(--font-serif)", fontWeight: 500, fontSize: 23, color: "var(--ink)", margin: "4px 0 0", letterSpacing: "-.01em" }}>
-              {chapter.title}
-            </h2>
+      <section className="box">
+        <div style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+          <div>
+            <div className="rub" style={{ fontSize: 16.5 }}>{chapter.number}</div>
+            {chapter.title && <h2 className="h2" style={{ fontSize: 25 }}>{chapter.title}</h2>}
+            {thesis && (
+              <SpokenText as="p" text={thesis.text} active={speaking && narration.index === 0} wordIndex={narration.wordIndex} style={{ fontStyle: "italic" }} />
+            )}
+          </div>
+          {entry.parts.length > 1 && (
+            <div role="group" aria-label={`Parts of ${entry.name}`} style={{ display: "flex", gap: 14, borderBottom: "1px solid var(--edge)" }}>
+              {entry.parts.map((i, n) => {
+                const on = i === chapterIdx;
+                return (
+                  <button key={i} className={`tab sc${on ? " on" : ""}`} aria-pressed={on} onClick={() => openChapter(i)} style={{ marginBottom: -1 }}>
+                    Part {n + 1}
+                  </button>
+                );
+              })}
+            </div>
           )}
-        </div>
-
-        <div style={{ marginBottom: 24, position: "relative" }}>
-          <ListenButton narration={narration} label="Listen" />
-        </div>
-
-        {/* Follow-along body — the playing paragraph highlights word-by-word. */}
-        <div style={{ position: "relative" }}>
-          {chapter.blocks.map((b, i) => {
-            const si = blockSpeech(b) ? ++seg : -1;
-            return (
-              <BlockView
-                key={i}
-                block={b}
-                dropcap={i === firstBodyIdx}
-                active={speaking && narration.index === si}
-                wordIndex={narration.wordIndex}
-              />
-            );
-          })}
+          <Tools narration={narration} label="Listen" />
         </div>
       </section>
 
-      {/* Source attribution */}
-      <div style={{ display: "flex", justifyContent: "center", marginTop: 26 }}>
-        <span style={{ display: "inline-flex", alignItems: "center", gap: 8, fontFamily: "var(--font-body)", fontSize: 13.5, color: "var(--stone-400)", fontStyle: "italic", textAlign: "center" }}>
-          <LucideIcon name="book-open" size={15} />
-          {BOOK.author} · {BOOK.translator} · {BOOK.sourceLabel}
-        </span>
-      </div>
-    </div>
+      {/* The chapter, to follow as it is read: the word being spoken is marked. */}
+      <article style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        {chapter.blocks.map((b, i) => {
+          const si = blockSpeech(b) ? ++seg : -1;
+          if (b === thesis) return null;
+          if (b.type === "heading") return <RuleHead key={i} as="h3">{b.text}</RuleHead>;
+          const active = speaking && narration.index === si;
+          return (
+            <SpokenText key={i} as="p" className={i === firstBodyIdx ? "drop" : undefined} text={b.text} active={active} wordIndex={narration.wordIndex}
+              style={b.type === "lead" ? { fontStyle: "italic" } : { fontSize: 20.5, textAlign: "justify", hyphens: "auto" }} />
+          );
+        })}
+      </article>
+
+      <section>
+        <RuleHead>Contents</RuleHead>
+        {CONTENTS.map((e) => {
+          const on = e === entry;
+          const detail = on ? BOOK.chapters[e.parts[0]].title : e.parts.length > 1 ? `in ${inWords(e.parts.length)} parts` : "open";
+          return (
+            <button key={e.name} className="row" aria-current={on ? "true" : undefined} onClick={() => openChapter(e.parts[0])}
+              style={{ width: "100%", background: "none", border: 0, textAlign: "left", font: "inherit", color: on ? "var(--red)" : undefined }}>
+              <span style={{ fontSize: 20, fontWeight: on ? 600 : 500, lineHeight: 1.2 }}>{e.name}</span>
+              <span className="lead" aria-hidden="true" />
+              <span className={on ? "" : "soft"} style={{ fontStyle: "italic", fontSize: 16.5, textAlign: "right" }}>{detail}</span>
+            </button>
+          );
+        })}
+      </section>
+
+      <p className="soft" style={{ fontStyle: "italic", fontSize: 16, textAlign: "center" }}>
+        {BOOK.author} · {BOOK.translator} · {BOOK.sourceLabel}
+      </p>
+    </Page>
   );
 }

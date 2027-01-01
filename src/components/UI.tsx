@@ -8,7 +8,6 @@ import {
   Volume2, Wine, X,
   type LucideProps,
 } from "lucide-react";
-import { Cross } from "./Sacred";
 
 const LIT: Record<string, { c: string; label: string }> = {
   green: { c: "var(--lit-green)", label: "Ordinary Time" },
@@ -45,36 +44,10 @@ export function Btn({ variant = "primary", children, onClick, icon, style = {}, 
   style?: CSSProperties;
   full?: boolean;
 }) {
-  const base: CSSProperties = {
-    fontFamily: "var(--font-display)",
-    fontWeight: 600,
-    fontSize: 14,
-    letterSpacing: ".005em",
-    border: "none",
-    borderRadius: 11,
-    padding: "13px 24px",
-    cursor: "pointer",
-    display: "inline-flex",
-    alignItems: "center",
-    justifyContent: "center",
-    gap: 9,
-    whiteSpace: "nowrap",
-    width: full ? "100%" : undefined,
-    transition: "transform .14s, filter .14s",
-  };
-  const variants: Record<string, CSSProperties> = {
-    primary: { background: "var(--gilt)", color: "#2A2008", boxShadow: "var(--shadow-gold)" },
-    ink: { background: "var(--ink)", color: "var(--gold-bright)" },
-    ghost: { background: "transparent", color: "var(--gold-deep)", boxShadow: "inset 0 0 0 1.5px var(--gold)" },
-  };
+  // The missal's buttons (missal.css): red for the one thing to press, ruled for the rest.
+  const cls = variant === "primary" ? "btn" : "btn btn2";
   return (
-    <button
-      onClick={onClick}
-      style={{ ...base, ...variants[variant], ...style }}
-      onMouseDown={(e) => ((e.currentTarget as HTMLElement).style.transform = "translateY(1px)")}
-      onMouseUp={(e) => ((e.currentTarget as HTMLElement).style.transform = "")}
-      onMouseLeave={(e) => ((e.currentTarget as HTMLElement).style.transform = "")}
-    >
+    <button className={cls} onClick={onClick} style={{ width: full ? "100%" : undefined, ...style }}>
       {icon}
       {children}
     </button>

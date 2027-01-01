@@ -122,9 +122,9 @@ assert.match(await second.open("/pray", "navigate"), /build 2$/);
 
 // ── A picture not seen at this size falls back to the whole one ──
 signal = true;
-await second.open("/rosary/joyful/joyful_004.webp");
+await second.open("/illustrations/section-rosary.webp");
 signal = false;
-assert.match(await second.open("/_next/image?url=%2Frosary%2Fjoyful%2Fjoyful_004.webp&w=828&q=75"), /^\/rosary/);
+assert.match(await second.open("/_next/image?url=%2Fillustrations%2Fsection-rosary.webp&w=828&q=75"), /^\/illustrations/);
 
 // ── Prayers said with no signal are counted once, later ──
 const held = new Map();

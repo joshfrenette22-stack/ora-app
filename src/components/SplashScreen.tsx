@@ -1,20 +1,27 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { Logomark, RoseWindow, Fleuron } from "./Sacred";
+import { useEffect, useRef, useState } from "react";
+import { TitlePage, TourOffer, WelcomeName, WelcomeReminders, WelcomeSize } from "./welcome/Pages";
+import { canOfferHomeScreen, HomeScreenSheet } from "./welcome/HomeScreenSheet";
+import { startTour, Tour } from "./welcome/Tour";
+import { useRestOfPageStill } from "./welcome/parts";
 
-// An animated welcome, shown the first time the app is ever opened on a phone or
-// computer. After that the app opens straight on the day.
+// Settings replays the tour with this.
+export { startTour };
+
+// The title page, the welcome and the offer of the tour are shown the first time the
+// app is ever opened on a phone or computer. After that the app opens straight on the day.
 const SHOWN_KEY = "pw-splash-shown";
-const HOLD_MS = 2000; // time the welcome is held before it auto-fades
-const FADE_MS = 650;  // fade-out duration
 
-type Phase = "hidden" | "in" | "out";
-
-const cream = (a: number) => `rgba(239,230,214,${a})`;
+type Stage = "title" | "name" | "size" | "remind" | "offer";
 
 export function SplashScreen() {
-  const [phase, setPhase] = useState<Phase>("hidden");
+  const [stage, setStage] = useState<Stage | null>(null);
+  const [touring, setTouring] = useState(false);
+  const [sheet, setSheet] = useState(false);
+  // The home screen is offered once, when a new person's welcome (and tour) is over.
+  const sheetDue = useRef(false);
+  const mine = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     let shown = false;
@@ -22,84 +29,41 @@ export function SplashScreen() {
     try { shown = !!(localStorage.getItem(SHOWN_KEY) ?? localStorage.getItem("ora_user_name") ?? localStorage.getItem("ora-journey")); } catch { shown = true; }
     if (shown) return;
     try { localStorage.setItem(SHOWN_KEY, "1"); } catch { /* blocked */ }
+    sheetDue.current = true;
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setPhase("in");
-    const t = setTimeout(() => setPhase("out"), HOLD_MS);
-    return () => clearTimeout(t);
+    setStage("title");
   }, []);
 
-  // Once the fade-out has played, unmount entirely.
+  // The tour can also be started from Settings, long after the welcome.
   useEffect(() => {
-    if (phase !== "out") return;
-    const t = setTimeout(() => setPhase("hidden"), FADE_MS);
-    return () => clearTimeout(t);
-  }, [phase]);
+    const began = () => setTouring(true);
+    window.addEventListener("pw-tour-start", began);
+    return () => window.removeEventListener("pw-tour-start", began);
+  }, []);
 
-  if (phase === "hidden") return null;
+  function offerHomeScreen() {
+    if (!sheetDue.current) return;
+    sheetDue.current = false;
+    if (canOfferHomeScreen()) setSheet(true);
+  }
+  /** The welcome is over, with or without the tour. */
+  function leave(withTour: boolean) {
+    setStage(null);
+    if (withTour) startTour();
+    else offerHomeScreen();
+  }
+
+  useRestOfPageStill(mine, stage != null || touring || sheet);
 
   return (
-    <div
-      role="dialog"
-      aria-label="Prayer Warrior"
-      onClick={() => setPhase("out")}
-      style={{
-        position: "fixed", inset: 0, zIndex: 310,
-        display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "center",
-        background: "var(--surface-ink)",
-        cursor: "pointer",
-        opacity: phase === "out" ? 0 : 1,
-        transition: `opacity ${FADE_MS}ms var(--ease-sacred)`,
-        animation: phase === "in" ? "oraSplashBg .5s var(--ease-sacred) both" : undefined,
-        padding: "32px 28px",
-        overflow: "hidden",
-      }}
-    >
-      {/* Warm radial glow + vignette */}
-      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 34%, rgba(210,107,67,0.20) 0%, transparent 60%)", pointerEvents: "none" }} />
-      <div style={{ position: "absolute", inset: 0, background: "radial-gradient(ellipse at 50% 50%, transparent 55%, rgba(0,0,0,0.45) 100%)", pointerEvents: "none" }} />
-
-      {/* Emblem — a gilded cross within a slowly turning rose window and a breathing halo */}
-      <div className="pw-splash-emblem" style={{ position: "relative", width: "clamp(150px, 42vw, 200px)", height: "clamp(150px, 42vw, 200px)", display: "grid", placeItems: "center", marginBottom: 30 }}>
-        <div className="pw-splash-glow" style={{ position: "absolute", inset: "-8%", borderRadius: "50%", background: "radial-gradient(circle, rgba(210,107,67,0.55) 0%, transparent 68%)", pointerEvents: "none" }} />
-        <div className="pw-splash-ring" style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", color: "var(--gold)" }}>
-          <RoseWindow size={200} strokeWidth={1} style={{ opacity: 0.32, width: "100%", height: "100%" }} />
-        </div>
-        <span style={{ position: "relative", color: "var(--gold)", filter: "drop-shadow(0 4px 18px rgba(210,107,67,0.45))" }}>
-          <Logomark size={84} />
-        </span>
-      </div>
-
-      {/* Name */}
-      <h1 style={{
-        position: "relative", margin: 0, textAlign: "center",
-        fontFamily: "var(--font-serif)", fontWeight: 500,
-        fontSize: "clamp(28px, 8vw, 44px)", lineHeight: 1.12, letterSpacing: "-.015em",
-        color: "#F6F0E6", animation: "oraReveal .9s var(--ease-sacred) .45s both",
-      }}>
-        Prayer Warrior
-      </h1>
-
-      <Fleuron width={180} style={{ margin: "20px 0", position: "relative", animation: "oraReveal .9s var(--ease-sacred) .8s both" }} />
-
-      {/* Tagline */}
-      <p style={{
-        position: "relative", margin: 0, textAlign: "center", maxWidth: 440,
-        fontFamily: "var(--font-body)", fontWeight: 500,
-        fontSize: "clamp(13px, 3.4vw, 16px)", lineHeight: 1.55, letterSpacing: ".01em",
-        color: cream(0.72), animation: "oraReveal .9s var(--ease-sacred) 1.05s both",
-      }}>
-        The old school app for Catholic prayers and devotions.
-      </p>
-
-      {/* Loader line — fills over the hold, so it reads as an opening loader */}
-      <div style={{ position: "absolute", left: "50%", transform: "translateX(-50%)", bottom: "max(40px, env(safe-area-inset-bottom, 0px))", width: "min(220px, 56vw)", display: "flex", flexDirection: "column", alignItems: "center", gap: 14 }}>
-        <div style={{ width: "100%", height: 2, borderRadius: 2, background: cream(0.12), overflow: "hidden" }}>
-          <div className="pw-splash-bar" style={{ height: "100%", borderRadius: 2, background: "var(--gilt)", animationDuration: `${HOLD_MS}ms` }} />
-        </div>
-        <span className="pw-splash-hint" style={{ fontFamily: "var(--font-display)", fontSize: 13, letterSpacing: ".14em", textTransform: "uppercase", color: cream(0.5) }}>
-          Tap to enter
-        </span>
-      </div>
+    <div ref={mine}>
+      {stage === "title" && <TitlePage onOpen={() => setStage("name")} />}
+      {stage === "name" && <WelcomeName onNext={() => setStage("size")} onSkip={() => leave(false)} />}
+      {stage === "size" && <WelcomeSize onNext={() => setStage("remind")} onSkip={() => leave(false)} />}
+      {stage === "remind" && <WelcomeReminders onNext={() => setStage("offer")} />}
+      {stage === "offer" && <TourOffer onYes={() => leave(true)} onNo={() => leave(false)} />}
+      <Tour onEnd={() => { setTouring(false); offerHomeScreen(); }} />
+      {sheet && <HomeScreenSheet onClose={() => setSheet(false)} />}
     </div>
   );
 }

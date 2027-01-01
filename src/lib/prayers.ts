@@ -25,10 +25,11 @@ function setWaiting(logs: PrayerLog[]) {
 
 async function insert(logs: PrayerLog[]) {
   // Only someone who prays gets a (nameless) account; opening the app makes none.
-  await ensureSession().catch(() => {});
-  const { data: { user } } = await supabase.auth.getUser();
+  const user = await ensureSession().catch(() => null);
+  // A log without a user could never be removed by Delete my data.
+  if (!user) return { error: true, status: 0 };
   return supabase.from("prayer_logs").insert(logs.map((log) => ({
-    user_id: user?.id ?? null,
+    user_id: user.id,
     prayer_type: log.prayer_type,
     prayer_name: log.prayer_name ?? null,
     segments_count: log.segments_count ?? 1,
@@ -43,13 +44,24 @@ export async function logPrayer(log: PrayerLog) {
   if (error && !status) setWaiting([...waiting(), log]);
 }
 
-/** Count the prayers said with no signal. They're taken off the list first, so none counts twice. */
-export async function sendWaitingPrayers() {
+// Account switches must wait for the same upload started by the online listener.
+let sending: Promise<boolean> | undefined;
+export function sendWaitingPrayers(): Promise<boolean> {
+  sending ??= flush().finally(() => { sending = undefined; });
+  return sending;
+}
+
+async function flush() {
   const logs = waiting();
-  if (!logs.length || !navigator.onLine) return;
+  if (!logs.length) return true;
+  if (!navigator.onLine) return false;
   setWaiting([]);
-  const { error, status } = await insert(logs);
-  if (error && !status) setWaiting([...logs, ...waiting()]);
+  try {
+    const { error } = await insert(logs);
+    if (!error) return waiting().length === 0;
+  } catch { /* Keep these prayers with the current person for another try. */ }
+  setWaiting([...logs, ...waiting()]);
+  return false;
 }
 
 export interface CommunityStats {

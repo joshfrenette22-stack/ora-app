@@ -49,9 +49,9 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
   the USCCB liturgical calendars. Outside those dates the *citations* are looked up
   on the USCCB site. The file holds references only, no scripture, and those days always
   use the Douay–Rheims. For other days the text is rendered from a chosen translation:
-  **ESV** (if configured) → **Douay–Rheims 1899** (public domain, bundled) →
-  the scraped text as a last resort. Using only the citations plus a
-  public-domain translation keeps the default fully license-clean.
+  **ESV** (if configured) → **Douay–Rheims 1899** (public domain, bundled). The USCCB
+  page's own text (the NABRE, under copyright) is never shown: a day with a passage neither
+  translation can render falls back to the public-domain sample readings.
 - **Narration** — Google Cloud Text-to-Speech (natural voices) when configured,
   otherwise the browser's Web Speech API.
 
@@ -106,6 +106,6 @@ passage differently, `src/lib/versification.ts` translates.
 ## Licensing notes
 
 - The bundled **Douay–Rheims 1899** is public domain.
-- The **ESV** is © Crossway and the **NABRE** (USCCB) is © CCD — both are used
-  only when configured, with attribution shown in the readings source line.
-  Confirm you hold the appropriate rights before deploying publicly.
+- The **ESV** is © Crossway. It is used only when configured, with attribution shown in the
+  readings source line. Confirm you hold a Crossway licence before deploying publicly.
+- The **NABRE** (© CCD/USCCB) is never shown. The USCCB page is read only for its citations.

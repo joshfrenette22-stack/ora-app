@@ -1,0 +1,61 @@
+<!doctype html><meta charset="utf-8"><link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=Uncial+Antiqua&display=swap" rel="stylesheet"><style>body{margin:0}
+a{color:inherit;text-decoration:none}a:hover{color:var(--red)}
+.pg{--paper:#FAF6EA;--shade:#F0E9D8;--ink:#1C1815;--soft:#5B5249;--red:#A51D17;--edge:#CBBFA6;--cover:#15120F;font-family:'EB Garamond',Georgia,serif;color:var(--ink);background:var(--paper);font-size:19px;line-height:1.42;position:relative;box-sizing:border-box;overflow:hidden}
+.pg *{box-sizing:border-box}.pg p{margin:0}.pg button{font-family:inherit;color:inherit;cursor:pointer}
+.sc{font-variant-caps:small-caps;letter-spacing:.05em}
+.caps{text-transform:uppercase;letter-spacing:.16em;font-size:13px;font-weight:600}
+.rub{color:var(--red);font-style:italic}.red{color:var(--red)}.soft{color:var(--soft)}
+.h1{font-size:31px;line-height:1.12;font-weight:500;margin:0;letter-spacing:-.005em}
+.h2{font-size:22px;line-height:1.2;font-weight:700;font-variant-caps:small-caps;letter-spacing:.05em;margin:0}
+.box{border:1px solid var(--ink);padding:3px}.box>div{border:1px solid var(--ink);padding:16px}
+.btn{display:flex;align-items:center;justify-content:center;gap:9px;min-height:50px;padding:0 18px;background:var(--red);color:var(--paper);border:1px solid var(--red);font-weight:600;font-size:16px;letter-spacing:.16em;text-transform:uppercase;border-radius:2px}
+.btn2{background:transparent;color:var(--ink);border:1px solid var(--ink)}
+.pg .btn,.pg a.btn:hover{color:var(--paper)}.pg .btn2{color:var(--ink)}.pg a.btn2:hover{color:var(--red)}
+.ib{width:44px;height:44px;display:grid;place-items:center;background:none;border:0;padding:0}
+.drop::first-letter{font-family:'Uncial Antiqua','EB Garamond',serif;color:var(--red);float:left;font-size:3.05em;line-height:.84;padding:5px 9px 0 0}
+.row{display:flex;align-items:baseline;gap:8px;min-height:48px;padding:11px 0 0}
+.lead{flex:1;min-width:16px;border-bottom:1.5px dotted var(--soft);transform:translateY(-5px)}
+.hr{display:flex;align-items:center;gap:12px;color:var(--red)}.hr::before,.hr::after{content:"";flex:1;height:1px;background:var(--red)}
+.eng{display:block;width:100%;height:100%;object-fit:contain;}
+.fr{border:1px solid var(--ink);padding:4px;background:var(--paper)}
+.tab{min-height:44px;display:inline-flex;align-items:center;padding:0 2px;border:0;background:none;font-size:17px;border-bottom:2px solid transparent}
+.on{color:var(--red);border-bottom-color:var(--red);font-weight:600}
+.ck{width:24px;height:24px;border:1.5px solid var(--ink);display:grid;place-items:center;flex-shrink:0;border-radius:1px;color:var(--red)}
+.vr{display:grid;grid-template-columns:30px 1fr;row-gap:6px}
+.pg{container-type:inline-size}.pg.fx{container-type:size}
+.tab,.pg nav a span{white-space:nowrap}
+.pg *:has(+ .lead){white-space:nowrap}.lead + *{text-align:right}
+.btn{text-align:center;line-height:1.15}
+.pg *:has(>.tab){flex-wrap:wrap;column-gap:4px}
+@container (max-width:359px){
+.pg nav a span{font-size:13.5px!important}
+.tab{font-size:15.5px}
+.btn{letter-spacing:.1em;padding:6px 12px}
+.h1{font-size:27px}
+.lead{min-width:8px}
+.gut{padding-left:16px!important;padding-right:16px!important}
+.two{grid-template-columns:1fr!important}
+}
+@container (max-height:720px){
+.pg figure .fr,.pg .plate{height:104px!important;width:auto!important;aspect-ratio:3/4}
+.pg figure figcaption{display:none}
+.pg .h1{font-size:27px}
+}
+@container (max-height:600px){
+.pg figure,.pg .plate{display:none!important}
+.pg .box>div{padding-top:8px!important;padding-bottom:8px!important}
+}
+@keyframes pwWord{0%,2.5%{color:var(--red);text-decoration:underline;text-decoration-thickness:1.5px;text-underline-offset:4px}2.6%,100%{color:inherit;text-decoration:none}}
+@keyframes pwWave{from{transform:translateX(0)}to{transform:translateX(-600px)}}
+.w{animation:pwWord 12.8s linear infinite}
+.wvt{position:absolute;top:0;bottom:0;display:flex;align-items:center;gap:2px;animation:pwWave 20s linear infinite}
+.wvt i{display:block;width:2px;border-radius:1px;background:currentColor;flex-shrink:0}
+.still .wvt,.still .w{animation:none}
+@media (prefers-reduced-motion:reduce){.w,.wvt{animation:none}.w.now{color:var(--red);text-decoration:underline}}
+@keyframes pwRule{from{transform:scaleX(.08)}to{transform:scaleX(1)}}
+@keyframes pwBead{0%,100%{background:transparent}35%,75%{background:var(--red)}}
+@keyframes pwPulse{0%,100%{opacity:.3;transform:scale(.86)}50%{opacity:1;transform:scale(1)}}
+.ldr{height:12px;background:var(--edge);transform-origin:left;animation:pwRule 1.5s ease-in-out infinite alternate}
+.ldb{width:14px;height:14px;border-radius:50%;border:1.5px solid var(--red);animation:pwBead 2s ease-in-out infinite}
+.ldc{display:inline-grid;color:var(--red);animation:pwPulse 1.8s ease-in-out infinite}
+@media (prefers-reduced-motion:reduce){.ldr,.ldb,.ldc{animation:none}}</style><div class="pg" style="width:1280px;height:auto;min-height:520px;padding:44px 52px 48px;display:flex;flex-direction:column;gap:26px"><header style="display:flex;justify-content:space-between;align-items:baseline;border-bottom:4px double var(--red);padding-bottom:10px"><h1 class="h1" style="font-size:40px">The seasons on the page</h1><span class="rub">The paper and inks never change. The diamond, the date line and one rubric do.</span></header><div style="display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:22px"><div style="border:1px solid var(--ink);padding:3px"><div style="border:1px solid var(--ink);padding:14px;display:flex;gap:14px;height:100%"><div style="width:104px;height:150px;flex-shrink:0"><img class="eng" src="../../../public/plates/wreath.webp" alt="Engraving of an Advent wreath with one candle lit"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:9px"><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:#5E4A7A"></span><span class="rub" style="font-size:16px">Advent</span></div><div class="h1" style="font-size:24px">First Sunday of Advent</div><div class="soft" style="font-size:15.5px;font-style:italic">Sunday, November 29</div><p class="soft" style="font-size:16.5px;line-height:1.3">Violet. The Gloria is not said; the wreath gains a candle each Sunday.</p></div></div></div><div style="border:1px solid var(--ink);padding:3px"><div style="border:1px solid var(--ink);padding:14px;display:flex;gap:14px;height:100%"><div style="width:104px;height:150px;flex-shrink:0"><img class="eng" src="../../../public/plates/epiphany.webp" alt="Engraving of the wise men adoring the Child"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:9px"><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:var(--paper);border:1.5px solid #9A7A22"></span><span class="rub" style="font-size:16px">Christmas</span></div><div class="h1" style="font-size:24px">The Epiphany of the Lord</div><div class="soft" style="font-size:15.5px;font-style:italic">Sunday, January 3</div><p class="soft" style="font-size:16.5px;line-height:1.3">White. The Gloria is sung, and the wise men come to the crib.</p></div></div></div><div style="border:1px solid var(--ink);padding:3px"><div style="border:1px solid var(--ink);padding:14px;display:flex;gap:14px;height:100%"><div style="width:104px;height:150px;flex-shrink:0"><img class="eng" src="../../../public/plates/agony.webp" alt="Engraving of Christ kneeling in prayer"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:9px"><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:#5E4A7A"></span><span class="rub" style="font-size:16px">Lent</span></div><div class="h1" style="font-size:24px">Ash Wednesday</div><div class="soft" style="font-size:15.5px;font-style:italic">Wednesday, February 10</div><p class="soft" style="font-size:16.5px;line-height:1.3">Violet. A day of fasting and abstinence. Alleluia is not said until Easter.</p></div></div></div><div style="border:1px solid var(--ink);padding:3px"><div style="border:1px solid var(--ink);padding:14px;display:flex;gap:14px;height:100%"><div style="width:104px;height:150px;flex-shrink:0"><img class="eng" src="../../../public/plates/palms.webp" alt="Engraving of Christ entering Jerusalem on a donkey"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:9px"><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:var(--red)"></span><span class="rub" style="font-size:16px">Holy Week</span></div><div class="h1" style="font-size:24px">Palm Sunday of the Passion</div><div class="soft" style="font-size:15.5px;font-style:italic">Sunday, March 21</div><p class="soft" style="font-size:16.5px;line-height:1.3">Red. The Passion is read. On Good Friday there is no Mass.</p></div></div></div><div style="border:1px solid var(--ink);padding:3px"><div style="border:1px solid var(--ink);padding:14px;display:flex;gap:14px;height:100%"><div style="width:104px;height:150px;flex-shrink:0"><img class="eng" src="../../../public/plates/ascension.webp" alt="Engraving of the Ascension"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:9px"><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:var(--paper);border:1.5px solid #9A7A22"></span><span class="rub" style="font-size:16px">Easter</span></div><div class="h1" style="font-size:24px">The Ascension of the Lord</div><div class="soft" style="font-size:15.5px;font-style:italic">Sunday, May 9</div><p class="soft" style="font-size:16.5px;line-height:1.3">White. The Regina Caeli takes the place of the Angelus until Pentecost.</p></div></div></div><div style="border:1px solid var(--ink);padding:3px"><div style="border:1px solid var(--ink);padding:14px;display:flex;gap:14px;height:100%"><div style="width:104px;height:150px;flex-shrink:0"><img class="eng" src="../../../public/plates/sermon.webp" alt="Engraving of Christ teaching on the mount"></div><div style="display:flex;flex-direction:column;gap:6px;min-width:0"><div style="display:flex;align-items:center;gap:9px"><span aria-hidden="true" style="display:inline-block;width:9px;height:9px;transform:rotate(45deg);background:#3F6B3C"></span><span class="rub" style="font-size:16px">Ordinary Time</span></div><div class="h1" style="font-size:24px">Eleventh Sunday in Ordinary Time</div><div class="soft" style="font-size:15.5px;font-style:italic">Sunday, June 13</div><p class="soft" style="font-size:16.5px;line-height:1.3">Green.</p></div></div></div></div><p style="max-width:860px">On Good Friday and Holy Saturday the Readings tab says plainly that there is no Mass, and offers the Passion and the Hours instead. Feast days open with their own plate on the Today page.</p></div>

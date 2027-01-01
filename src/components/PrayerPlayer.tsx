@@ -1,9 +1,14 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { LucideIcon } from "./UI";
+import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { Ic } from "./Missal";
 import { useVoice } from "./VoiceProvider";
-import { VOICES, voiceName } from "@/lib/voices";
+import { useNowPlaying, useNowPlayingLive } from "./NowPlayingProvider";
+import { VoiceWave } from "./player/VoiceWave";
+import { followBlock, followWord } from "./player/follow";
+import "./player/player.css";
+import type { IllustrationKey } from "@/lib/illustrations";
+import { TIER_NAME, VOICE_TIERS, VOICES, voiceName } from "@/lib/voices";
 import { countWords } from "@/lib/words";
 import { logPrayer } from "@/lib/prayers";
 import { addJourneySeconds } from "@/lib/journey";
@@ -76,7 +81,16 @@ export interface Narration {
   stop: () => void;
   /** Cancel any speech and jump to an index without speaking (idle). */
   reset: (i?: number) => void;
+  /** Everything that is read, in order (for the full player's page). */
+  segments?: NarrationSegment[];
+  /** True when there is no voice but the phone's own. */
+  phoneVoice?: boolean;
+  /** Read from a word of a segment: what a tap on a word does. */
+  playFromWord?: (i: number, word: number) => void;
 }
+
+/** lib/waveform.ts takes anything under this (of the peak, as drawn) for silence. */
+const QUIET = 0.12 ** 1.5;
 
 const SILENT: ReaderState = { status: "idle", index: 0, frac: 0, word: -1, loading: false, notice: null, envelope: null };
 
@@ -273,6 +287,38 @@ export function useNarration({
     reader.play(start, kept?.i === start ? kept.t : 0);
   }, []);
 
+  // A tap on a word. The voice's sound can be entered anywhere, so the place of the word
+  // in it is worked out the way the reader marks the word being said, turned about. The
+  // phone's own voice can only begin a passage again from its first word.
+  const playFromWord = useCallback((i: number, word: number) => {
+    const reader = readerRef.current;
+    const passage = setupRef.current.passages[i];
+    if (!reader || !passage) return;
+    const words = countWords(passage.text);
+    let seconds = 0;
+    if (word > 0 && words > 0) {
+      const now = reader.state;
+      const same = now.index === i && now.status !== "idle";
+      const frac = same ? reader.fracNow() : 0;
+      // Its true length once some of it has been heard; a fair guess before that.
+      const length = frac > 0.02 ? reader.placeNow() / frac : passage.text.length / (15 * setupRef.current.rate);
+      let from = 0, to = 1;
+      const wave = same ? now.envelope : null;
+      if (wave?.length) {
+        let s = 0, e = wave.length - 1;
+        while (s < e && wave[s] < QUIET) s++;
+        while (e > s && wave[e] < QUIET) e--;
+        from = s / wave.length;
+        to = (e + 1) / wave.length;
+      }
+      seconds = Math.max(0, (from + (Math.min(word, words - 1) / words) * (to - from)) * length - 0.16);
+    }
+    prayerCountedRef.current = false;
+    finishedRef.current = false;
+    keptRef.current = null;
+    reader.play(i, seconds);
+  }, []);
+
   const pause = useCallback(() => readerRef.current?.pause(), []);
   const resume = useCallback(() => readerRef.current?.resume(), []);
 
@@ -365,340 +411,220 @@ export function useNarration({
     seek,
     stop,
     reset,
+    segments,
+    phoneVoice: !cloud,
+    playFromWord,
   };
 }
 
-// ── Waveform "voice track" ────────────────────────────────────────────────────
 
-const WAVE_BARS = 64;
-function seededRand(seed: number): number {
-  const x = Math.sin(seed * 127.1 + seed * 311.7) * 43758.5453;
-  return x - Math.floor(x);
+// ── Small parts ───────────────────────────────────────────────────────────────
+
+/** Icons the player needs that the shared set (Missal.tsx `Ic`) doesn't have. */
+const OWN_ICONS = {
+  prev: <path d="M18 6l-8 6 8 6zM6.5 6v12" />,
+  next: <path d="M6 6l8 6-8 6zM17.5 6v12" />,
+  nosignal: <path d="M3 3l18 18M5 12.5a10 10 0 013-2M19 12.5a10 10 0 00-5.5-3M8.5 16a5 5 0 017 0M12 19.5h.01" />,
+};
+function PIc({ name, size = 22 }: { name: keyof typeof OWN_ICONS; size?: number }) {
+  return (
+    <svg aria-hidden="true" width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5} strokeLinecap="round" strokeLinejoin="round">
+      {OWN_ICONS[name]}
+    </svg>
+  );
 }
-const WAVE_HEIGHTS = Array.from({ length: WAVE_BARS }, (_, i) => {
-  const t = i / (WAVE_BARS - 1);
-  const env = Math.sin(Math.PI * t) ** 0.6;
-  const n1 = seededRand(i * 3 + 7) * 0.5;
-  const n2 = seededRand(i * 7 + 13) * 0.3;
-  const n3 = seededRand(i * 11 + 31) * 0.2;
-  const spike = seededRand(i * 17 + 5) > 0.82 ? 0.3 : 0;
-  const raw = 0.22 + env * (n1 + n2 + n3 + spike);
-  return Math.max(0.08, Math.min(1, raw));
-});
+
+/** The reading speed and the button that steps through the speeds. */
+function useSpeedStep() {
+  const { speed, setSpeed } = useVoice();
+  const step = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1);
+  return { speed, step, label: `${speed}×`, spoken: `Reading speed, now ${speed} times` };
+}
+
+/** Who is reading, for "read by …". */
+function useReaderName(narration: Narration | null): string {
+  const { voice } = useVoice();
+  // The phone's own voice also steps in when the chosen one can't read; the reader says so.
+  const stoodIn = !!narration?.notice && /used up|own voice is reading/.test(narration.notice);
+  return narration?.phoneVoice || stoodIn ? "your phone’s voice" : voiceName(voice);
+}
+
+/** Seconds → m:ss (clamped at 0). */
+function fmtTime(sec: number): string {
+  if (!isFinite(sec) || sec < 0) sec = 0;
+  const m = Math.floor(sec / 60);
+  const s = Math.floor(sec % 60);
+  return `${m}:${s.toString().padStart(2, "0")}`;
+}
+
+// ── When the voice can't read (design/boards/Trouble.html) ────────────────────
+
+type Trouble = { text: string; kind: "aside" | "box" | "signal" };
 
 /**
- * The live bars. On the cloud voice it scrolls a window of the decoded audio
- * envelope in sync with the playback position, so the wave moves with the voice —
- * tall on syllables, dropping into the pauses. On the device voice (no decodable
- * stream) it scrolls a synthesized level. Idle shows a calm static shape.
+ * The reader (lib/reader.ts) says what happened in its own words. Where the board has
+ * the wording for it, the board's is shown instead.
  */
-function useScopeBars(
-  bars: number,
-  playing: boolean,
-  envelope?: number[] | null,
-  getPlayFrac?: () => number,
-  getLevel?: () => number,
-  idle?: number[],
-): number[] {
-  const [frame, setFrame] = useState<number[]>(() => new Array(bars).fill(0));
-  useEffect(() => {
-    if (!playing) return;
-    let raf = 0;
-    let last = 0;
-    const scroll = new Array(bars).fill(0);
-    const loop = (t: number) => {
-      if (t - last > 33) {
-        last = t;
-        if (envelope && envelope.length && getPlayFrac) {
-          // Window of the real envelope around the playback position — mostly the
-          // recent past with a little of what's coming, so it's always populated.
-          const idx = Math.floor(getPlayFrac() * envelope.length);
-          const lookahead = Math.floor(bars * 0.22);
-          const out = new Array(bars);
-          for (let i = 0; i < bars; i++) {
-            const e = idx - bars + 1 + lookahead + i;
-            out[i] = e >= 0 && e < envelope.length ? envelope[e] : 0;
-          }
-          setFrame(out);
-        } else if (getLevel) {
-          scroll.push(getLevel());
-          scroll.shift();
-          setFrame(scroll.slice());
-        }
-      }
-      raf = requestAnimationFrame(loop);
-    };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, [playing, envelope, getPlayFrac, getLevel, bars]);
-  return playing ? frame : (idle ?? frame);
+function troubleOf(notice: string, reader: string): Trouble {
+  const offline = typeof navigator !== "undefined" && navigator.onLine === false;
+  const NO_SIGNAL: Trouble = { text: "This passage isn’t saved on your phone yet. It needs a signal to be read aloud.", kind: "signal" };
+  if (notice.startsWith("Getting the next part ready")) return offline ? NO_SIGNAL : { text: notice, kind: "aside" };
+  if (notice.includes("used up")) {
+    return { text: "Today’s reading aloud is used up. The voice returns tomorrow; your phone’s own voice can read meanwhile.", kind: "box" };
+  }
+  if (notice.includes("own voice is reading")) {
+    return { text: `${reader === "your phone’s voice" ? "The voice" : reader} couldn’t be reached. Your phone’s own voice is reading instead.`, kind: "box" };
+  }
+  // Stopped, or a part passed over, with no signal: the sound was never saved here.
+  if (offline && (notice.includes("can’t be reached") || notice.includes("couldn’t be read aloud"))) {
+    return NO_SIGNAL;
+  }
+  return { text: notice, kind: "box" };
 }
 
-function Waveform({
-  dark, playing, getLevel, envelope, getPlayFrac,
-}: { dark?: boolean; playing?: boolean; getLevel?: () => number; envelope?: number[] | null; getPlayFrac?: () => number }) {
-  const rest = dark ? "rgba(239,230,214,0.18)" : "var(--stone-300)";
-  const live = dark ? "var(--gold)" : "var(--gold-deep)";
-  const bars = useScopeBars(WAVE_BARS, !!playing, envelope, getPlayFrac, getLevel, WAVE_HEIGHTS.map((h) => h * 0.5));
+/** A word to the listener, like why another voice is reading. */
+function Notice({ text, style }: { text: string; style?: React.CSSProperties }) {
+  const reader = voiceName(useVoice().voice);
+  const trouble = troubleOf(text, reader);
+  if (trouble.kind === "aside") {
+    return <p role="status" className="rub" style={{ fontSize: 16, lineHeight: 1.25, ...style }}>{trouble.text}</p>;
+  }
+  const red = trouble.kind === "signal";
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 1.5, height: 28 }}>
-      {bars.map((lv, i) => {
-        const recency = i / (WAVE_BARS - 1);
-        const h = Math.max(0.06, Math.min(1, lv));
-        return (
-          <span key={i} style={{ flex: 1, minWidth: 1.5, maxWidth: 3.5, height: `${Math.round(h * 100)}%`, borderRadius: 1, background: playing ? live : rest, opacity: playing ? 0.5 + 0.5 * recency : 0.4 }} />
-        );
-      })}
+    <div
+      role="status"
+      style={{
+        display: "flex", gap: 10, alignItems: "center", border: `1px solid var(${red ? "--red" : "--ink"})`, padding: "10px 12px", minHeight: 56,
+        fontSize: 17, textAlign: "left", color: red ? "var(--red)" : undefined, ...style,
+      }}
+    >
+      <span style={{ display: "grid", flexShrink: 0 }}>{red ? <PIc name="nosignal" size={20} /> : <Ic name="x" size={20} />}</span>
+      <span style={{ flex: 1, lineHeight: 1.25, fontStyle: red ? "italic" : undefined }}>{trouble.text}</span>
     </div>
   );
 }
 
-// ── Player bar UI ─────────────────────────────────────────────────────────────
+// ── The player in a page (the same box as the small player, where a page wants one) ──
 
 export function PlayerBar({
   narration,
-  dark = false,
   title,
 }: {
   narration: Narration;
+  /** Night pages now follow the app's own setting; kept so callers need no change. */
   dark?: boolean;
   title?: string;
 }) {
   const { supported, status, index, count, current } = narration;
-  const { speed, setSpeed } = useVoice();
-  const cycleSpeed = () => {
-    const i = SPEEDS.indexOf(speed);
-    setSpeed(SPEEDS[(i + 1) % SPEEDS.length] ?? 1);
-  };
-  const speedLabel = `${Number.isInteger(speed) ? speed : speed.toString().replace(/0+$/, "")}×`;
+  const speed = useSpeedStep();
 
   if (!supported) {
-    return (
-      <div
-        style={{
-          fontFamily: "var(--font-body)",
-          fontSize: 13,
-          color: dark ? "rgba(236,227,204,0.55)" : "var(--stone-400)",
-          fontStyle: "italic",
-        }}
-      >
-        Voice narration isn’t available in this browser.
-      </div>
-    );
+    return <p className="rub" style={{ fontSize: 16 }}>Voice narration isn’t available in this browser.</p>;
   }
-
-  const fg = dark ? "var(--gold-bright)" : "var(--ink)";
-  const accent = dark ? "var(--gold)" : "var(--gold-deep)";
-  const subtle = dark ? "rgba(236,227,204,0.45)" : "var(--stone-400)";
-  const border = dark ? "1px solid rgba(239,230,214,.12)" : "1px solid var(--stone-200)";
-  const surface = dark ? "rgba(239,230,214,0.05)" : "var(--bone-raised)";
   const playing = status === "playing";
 
   return (
-    <div style={{
-      display: "flex",
-      alignItems: "center",
-      gap: 10,
-      padding: "10px 14px",
-      borderRadius: 16,
-      border,
-      background: surface,
-      boxShadow: dark ? "none" : "var(--shadow-sm)",
-    }}>
-      {/* Play/pause */}
-      <button
-        onClick={narration.toggle}
-        aria-label={playing ? "Pause" : "Play"}
-        style={{
-          width: 40,
-          height: 40,
-          borderRadius: "50%",
-          border: "none",
-          background: dark ? "rgba(239,230,214,0.12)" : "var(--gold-faint)",
-          color: accent,
-          cursor: "pointer",
-          display: "grid",
-          placeItems: "center",
-          flexShrink: 0,
-        }}
-      >
-        {narration.loading
-          ? <span style={{ animation: "oraSpin 1s linear infinite", display: "grid", placeItems: "center" }}><LucideIcon name="loader" size={18} /></span>
-          : <LucideIcon name={playing ? "pause" : "play"} size={18} />}
-      </button>
-
-      {/* Waveform + label */}
-      <div style={{ flex: 1, minWidth: 0 }}>
-        <div style={{
-          display: "flex",
-          alignItems: "baseline",
-          justifyContent: "space-between",
-          gap: 8,
-          marginBottom: 4,
-        }}>
-          <div style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 13,
-            fontWeight: 600,
-            color: fg,
-            whiteSpace: "nowrap",
-            overflow: "hidden",
-            textOverflow: "ellipsis",
-            lineHeight: 1,
-          }}>
+    <div style={{ border: "1px solid var(--ink)", padding: 3, background: "var(--paper)" }}>
+      <div style={{ border: "1px solid var(--ink)", padding: "8px 8px 8px 12px", display: "flex", alignItems: "center", gap: 8 }}>
+        <div style={{ flex: 1, minWidth: 0 }}>
+          <div className="sc" style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {current?.label ?? title ?? "Listen"}
           </div>
-          {count > 1 && (
-            <div style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 13,
-              color: subtle,
-              flexShrink: 0,
-              fontVariantNumeric: "tabular-nums",
-              lineHeight: 1,
-            }}>
-              {index + 1}/{count}
-            </div>
-          )}
+          <VoiceWave envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={26} />
         </div>
-        <Waveform dark={dark} playing={playing} getLevel={narration.getLevel} envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} />
+        <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken}>{speed.label}</button>
+        {count > 1 && (
+          <button className="ib pw-player-btn" onClick={narration.prev} disabled={index === 0} aria-label="The part before"><PIc name="prev" size={20} /></button>
+        )}
+        <button className="ib pw-player-btn" onClick={narration.toggle} aria-label={playing ? "Pause" : "Play"} style={{ border: "1px solid var(--ink)" }}>
+          <Ic name={playing ? "pause" : "play"} size={20} />
+        </button>
+        {count > 1 && (
+          <button className="ib pw-player-btn" onClick={narration.next} disabled={index >= count - 1} aria-label="The next part"><PIc name="next" size={20} /></button>
+        )}
       </div>
-
-      {/* Skip controls */}
-      {count > 1 && (
-        <div style={{ display: "flex", gap: 2, flexShrink: 0 }}>
-          <button
-            onClick={narration.prev}
-            aria-label="Previous"
-            disabled={index === 0}
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: "50%",
-              border: "none",
-              background: "transparent",
-              color: index === 0 ? (dark ? "rgba(239,230,214,0.15)" : "var(--stone-300)") : (dark ? "rgba(239,230,214,0.5)" : "var(--ink-500)"),
-              cursor: index === 0 ? "default" : "pointer",
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            <LucideIcon name="skip-back" size={14} />
-          </button>
-          <button
-            onClick={narration.next}
-            aria-label="Next"
-            disabled={index >= count - 1}
-            style={{
-              width: 30,
-              height: 30,
-              borderRadius: "50%",
-              border: "none",
-              background: "transparent",
-              color: index >= count - 1 ? (dark ? "rgba(239,230,214,0.15)" : "var(--stone-300)") : (dark ? "rgba(239,230,214,0.5)" : "var(--ink-500)"),
-              cursor: index >= count - 1 ? "default" : "pointer",
-              display: "grid",
-              placeItems: "center",
-            }}
-          >
-            <LucideIcon name="skip-forward" size={14} />
-          </button>
-        </div>
-      )}
-
-      {/* Speed */}
-      <button
-        onClick={cycleSpeed}
-        aria-label={`Reading speed ${speedLabel}`}
-        title="Reading speed"
-        style={{
-          fontFamily: "var(--font-display)",
-          fontSize: 13,
-          fontWeight: 700,
-          letterSpacing: ".02em",
-          color: accent,
-          flexShrink: 0,
-          cursor: "pointer",
-          border: "none",
-          background: dark ? "rgba(239,230,214,0.08)" : "var(--gold-faint)",
-          borderRadius: 999,
-          padding: "5px 10px",
-          fontVariantNumeric: "tabular-nums",
-          lineHeight: 1,
-        }}
-      >
-        {speedLabel}
-      </button>
+      {narration.notice && <Notice text={narration.notice} style={{ margin: "3px 0 0" }} />}
     </div>
   );
 }
 
-// ── Follow-along text ─────────────────────────────────────────────────────────
+// ── Following the voice (design/boards/Follower.html) ─────────────────────────
 
 /**
- * Renders `text` word-by-word and highlights the one currently being spoken,
- * scrolling it into view so the reader can follow along. `wordOffset` accounts
- * for any words spoken before this text within the same segment (e.g. a title or
- * antiphon read aloud ahead of the body).
+ * Renders `text` word by word. The word being spoken is red and underlined and nothing
+ * else moves; a red rule in the margin marks the paragraph being read. The page scrolls
+ * only when the red word nears the bottom, and then by a few lines. Tapping a word reads
+ * from there. `wordOffset` accounts for any words spoken before this text within the same
+ * segment (e.g. a title or antiphon read aloud ahead of the body).
  */
 export function SpokenText({
   text,
   active,
   wordIndex,
   wordOffset = 0,
-  dark = false,
   as: Tag = "p",
   className,
   style,
   autoScroll = true,
+  read = false,
+  rule = true,
+  onWord,
 }: {
   text: string;
   active: boolean;
   wordIndex: number;
   wordOffset?: number;
+  /** Night pages now follow the app's own setting; kept so callers need no change. */
   dark?: boolean;
   as?: React.ElementType;
   className?: string;
   style?: React.CSSProperties;
   autoScroll?: boolean;
+  /** Already read: the words turn soft. */
+  read?: boolean;
+  /** The red rule in the margin while this is read. Never drawn on a `span` or inside a `.box`. */
+  rule?: boolean;
+  /** A word was tapped (its place in the segment). Without it, a tap in the paragraph being read reads from that word. */
+  onWord?: (word: number) => void;
 }) {
   const tokens = useMemo(() => text.split(/(\s+)/), [text]);
   const activeRef = useRef<HTMLSpanElement | null>(null);
   const local = active ? wordIndex - wordOffset : -1;
+  const { get } = useNowPlaying();
 
   useEffect(() => {
     if (!active || local < 0 || !autoScroll) return;
-    const el = activeRef.current;
-    if (!el) return;
-    const reduce = typeof window !== "undefined" && window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
-    // Keep the active word comfortably in view — "center" prevents it from
-    // sliding under the bottom nav / player on long readings. Pages that fit
-    // without scrolling won't move.
-    el.scrollIntoView({ block: "center", inline: "nearest", behavior: reduce ? "auto" : "smooth" });
+    if (activeRef.current) followWord(activeRef.current);
   }, [local, active, autoScroll]);
 
-  const hi: React.CSSProperties = dark
-    ? { background: "rgba(239,230,214,0.24)", color: "#FFF8ED", fontWeight: 600 }
-    : { background: "rgba(210,107,67,0.20)", color: "var(--gold-deep)", fontWeight: 600 };
+  const tap = (e: React.MouseEvent<HTMLElement>) => {
+    const w = (e.target as HTMLElement).dataset?.w;
+    if (w === undefined) return;
+    const word = wordOffset + Number(w);
+    if (onWord) { onWord(word); return; }
+    // The paragraph being read belongs to whatever is playing now.
+    const n = get().narration;
+    if (!active || !n || n.status === "idle" || n.wordIndex !== wordIndex) return;
+    n.playFromWord?.(n.index, word);
+  };
+
+  const tappable = !!onWord || active;
+  const classes = [
+    className,
+    active && "pw-spoken-on",
+    active && !rule && "pw-norule",
+    read && !active && "pw-spoken-read",
+    tappable && "pw-spoken-tap",
+  ].filter(Boolean).join(" ") || undefined;
 
   let wi = -1;
   return (
-    <Tag className={className} style={style}>
+    <Tag className={classes} style={style} onClick={tappable ? tap : undefined}>
       {tokens.map((tok, i) => {
         if (tok === "" || /^\s+$/.test(tok)) return tok;
         wi++;
         const on = wi === local;
-        return (
-          <span
-            key={i}
-            ref={on ? activeRef : undefined}
-            style={on
-              ? { ...hi, borderRadius: 4, padding: "0.05em 0.14em", margin: "0 -0.14em", boxDecorationBreak: "clone", WebkitBoxDecorationBreak: "clone", transition: "background .1s ease, color .1s ease" }
-              : undefined}
-          >
-            {tok}
-          </span>
-        );
+        return <span key={i} data-w={wi} ref={on ? activeRef : undefined} className={on ? "pw-now" : undefined}>{tok}</span>;
       })}
     </Tag>
   );
@@ -720,13 +646,9 @@ export function PrayerPlayer({
   return <PlayerBar narration={narration} dark={dark} title={title} />;
 }
 
-// ── Floating mini-player (Spotify-style, above bottom nav) ────────────────────
+// ── Registering what is read, and the lock screen ─────────────────────────────
 
-import { useNowPlaying, useNowPlayingLive } from "./NowPlayingProvider";
-import type { IllustrationKey } from "@/lib/illustrations";
-import { ILLUSTRATIONS } from "@/lib/illustrations";
-
-/** Pages call this to register their narration for the floating player. */
+/** Pages call this to register their narration for the small player. */
 export function useRegisterNarration(narration: Narration, title: string, dark = false, illustration?: IllustrationKey) {
   const { register, unregister } = useNowPlaying();
   // Keep a mutable ref so the getter always returns the latest narration
@@ -741,17 +663,24 @@ export function useRegisterNarration(narration: Narration, title: string, dark =
   // When several narrations are mounted at once (the devotions page renders one
   // per prayer), the single now-playing slot belongs to the last one registered.
   // Whichever narration actually starts playing must claim the slot, or the
-  // floating player and OS media session bind to an idle sibling.
+  // small player and OS media session bind to an idle sibling.
   const active = narration.status !== "idle";
   useEffect(() => {
     if (active) register(getterRef.current, title, dark, illustration);
   }, [active, register, title, dark, illustration]);
 }
 
+/** The app's icon, as the picture on the lock screen (design/boards/LockScreen.html). */
+const LOCK_ART = [
+  { src: "/apple-icon", sizes: "180x180", type: "image/png" },
+  { src: "/icon", sizes: "512x512", type: "image/png" },
+];
+
 /**
  * Bridges the active narration to the OS Media Session so playback continues
  * when the screen locks or the app is backgrounded, and the lock-screen / media
- * notification shows the prayer with working play/pause/skip controls.
+ * notification shows the prayer with working play/pause/skip controls: its title,
+ * "Prayer Warrior · read by <voice>", and the icon.
  *
  * This only helps the cloud-voice engine, which plays through a real <audio>
  * element the OS can keep alive in the background. The device voice
@@ -797,25 +726,25 @@ export function MediaSessionManager() {
   const status = np.narration?.status ?? "idle";
   const title = np.title;
   const segLabel = np.narration?.current?.label;
-  const illustration = np.illustration;
+  const reader = useReaderName(np.narration);
 
-  // Refresh the now-playing metadata when the prayer or segment changes.
+  // Refresh the now-playing details when the prayer, the part or the voice changes.
   const lastMetaKey = useRef("");
   useEffect(() => {
     if (!supported || status === "idle") return;
-    const key = `${title}|${segLabel ?? ""}|${illustration ?? ""}`;
+    const key = `${title}|${segLabel ?? ""}|${reader}`;
     if (key === lastMetaKey.current) return;
     lastMetaKey.current = key;
-    const art = illustration ? ILLUSTRATIONS[illustration].src : undefined;
+    const name = title || "Prayer";
     try {
       navigator.mediaSession.metadata = new MediaMetadata({
-        title: title || "Prayer",
-        artist: segLabel && segLabel !== title ? segLabel : "Prayer Warrior",
+        title: segLabel && segLabel !== name ? `${name} · ${segLabel}` : name,
+        artist: `Prayer Warrior · read by ${reader}`,
         album: "Prayer Warrior",
-        artwork: art ? [{ src: art, sizes: "512x512", type: "image/webp" }] : [],
+        artwork: LOCK_ART,
       });
     } catch { /* MediaMetadata unavailable */ }
-  }, [supported, status, title, segLabel, illustration]);
+  }, [supported, status, title, segLabel, reader]);
 
   // Mirror playback state so the OS shows the right play/pause affordance.
   useEffect(() => {
@@ -827,33 +756,20 @@ export function MediaSessionManager() {
   return null;
 }
 
-/** A word to the listener, like why another voice is reading. */
-function Notice({ text, dark = false, style }: { text: string; dark?: boolean; style?: React.CSSProperties }) {
-  return (
-    <div role="status" style={{ fontFamily: "var(--font-body)", fontSize: 14.5, lineHeight: 1.45, color: dark ? "rgba(239,230,214,0.85)" : "var(--ink-500)", ...style }}>
-      {text}
-    </div>
-  );
-}
+// ── The Listen button on a page (design/boards/Listening.html) ────────────────
 
 /** A "Listen to X" button that pages render instead of an inline PlayerBar. */
 export function ListenButton({
   narration,
   label = "Listen",
-  dark = false,
 }: {
   narration: Narration;
   label?: string;
+  /** Night pages now follow the app's own setting; kept so callers need no change. */
   dark?: boolean;
 }) {
-  const { speed, setSpeed } = useVoice();
-  const cycleSpeed = () => {
-    const i = SPEEDS.indexOf(speed);
-    setSpeed(SPEEDS[(i + 1) % SPEEDS.length] ?? 1);
-  };
-  const speedLabel = `${Number.isInteger(speed) ? speed : speed.toString().replace(/0+$/, "")}×`;
+  const speed = useSpeedStep();
   const active = narration.status !== "idle";
-  const accent = dark ? "var(--gold)" : "var(--gold-deep)";
 
   // Loading: true between pressing play and audio/speech actually starting.
   const loading = narration.loading;
@@ -870,97 +786,37 @@ export function ListenButton({
   return (
     <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", gap: 10 }}>
       <button
+        className="btn btn2"
         onClick={handleClick}
         // Never disabled: pressing it while loading cancels the pending segment.
         // A disabled control with nothing to re-enable it is how playback got
         // stuck after a pause.
         aria-busy={loading}
-        style={{
-          display: "inline-flex",
-          alignItems: "center",
-          gap: 10,
-          padding: "12px 24px 12px 18px",
-          borderRadius: 14,
-          border: "none",
-          background: active
-            ? (dark ? "rgba(239,230,214,0.14)" : "var(--gold-faint)")
-            : (dark ? "var(--gilt)" : "var(--gilt)"),
-          color: active ? accent : "#FFF8ED",
-          cursor: loading ? "wait" : "pointer",
-          fontFamily: "var(--font-display)",
-          fontSize: 14,
-          fontWeight: 700,
-          letterSpacing: ".01em",
-          transition: "transform .12s, box-shadow .12s",
-          boxShadow: active ? "none" : (dark ? "0 4px 16px rgba(200,90,44,0.35)" : "var(--shadow-gold)"),
-          opacity: loading ? 0.8 : 1,
-        }}
+        style={{ minHeight: 44, fontSize: 14, padding: "6px 18px", cursor: loading ? "wait" : undefined }}
       >
-        <span style={{
-          width: 28,
-          height: 28,
-          borderRadius: "50%",
-          background: active ? accent : "rgba(255,255,255,0.2)",
-          color: active ? "#fff" : "inherit",
-          display: "grid",
-          placeItems: "center",
-          flexShrink: 0,
-        }}>
-          {loading ? (
-            <span style={{ animation: "oraSpin 1s linear infinite", display: "grid", placeItems: "center" }}>
-              <LucideIcon name="loader" size={14} />
-            </span>
-          ) : (
-            <LucideIcon name={narration.status === "playing" ? "pause" : "play"} size={14} />
-          )}
-        </span>
-        {loading ? "Loading..." : active ? (narration.status === "playing" ? "Pause" : "Resume") : label}
+        <span style={{ display: "grid", flexShrink: 0 }}><Ic name={narration.status === "playing" ? "pause" : "play"} size={16} /></span>
+        {loading ? "Loading…" : active ? (narration.status === "playing" ? "Pause" : "Resume") : label}
+      </button>
+      <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken} style={{ fontSize: 17, minWidth: 30, justifyContent: "center" }}>
+        {speed.label}
       </button>
       {active && (
-        <button
-          onClick={narration.stop}
-          aria-label="Stop"
-          style={{
-            width: 36, height: 36, borderRadius: "50%", border: "none",
-            background: dark ? "rgba(239,230,214,0.08)" : "var(--stone-100)",
-            color: dark ? "rgba(239,230,214,0.5)" : "var(--stone-400)",
-            cursor: "pointer", display: "grid", placeItems: "center",
-          }}
-        >
-          <LucideIcon name="x" size={15} />
-        </button>
+        <button className="ib pw-player-btn" onClick={narration.stop} aria-label="Stop reading"><Ic name="x" size={20} /></button>
       )}
-      <button
-        onClick={cycleSpeed}
-        aria-label={`Speed ${speedLabel}`}
-        style={{
-          fontFamily: "var(--font-display)",
-          fontSize: 13,
-          fontWeight: 700,
-          color: dark ? "var(--gold)" : "var(--gold-deep)",
-          cursor: "pointer",
-          border: dark ? "1px solid rgba(239,230,214,0.12)" : "1px solid var(--stone-200)",
-          background: dark ? "rgba(239,230,214,0.06)" : "var(--bone-raised)",
-          borderRadius: 999,
-          padding: "7px 12px",
-          fontVariantNumeric: "tabular-nums",
-          lineHeight: 1,
-          whiteSpace: "nowrap",
-          flexShrink: 0,
-        }}
-      >
-        {speedLabel}
-      </button>
-      {/* While it plays, the floating player says it. */}
-      {!active && narration.notice && <Notice text={narration.notice} dark={dark} style={{ flexBasis: "100%" }} />}
+      {/* While it plays, the small player says it. */}
+      {!active && narration.notice && <Notice text={narration.notice} style={{ flexBasis: "100%" }} />}
     </div>
   );
 }
 
-/** Rendered in AppShell — floating player above bottom nav with waveform. */
+// ── The small player, above the bottom bar (design/boards/Wave.html, Listening.html) ──
+
+/** Rendered in AppShell: sits above the tabs on any page while a voice is reading. Tap it to open the full player. */
 export function FloatingPlayer() {
-  const { narration, title, illustration } = useNowPlayingLive();
+  const { narration, title } = useNowPlayingLive();
   const [expanded, setExpanded] = useState(false);
+  const speed = useSpeedStep();
+  const reader = useReaderName(narration);
 
   // Close full-screen when playback stops (must use effect, not during render).
   const idle = !narration || narration.status === "idle";
@@ -969,197 +825,130 @@ export function FloatingPlayer() {
 
   if (idle) return null;
 
-  const { status, index, count } = narration;
-  const accent = "var(--gold-deep)";
-  const playing = status === "playing";
+  const playing = narration.status === "playing";
 
   if (expanded) {
-    return <FullScreenPlayer narration={narration} title={title} illustration={illustration} onCollapse={() => setExpanded(false)} />;
+    return <FullScreenPlayer narration={narration} title={title} onCollapse={() => setExpanded(false)} />;
   }
 
   return (
     <div
       className="pw-floating-player"
-      onClick={() => setExpanded(true)}
+      role="region"
+      aria-label="Now reading"
       style={{
         position: "fixed",
-        left: 8,
-        right: 8,
-        bottom: "calc(76px + env(safe-area-inset-bottom, 0px))",
+        left: 12,
+        right: 12,
+        bottom: "calc(80px + env(safe-area-inset-bottom, 0px))",
         zIndex: 45,
-        borderRadius: 16,
-        background: "var(--bone-raised)",
-        border: "1px solid var(--stone-200)",
-        boxShadow: "0 -4px 24px rgba(45,30,18,0.12), 0 2px 8px rgba(45,30,18,0.08)",
-        cursor: "pointer",
+        background: "var(--paper)",
+        color: "var(--ink)",
+        border: "1px solid var(--ink)",
+        padding: 3,
+        boxShadow: "0 6px 18px rgba(30,20,10,.18)",
       }}
     >
-      <div style={{
-        display: "flex",
-        alignItems: "center",
-        gap: 10,
-        padding: "10px 14px",
-      }}>
-        {/* Play/pause */}
+      <div style={{ border: "1px solid var(--ink)", padding: "8px 8px 8px 12px", display: "flex", alignItems: "center", gap: 8 }}>
         <button
-          onClick={(e) => { e.stopPropagation(); narration.toggle(); }}
-          aria-label={playing ? "Pause" : "Play"}
-          style={{
-            width: 38,
-            height: 38,
-            borderRadius: "50%",
-            border: "none",
-            background: "var(--gold-faint)",
-            color: accent,
-            cursor: "pointer",
-            display: "grid",
-            placeItems: "center",
-            flexShrink: 0,
-          }}
+          onClick={() => setExpanded(true)}
+          aria-label={`Open the player: ${narration.current?.label ?? title}`}
+          style={{ flex: 1, minWidth: 0, display: "block", textAlign: "left", background: "none", border: 0, padding: 0 }}
         >
-          {narration.loading
-            ? <span style={{ animation: "oraSpin 1s linear infinite", display: "grid", placeItems: "center" }}><LucideIcon name="loader" size={16} /></span>
-            : <LucideIcon name={playing ? "pause" : "play"} size={16} />}
+          <span className="rub" style={{ display: "block", fontSize: 15, lineHeight: 1.1 }}>
+            Reading aloud · {reader}
+          </span>
+          <span className="sc" style={{ display: "block", fontSize: 19, fontWeight: 600, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+            {narration.current?.label ?? title}
+          </span>
+          <span style={{ display: "block", marginTop: 4 }}>
+            <VoiceWave envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={22} />
+          </span>
         </button>
-
-        {/* Waveform + label */}
-        <div style={{ flex: 1, minWidth: 0 }}>
-          <div style={{
-            display: "flex",
-            alignItems: "baseline",
-            justifyContent: "space-between",
-            gap: 8,
-            marginBottom: 4,
-          }}>
-            <div style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 13,
-              fontWeight: 600,
-              color: "var(--ink)",
-              whiteSpace: "nowrap",
-              overflow: "hidden",
-              textOverflow: "ellipsis",
-              lineHeight: 1,
-            }}>
-              {narration.current?.label ?? title}
-            </div>
-            {count > 1 && (
-              <div style={{
-                fontFamily: "var(--font-display)",
-                fontSize: 13,
-                color: "var(--stone-400)",
-                flexShrink: 0,
-                fontVariantNumeric: "tabular-nums",
-                lineHeight: 1,
-              }}>
-                {index + 1}/{count}
-              </div>
-            )}
-          </div>
-          <Waveform playing={playing} getLevel={narration.getLevel} envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} />
-        </div>
-
-        {/* Skip */}
-        {count > 1 && (
-          <div style={{ display: "flex", gap: 2, flexShrink: 0 }}>
-            <button
-              onClick={(e) => { e.stopPropagation(); narration.prev(); }}
-              disabled={index === 0}
-              aria-label="Previous"
-              style={{
-                width: 28, height: 28, borderRadius: "50%", border: "none",
-                background: "transparent", cursor: index === 0 ? "default" : "pointer",
-                color: index === 0 ? "var(--stone-300)" : "var(--ink-500)",
-                display: "grid", placeItems: "center",
-              }}
-            >
-              <LucideIcon name="skip-back" size={13} />
-            </button>
-            <button
-              onClick={(e) => { e.stopPropagation(); narration.next(); }}
-              disabled={index >= count - 1}
-              aria-label="Next"
-              style={{
-                width: 28, height: 28, borderRadius: "50%", border: "none",
-                background: "transparent", cursor: index >= count - 1 ? "default" : "pointer",
-                color: index >= count - 1 ? "var(--stone-300)" : "var(--ink-500)",
-                display: "grid", placeItems: "center",
-              }}
-            >
-              <LucideIcon name="skip-forward" size={13} />
-            </button>
-          </div>
-        )}
-
-        {/* Stop */}
-        <button
-          onClick={(e) => { e.stopPropagation(); narration.stop(); }}
-          aria-label="Stop"
-          style={{
-            width: 28, height: 28, borderRadius: "50%", border: "none",
-            background: "transparent", cursor: "pointer",
-            color: "var(--stone-400)",
-            display: "grid", placeItems: "center",
-            flexShrink: 0,
-          }}
-        >
-          <LucideIcon name="x" size={15} />
+        <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken} style={{ minWidth: 30, justifyContent: "center" }}>{speed.label}</button>
+        <button className="ib pw-player-btn" onClick={narration.toggle} aria-label={playing ? "Pause" : "Play"} style={{ border: "1px solid var(--ink)" }}>
+          <Ic name={playing ? "pause" : "play"} size={20} />
         </button>
+        <button className="ib pw-player-btn" onClick={narration.stop} aria-label="Stop reading"><Ic name="x" size={20} /></button>
       </div>
-      {narration.notice && <Notice text={narration.notice} style={{ padding: "0 14px 12px" }} />}
+      {narration.notice && <Notice text={narration.notice} style={{ margin: "3px 0 0" }} />}
     </div>
   );
 }
 
-// ── Full-screen "Now Playing" view ────────────────────────────────────────────
+// ── The full player (design/boards/Player.html, NightPlayer.html) ─────────────
 
-import { Illustration } from "./Illustration";
-import { Cross } from "./Sacred";
-
-/** Seconds → m:ss (clamped at 0). */
-function fmtTime(sec: number): string {
-  if (!isFinite(sec) || sec < 0) sec = 0;
-  const m = Math.floor(sec / 60);
-  const s = Math.floor(sec % 60);
-  return `${m}:${s.toString().padStart(2, "0")}`;
-}
-
-const FS_WAVE_BARS = 80;
-const FS_WAVE_HEIGHTS = Array.from({ length: FS_WAVE_BARS }, (_, i) => {
-  const t = i / (FS_WAVE_BARS - 1);
-  const env = Math.sin(Math.PI * t) ** 0.5;
-  const n1 = seededRand(i * 3 + 7) * 0.5;
-  const n2 = seededRand(i * 7 + 13) * 0.3;
-  const n3 = seededRand(i * 11 + 31) * 0.2;
-  const spike = seededRand(i * 17 + 5) > 0.82 ? 0.3 : 0;
-  const raw = 0.18 + env * (n1 + n2 + n3 + spike);
-  return Math.max(0.06, Math.min(1, raw));
+/** One passage of what is being read. Only the one being spoken is redrawn as the words go by. */
+const PlayerPassage = memo(function PlayerPassage({
+  i, text, now, read, word, readFrom,
+}: { i: number; text: string; now: boolean; read: boolean; word: number; readFrom: (i: number, word: number) => void }) {
+  const onWord = useCallback((w: number) => readFrom(i, w), [readFrom, i]);
+  return (
+    <SpokenText text={text} active={now} wordIndex={word} read={read} onWord={onWord} style={{ fontSize: 22, lineHeight: 1.5, whiteSpace: "pre-line" }} />
+  );
 });
 
-function FullScreenWaveform({
-  playing, getLevel, envelope, getPlayFrac,
-}: { playing: boolean; getLevel?: () => number; envelope?: number[] | null; getPlayFrac?: () => number }) {
-  const bars = useScopeBars(FS_WAVE_BARS, playing, envelope, getPlayFrac, getLevel, FS_WAVE_HEIGHTS.map((h) => h * 0.5));
+/** Voices grouped as on the Voices board, and the reading speed. */
+function VoiceAndSpeed({ onClose }: { onClose: () => void }) {
+  const { voice, setVoice, speed, setSpeed } = useVoice();
   return (
-    <div style={{ display: "flex", alignItems: "center", gap: 2, height: 48, padding: "0 4px" }}>
-      {bars.map((lv, i) => {
-        const h = Math.max(0.06, Math.min(1, lv));
-        const op = playing ? 0.5 + 0.5 * (i / (FS_WAVE_BARS - 1)) : 0.4;
-        return (
-          <span
-            key={i}
-            style={{
-              flex: 1,
-              minWidth: 2,
-              maxWidth: 4,
-              height: `${Math.round(h * 100)}%`,
-              borderRadius: 1.5,
-              background: "var(--gold)",
-              opacity: op,
-            }}
-          />
-        );
-      })}
+    <div
+      onClick={onClose}
+      style={{ position: "absolute", inset: 0, zIndex: 10, maxWidth: "none", display: "flex", flexDirection: "column", justifyContent: "flex-end", background: "color-mix(in srgb, var(--cover) 45%, transparent)" }}
+    >
+      <div
+        role="dialog"
+        aria-label="Voice and speed"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          background: "var(--paper)", borderTop: "1px solid var(--ink)", maxHeight: "78%", display: "flex", flexDirection: "column",
+          width: "100%", maxWidth: 560, margin: "0 auto", padding: "6px 22px max(env(safe-area-inset-bottom, 0px), 16px)",
+        }}
+      >
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
+          <span className="sc" style={{ fontSize: 19, fontWeight: 600 }}>Voice and speed</span>
+          <button className="ib pw-player-btn" onClick={onClose} aria-label="Close" autoFocus style={{ marginRight: -10 }}><Ic name="x" /></button>
+        </div>
+        <div style={{ overflowY: "auto", minHeight: 0, display: "flex", flexDirection: "column", gap: 14, paddingBottom: 6 }}>
+          <section>
+            <div className="hr"><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>Reading speed</h2></div>
+            <div role="radiogroup" aria-label="Reading speed" style={{ display: "flex", justifyContent: "space-around", marginTop: 4 }}>
+              {SPEEDS.map((s) => (
+                <button key={s} role="radio" aria-checked={s === speed} className={`tab sc${s === speed ? " on" : ""}`} onClick={() => setSpeed(s)} style={{ fontSize: 19, minWidth: 44, justifyContent: "center" }}>
+                  {s}×
+                </button>
+              ))}
+            </div>
+          </section>
+          {VOICE_TIERS.map((tier) => (
+            <section key={tier}>
+              <div className="hr"><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>{TIER_NAME[tier]}</h2></div>
+              <div role="radiogroup" aria-label={TIER_NAME[tier]} style={{ marginTop: 8, borderBottom: "1px solid var(--edge)" }}>
+                {VOICES.filter((v) => v.tier === tier).map((v) => {
+                  const on = v.id === voice;
+                  return (
+                    <button
+                      key={v.id}
+                      role="radio"
+                      aria-checked={on}
+                      onClick={() => { setVoice(v.id); onClose(); }}
+                      style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 54, width: "100%", textAlign: "left", background: "none", border: 0, borderTop: "1px solid var(--edge)", padding: 0 }}
+                    >
+                      <span className="ck" style={{ borderRadius: "50%" }}>
+                        {on && <span style={{ width: 12, height: 12, borderRadius: "50%", background: "var(--red)" }} />}
+                      </span>
+                      <span style={{ flex: 1 }}>
+                        <span style={{ fontSize: 21, fontWeight: on ? 600 : 500 }}>{v.name}</span>
+                        <span className="soft" style={{ display: "block", fontStyle: "italic", fontSize: 16, lineHeight: 1.1 }}>{v.desc.replace(" & ", " and ")} · {v.gender}</span>
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            </section>
+          ))}
+        </div>
+      </div>
     </div>
   );
 }
@@ -1167,375 +956,98 @@ function FullScreenWaveform({
 function FullScreenPlayer({
   narration,
   title,
-  illustration,
   onCollapse,
 }: {
   narration: Narration;
   title: string;
-  illustration?: IllustrationKey;
   onCollapse: () => void;
 }) {
-  const { speed, setSpeed, voice, setVoice } = useVoice();
-  const cycleSpeed = () => {
-    const i = SPEEDS.indexOf(speed);
-    setSpeed(SPEEDS[(i + 1) % SPEEDS.length] ?? 1);
-  };
-  const speedLabel = `${Number.isInteger(speed) ? speed : speed.toString().replace(/0+$/, "")}×`;
-  const [voiceOpen, setVoiceOpen] = useState(false);
+  const speed = useSpeedStep();
+  const reader = useReaderName(narration);
+  const [sheet, setSheet] = useState(false);
 
   const { status, index, count, current } = narration;
   const playing = status === "playing";
+  const part = current?.label && current.label !== title ? current.label : null;
+  const passages = narration.segments ?? (current ? [current] : []);
+
+  // A word was tapped: the voice reads from there.
+  const { playFromWord, play } = narration;
+  const readFrom = useCallback((i: number, word: number) => {
+    if (playFromWord) playFromWord(i, word);
+    else play(i);
+  }, [playFromWord, play]);
+
+  // Open at the paragraph being read; when the voice moves on out of sight, go with it.
+  const textRef = useRef<HTMLDivElement | null>(null);
+  const opened = useRef(false);
+  useEffect(() => {
+    const el = textRef.current?.querySelector<HTMLElement>(".pw-spoken-on");
+    if (el) followBlock(el, !opened.current);
+    opened.current = true;
+  }, [index]);
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { if (sheet) setSheet(false); else onCollapse(); } };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [sheet, onCollapse]);
 
   return (
     <div
       className="pw-fullscreen-player"
-      style={{
-        position: "fixed",
-        inset: 0,
-        zIndex: 200,
-        background: "var(--surface-ink, #1A130D)",
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        overflow: "hidden",
-      }}
+      role="dialog"
+      aria-modal="true"
+      aria-label="The player"
+      style={{ position: "fixed", inset: 0, zIndex: 200, background: "var(--paper)", color: "var(--ink)", display: "flex", flexDirection: "column", overflow: "hidden" }}
     >
-      {/* Background ambient illustration */}
-      {illustration && (
-        <div style={{
-          position: "absolute",
-          inset: 0,
-          display: "grid",
-          placeItems: "center",
-          pointerEvents: "none",
-          zIndex: 0,
-        }}>
-          <Illustration
-            name={illustration}
-            size={420}
-            invertOnDark
-            opacity={0.08}
-            feather
-          />
-        </div>
-      )}
-
-      {/* Top bar: chevron-down + title + speed */}
-      <div style={{
-        width: "100%",
-        display: "flex",
-        alignItems: "center",
-        justifyContent: "space-between",
-        padding: "env(safe-area-inset-top, 16px) 20px 0",
-        paddingTop: "max(env(safe-area-inset-top, 16px), 16px)",
-        position: "relative",
-        zIndex: 1,
-      }}>
-        <button
-          onClick={onCollapse}
-          aria-label="Collapse player"
-          style={{
-            width: 44, height: 44, borderRadius: "50%", border: "none",
-            background: "transparent", cursor: "pointer",
-            color: "rgba(239,230,214,0.6)",
-            display: "grid", placeItems: "center",
-          }}
-        >
-          <LucideIcon name="chevron-down" size={24} />
-        </button>
-        <div style={{
-          fontFamily: "var(--font-display)",
-          fontSize: 13,
-          fontWeight: 600,
-          letterSpacing: ".04em",
-          color: "rgba(239,230,214,0.5)",
-          textAlign: "center",
-        }}>
-          NOW PLAYING
-        </div>
-        <div style={{ display: "flex", alignItems: "center", gap: 8 }}>
-          {/* Voice */}
-          <button
-            onClick={() => setVoiceOpen(true)}
-            aria-label={`Voice: ${voiceName(voice)}`}
-            style={{
-              display: "inline-flex", alignItems: "center", gap: 6,
-              fontFamily: "var(--font-display)", fontSize: 13, fontWeight: 700,
-              color: "var(--gold)", cursor: "pointer",
-              border: "1px solid rgba(239,230,214,0.12)", background: "rgba(239,230,214,0.06)",
-              borderRadius: 999, padding: "7px 12px", lineHeight: 1,
-            }}
-          >
-            <LucideIcon name="mic" size={13} />
-            {voiceName(voice)}
-          </button>
-          {/* Speed */}
-          <button
-            onClick={cycleSpeed}
-            aria-label={`Speed ${speedLabel}`}
-            style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 13,
-              fontWeight: 700,
-              color: "var(--gold)",
-              cursor: "pointer",
-              border: "1px solid rgba(239,230,214,0.12)",
-              background: "rgba(239,230,214,0.06)",
-              borderRadius: 999,
-              padding: "7px 14px",
-              fontVariantNumeric: "tabular-nums",
-              lineHeight: 1,
-            }}
-          >
-            {speedLabel}
-          </button>
-        </div>
-      </div>
-
-      {/* Voice picker sheet */}
-      {voiceOpen && (
-        <div
-          onClick={() => setVoiceOpen(false)}
-          style={{ position: "absolute", inset: 0, zIndex: 10, background: "rgba(0,0,0,0.5)", display: "flex", flexDirection: "column", justifyContent: "flex-end" }}
-        >
-          <div
-            onClick={(e) => e.stopPropagation()}
-            style={{
-              background: "var(--bone-raised, #221E1A)", borderTopLeftRadius: 22, borderTopRightRadius: 22,
-              maxHeight: "72%", display: "flex", flexDirection: "column",
-              padding: "10px 0 max(env(safe-area-inset-bottom, 16px), 16px)",
-              boxShadow: "0 -10px 40px rgba(0,0,0,0.5)",
-            }}
-          >
-            <div style={{ width: 38, height: 4, borderRadius: 2, background: "var(--stone-300)", alignSelf: "center", margin: "6px 0 10px" }} />
-            <div style={{ fontFamily: "var(--font-display)", fontWeight: 700, fontSize: 13, letterSpacing: ".03em", color: "var(--stone-400)", padding: "0 22px 8px", textTransform: "uppercase" }}>
-              Reading Voice
-            </div>
-            <div style={{ overflowY: "auto", padding: "0 12px" }}>
-              {VOICES.map((v) => {
-                const on = v.id === voice;
-                return (
-                  <button
-                    key={v.id}
-                    onClick={() => { setVoice(v.id); setVoiceOpen(false); }}
-                    style={{
-                      display: "flex", alignItems: "center", gap: 12, width: "100%", textAlign: "left",
-                      padding: "12px 14px", borderRadius: 12, border: "none", cursor: "pointer",
-                      background: on ? "var(--gold-faint)" : "transparent",
-                    }}
-                  >
-                    <span style={{ width: 34, height: 34, borderRadius: "50%", flexShrink: 0, display: "grid", placeItems: "center", background: on ? "var(--gilt)" : "var(--stone-100)", color: on ? "#2A2008" : "var(--stone-400)" }}>
-                      <LucideIcon name="mic" size={16} />
-                    </span>
-                    <span style={{ flex: 1, minWidth: 0 }}>
-                      <span style={{ display: "block", fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 16, color: "var(--ink)" }}>{v.name}</span>
-                      <span style={{ display: "block", fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 1 }}>{v.desc} · {v.gender}{v.free ? "" : " · Premium"}</span>
-                    </span>
-                    {on && <span style={{ color: "var(--gold-deep)", display: "grid", placeItems: "center" }}><LucideIcon name="check" size={18} /></span>}
-                  </button>
-                );
-              })}
-            </div>
+      <header style={{ padding: "max(env(safe-area-inset-top, 0px), 14px) 12px 0" }}>
+        <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
+          <button className="ib pw-player-btn" onClick={onCollapse} aria-label="Close the player" autoFocus><Ic name="down" /></button>
+          <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
+            <div className="sc" style={{ fontSize: 19, fontWeight: 600, letterSpacing: ".04em", lineHeight: 1.1 }}>{part ?? title}</div>
+            <div className="rub" style={{ fontSize: 15, lineHeight: 1.2 }}>{part ? `${title} · read by ${reader}` : `Read by ${reader}`}</div>
           </div>
+          <button className="ib pw-player-btn" onClick={() => setSheet(true)} aria-label="Voice and speed"><Ic name="gear" /></button>
         </div>
-      )}
+        <div style={{ margin: "10px 10px 0", borderTop: "1px solid var(--red)", borderBottom: "1px solid var(--red)", height: 4 }} />
+      </header>
 
-      {/* Central artwork area */}
-      <div style={{
-        flex: 1,
-        display: "flex",
-        flexDirection: "column",
-        alignItems: "center",
-        justifyContent: "center",
-        gap: 0,
-        width: "100%",
-        maxWidth: 400,
-        padding: "0 32px",
-        position: "relative",
-        zIndex: 1,
-      }}>
-        {/* Illustration card */}
-        <div style={{
-          width: "100%",
-          aspectRatio: "1",
-          maxWidth: 320,
-          borderRadius: 20,
-          background: "rgba(239,230,214,0.04)",
-          border: "1px solid rgba(239,230,214,0.08)",
-          display: "grid",
-          placeItems: "center",
-          marginBottom: 36,
-          overflow: "hidden",
-          boxShadow: "0 20px 60px rgba(0,0,0,0.4)",
-          position: "relative",
-        }}>
-          {illustration ? (
-            <Illustration
-              name={illustration}
-              size={260}
-              invertOnDark
-              opacity={0.55}
-              feather={false}
-            />
-          ) : (
-            <Cross size={100} style={{ color: "rgba(239,230,214,0.15)" }} />
-          )}
-        </div>
+      <div
+        ref={textRef}
+        className="pw-player-text"
+        style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "18px 22px 18px", display: "flex", flexDirection: "column", gap: 12, fontSize: 22, lineHeight: 1.5 }}
+      >
+        {passages.map((p, i) => (
+          <PlayerPassage key={p.id ?? i} i={i} text={p.text} now={i === index} read={i < index} word={i === index ? narration.wordIndex : -1} readFrom={readFrom} />
+        ))}
+      </div>
 
-        {/* Title + segment label */}
-        <div style={{ textAlign: "center", width: "100%", marginBottom: 8 }}>
-          <div style={{
-            fontFamily: "var(--font-serif)",
-            fontWeight: 500,
-            fontSize: 26,
-            color: "var(--gold-bright, #EFE6D6)",
-            letterSpacing: "-.01em",
-            lineHeight: 1.2,
-            marginBottom: 6,
-          }}>
-            {title}
+      <div
+        className="pw-player-foot"
+        style={{ padding: "14px 22px max(env(safe-area-inset-bottom, 0px), 22px)", borderTop: "1px solid var(--edge)", display: "flex", flexDirection: "column", gap: 12, background: "var(--paper)" }}
+      >
+        {narration.notice && <Notice text={narration.notice} />}
+        <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
+          <span className="sc" style={{ fontSize: 16, minWidth: 34 }}>{fmtTime(narration.elapsed)}</span>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <VoiceWave envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={48} />
           </div>
-          {current?.label && current.label !== title && (
-            <div style={{
-              fontFamily: "var(--font-body)",
-              fontSize: 15,
-              color: "rgba(239,230,214,0.5)",
-              lineHeight: 1.4,
-            }}>
-              {current.label}
-            </div>
-          )}
-          {count > 1 && (
-            <div style={{
-              fontFamily: "var(--font-display)",
-              fontSize: 13,
-              color: "rgba(239,230,214,0.35)",
-              marginTop: 6,
-              fontVariantNumeric: "tabular-nums",
-            }}>
-              {index + 1} of {count}
-            </div>
-          )}
+          <span className="sc soft" style={{ fontSize: 16, minWidth: 34, textAlign: "right" }}>{fmtTime(narration.duration)}</span>
         </div>
+        <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between" }}>
+          <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken} style={{ width: 52, fontSize: 19 }}>{speed.label}</button>
+          <button className="ib pw-player-btn" onClick={narration.prev} disabled={index === 0} aria-label="The part before"><PIc name="prev" /></button>
+          <button className="pw-player-main pw-player-btn" onClick={narration.toggle} aria-label={playing ? "Pause" : "Play"}>
+            <Ic name={playing ? "pause" : "play"} size={26} stroke={2} />
+          </button>
+          <button className="ib pw-player-btn" onClick={narration.next} disabled={index >= count - 1} aria-label="The next part"><PIc name="next" /></button>
+          <button className="tab sc pw-player-btn" onClick={() => { narration.stop(); onCollapse(); }} aria-label="Stop reading" style={{ width: 52, fontSize: 17, justifyContent: "flex-end" }}>Stop</button>
+        </div>
+        <p className="rub pw-player-hint" style={{ fontSize: 16, textAlign: "center" }}>Tap any word to read from there.</p>
       </div>
 
-      {/* Bottom controls */}
-      <div style={{
-        width: "100%",
-        maxWidth: 400,
-        padding: "0 32px",
-        paddingBottom: "max(env(safe-area-inset-bottom, 24px), 32px)",
-        position: "relative",
-        zIndex: 1,
-      }}>
-        {narration.notice && <Notice text={narration.notice} dark style={{ textAlign: "center", marginBottom: 14 }} />}
-
-        {/* Waveform progress */}
-        <div style={{ marginBottom: 8 }}>
-          <FullScreenWaveform playing={playing} getLevel={narration.getLevel} envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} />
-        </div>
-
-        {/* Running timestamp: elapsed (left) → total length (right) */}
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "space-between",
-          marginBottom: 24,
-          fontFamily: "var(--font-display)",
-          fontSize: 13,
-          fontVariantNumeric: "tabular-nums",
-          color: "rgba(239,230,214,0.55)",
-          letterSpacing: ".02em",
-        }}>
-          <span>{fmtTime(narration.elapsed)}</span>
-          <span>{fmtTime(narration.duration)}</span>
-        </div>
-
-        {/* Playback controls */}
-        <div style={{
-          display: "flex",
-          alignItems: "center",
-          justifyContent: "center",
-          gap: 28,
-        }}>
-          {/* Previous */}
-          <button
-            onClick={() => narration.prev()}
-            disabled={index === 0}
-            aria-label="Previous"
-            style={{
-              width: 44, height: 44, borderRadius: "50%", border: "none",
-              background: "transparent", cursor: index === 0 ? "default" : "pointer",
-              color: index === 0 ? "rgba(239,230,214,0.15)" : "rgba(239,230,214,0.6)",
-              display: "grid", placeItems: "center",
-            }}
-          >
-            <LucideIcon name="skip-back" size={22} />
-          </button>
-
-          {/* Play/Pause — large central button */}
-          <button
-            onClick={() => narration.toggle()}
-            aria-label={playing ? "Pause" : "Play"}
-            style={{
-              width: 68,
-              height: 68,
-              borderRadius: "50%",
-              border: "none",
-              background: "var(--gold-bright, #EFE6D6)",
-              color: "var(--surface-ink, #1A130D)",
-              cursor: "pointer",
-              display: "grid",
-              placeItems: "center",
-              boxShadow: "0 4px 24px rgba(0,0,0,0.3)",
-            }}
-          >
-            {narration.loading
-              ? <span style={{ animation: "oraSpin 1s linear infinite", display: "grid", placeItems: "center" }}><LucideIcon name="loader" size={26} /></span>
-              : <LucideIcon name={playing ? "pause" : "play"} size={28} />}
-          </button>
-
-          {/* Next */}
-          <button
-            onClick={() => narration.next()}
-            disabled={index >= count - 1}
-            aria-label="Next"
-            style={{
-              width: 44, height: 44, borderRadius: "50%", border: "none",
-              background: "transparent", cursor: index >= count - 1 ? "default" : "pointer",
-              color: index >= count - 1 ? "rgba(239,230,214,0.15)" : "rgba(239,230,214,0.6)",
-              display: "grid", placeItems: "center",
-            }}
-          >
-            <LucideIcon name="skip-forward" size={22} />
-          </button>
-        </div>
-
-        {/* Stop button below controls */}
-        <div style={{ display: "flex", justifyContent: "center", marginTop: 20 }}>
-          <button
-            onClick={() => { narration.stop(); onCollapse(); }}
-            style={{
-              display: "inline-flex",
-              alignItems: "center",
-              gap: 8,
-              padding: "10px 22px",
-              borderRadius: 999,
-              border: "1px solid rgba(239,230,214,0.12)",
-              background: "rgba(239,230,214,0.06)",
-              color: "rgba(239,230,214,0.5)",
-              cursor: "pointer",
-              fontFamily: "var(--font-display)",
-              fontSize: 13,
-              fontWeight: 600,
-              letterSpacing: ".02em",
-            }}
-          >
-            <LucideIcon name="square" size={12} />
-            Stop
-          </button>
-        </div>
-      </div>
+      {sheet && <VoiceAndSpeed onClose={() => setSheet(false)} />}
     </div>
   );
 }

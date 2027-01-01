@@ -1,18 +1,16 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
-import { Fleuron } from "@/components/Sacred";
-import { Kicker } from "@/components/UI";
-import { ListenButton, SpokenText, useNarration, useRegisterNarration, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Divider, Ic } from "@/components/Missal";
+import { SpokenText, useNarration, useRegisterNarration, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
 import { readingSpeech } from "@/lib/narration";
 import type { DailyReadings, MassPart } from "@/lib/readings";
 import { fromISO, localDateISO, shiftISO } from "@/lib/clientDate";
 import { markPrayed } from "@/lib/journey";
-import { Flame, Clock, BookOpen } from "lucide-react";
-import { Illustration } from "@/components/Illustration";
 import { DayNav } from "@/components/DayNav";
-import { TextSizeButtons } from "@/components/TextSizeButtons";
+import { Segmented } from "@/components/Segmented";
+import { ListenRow, LoadFailed, Mark, Opening } from "./parts";
 
 /** What /api/readings answers: the readings and the day's name in the Church. */
 type DayReadings = DailyReadings & { liturgical: { name: string; label: string; color: string } };
@@ -29,198 +27,89 @@ const TAB_LABEL: Record<Tab, string> = {
 // Canonical proclamation order; the second reading only appears on Sundays/solemnities.
 const TAB_ORDER: Tab[] = ["first", "psalm", "second", "gospel"];
 
-// A row of choices: which Mass of the day, or Saturday against the Sunday vigil.
-function Choice({ options }: { options: { label: string; on: boolean; set: () => void }[] }) {
-  return (
-    <div style={{
-      display: "flex",
-      flexWrap: "wrap",
-      background: "var(--paper-edge)",
-      borderRadius: 12,
-      padding: 4,
-      gap: 2,
-      marginBottom: 16,
-      width: "fit-content",
-      maxWidth: "100%",
-    }}>
-      {options.map(({ label, on, set }) => (
-        <button
-          key={label}
-          onClick={set}
-          aria-pressed={on}
-          style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: on ? 600 : 500,
-            fontSize: 14,
-            letterSpacing: ".01em",
-            padding: "11px 14px",
-            borderRadius: 9,
-            border: "none",
-            cursor: "pointer",
-            background: on ? "var(--ink)" : "transparent",
-            color: on ? "var(--bone)" : "var(--ink-500)",
-            transition: "background 0.18s, color 0.18s",
-            whiteSpace: "nowrap",
-          }}
-        >
-          {label}
-        </button>
-      ))}
-    </div>
-  );
-}
+// With four tabs in the row there is room for one word each (design/boards/Masses.html).
+const SHORT: Record<string, string> = { "First Reading": "First", "Second Reading": "Second" };
 
-// The spoken dialogue framing a reading — what the reader says, and the reply.
-const DIALOGUE: React.CSSProperties = {
-  fontFamily: "var(--font-body)",
-  fontStyle: "italic",
-  fontSize: 16,
-  color: "var(--stone-400)",
-  lineHeight: 1.7,
-};
-const REPLY: React.CSSProperties = { color: "var(--gold-deep)", fontStyle: "normal", fontWeight: 600 };
+// The button at the foot of a reading that turns to the next one.
+const NEXT: Record<string, string> = { Psalm: "The Psalm", "Second Reading": "The Second Reading", Gospel: "The Gospel" };
 
-const ALSO_TODAY = [
-  { icon: <Flame size={16} strokeWidth={1.6} />, label: "Saint of the Day", sub: "Life, patronage & feast", href: "/saints" },
-  { icon: <Clock size={16} strokeWidth={1.6} />, label: "Liturgy of the Hours", sub: "Pray the current hour", href: "/hours" },
-  { icon: <BookOpen size={16} strokeWidth={1.6} />, label: "Devotions", sub: "Prayers & chaplets", href: "/devotions" },
-];
+// "1 Jn 2:18-21" is printed with a proper dash between the verses.
+const dashed = (cite: string) => cite.replace(/(\d)-(\d)/g, "$1–$2");
 
-// A placeholder bar in the shape of a line of text.
-const bar = (width: string | number, height: number, marginBottom: number): React.CSSProperties => ({
-  width, height, marginBottom, maxWidth: "100%", borderRadius: 6, background: "var(--stone-200)",
-});
+const TEXT: React.CSSProperties = { fontSize: 21, lineHeight: 1.45 };
 
-// Shown until the day's own readings arrive. It never carries reading text, so
-// nobody starts on a passage that isn't the day's.
-function LoadingReading() {
-  return (
-    <div role="status" aria-label="Loading the readings" style={{ maxWidth: 700 }}>
-      <div className="pw-shimmer" aria-hidden>
-        <div style={{ ...bar(300, 38, 24), borderRadius: 12 }} />
-        <div style={{ ...bar(234, 52, 32), borderRadius: 14 }} />
-        <div style={bar(90, 12, 16)} />
-        <div style={bar(240, 34, 34)} />
-        {["100%", "96%", "99%", "94%", "98%", "62%"].map((w, i) => <div key={i} style={bar(w, 15, 18)} />)}
-      </div>
-    </div>
-  );
-}
-
-// One reading, laid out as it is proclaimed, with the spoken word highlighted.
-function ReadingText({ part, narration }: { part: MassPart; narration: Narration }) {
+// One reading, laid out as it is proclaimed, with the spoken word marked.
+function ReadingText({ part, narration, reflect }: { part: MassPart; narration: Narration; reflect?: string }) {
   const reading = part.reading;
   const isPsalm = part.section === "psalm";
 
-  // Word-highlight bookkeeping: the spoken segment reads
+  // Word bookkeeping: the spoken segment reads
   // "<title>. <greeting> <intro> <refrain> <body> <acclamation>", so each block
   // starts where the blocks above it end. Keep these in step with `segments`.
   const speaking = narration.status !== "idle";
   const titleWords = countWords(reading.title);
   const greetingWords = reading.greeting ? countWords(reading.greeting.say) : 0;
   const introWords = reading.intro ? countWords(reading.intro) : 0;
-  const refrainWords = isPsalm && reading.refrain ? countWords(reading.refrain) : 0;
+  const refrain = isPsalm ? reading.refrain : undefined;
+  const refrainWords = refrain ? countWords(refrain) : 0;
   const greetingOffset = titleWords;
   const introOffset = greetingOffset + greetingWords;
   const refrainOffset = introOffset + introWords;
   const bodyOffset = refrainOffset + refrainWords;
   const acclamationOffset = bodyOffset + countWords(reading.body);
+  const spoken = { active: speaking, wordIndex: narration.wordIndex };
 
   return (
-    <div style={{ maxWidth: 700 }}>
-
-      <Kicker style={{ marginBottom: 10 }}>{reading.cite}</Kicker>
-
-      <h1 className="pw-reveal pw-reading-title" style={{
-        fontFamily: "var(--font-serif)",
-        fontWeight: 500,
-        fontSize: 40,
-        lineHeight: 1.14,
-        color: "var(--ink)",
-        margin: "0 0 28px",
-        letterSpacing: "-.015em",
-      }}>
-        {reading.title}
-      </h1>
+    <article aria-label={reading.title} style={{ display: "flex", flexDirection: "column", gap: isPsalm ? 12 : 10 }}>
+      <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 10 }}>
+        <h2 className="h2">{reading.title}</h2>
+        <span className="red" style={{ fontWeight: 600 }}>{dashed(reading.cite)}</span>
+      </div>
 
       {/* The dialogue that opens the reading: the Gospel is greeted first
           ("The Lord be with you.") and then announced; the other readings are
-          only announced. The psalm has neither — it is the people's response
+          only announced. The psalm has neither: it is the people's response
           to the first reading, not a reading itself. */}
-      {(reading.greeting || reading.intro) && (
-        <div style={{ ...DIALOGUE, margin: "0 0 24px" }}>
-          {reading.greeting && (
-            <div>
-              <SpokenText as="span" text={reading.greeting.say} active={speaking} wordIndex={narration.wordIndex} wordOffset={greetingOffset} />
-              <span style={REPLY}>{" "}— {reading.greeting.reply}</span>
-            </div>
-          )}
-          {reading.intro && (
-            <div style={reading.greeting ? { marginTop: 6 } : undefined}>
-              <SpokenText as="span" text={reading.intro} active={speaking} wordIndex={narration.wordIndex} wordOffset={introOffset} />
-              {reading.introReply && <span style={REPLY}>{" "}— {reading.introReply}</span>}
-            </div>
-          )}
-        </div>
+      {reading.greeting && (
+        <p>
+          <Mark /> <SpokenText as="span" text={reading.greeting.say} {...spoken} wordOffset={greetingOffset} /><br />
+          <Mark r /> <strong style={{ fontWeight: 600 }}>{reading.greeting.reply}</strong>
+        </p>
+      )}
+      {reading.intro && (reading.introReply ? (
+        <p>
+          <Mark /> <SpokenText as="span" text={reading.intro} {...spoken} wordOffset={introOffset} /><br />
+          <Mark r /> <strong style={{ fontWeight: 600 }}>{reading.introReply}</strong>
+        </p>
+      ) : (
+        <SpokenText as="p" className="rub" text={reading.intro} {...spoken} wordOffset={introOffset} />
+      ))}
+
+      {refrain && (
+        <p style={{ fontSize: 21 }}>
+          <Mark r /> <strong style={{ fontWeight: 600 }}><SpokenText as="span" text={refrain} {...spoken} wordOffset={refrainOffset} /></strong>
+        </p>
       )}
 
-      {/* Psalm refrain block */}
-      {isPsalm && reading.refrain && (
-        <div style={{
-          background: "var(--gold-faint)",
-          borderRadius: 14,
-          padding: "16px 20px",
-          marginBottom: 28,
-          fontFamily: "var(--font-body)",
-          fontStyle: "italic",
-          fontSize: 18,
-          lineHeight: 1.55,
-          color: "var(--ink-700)",
-        }}>
-          <div style={{
-            fontFamily: "var(--font-display)",
-            fontSize: 13,
-            letterSpacing: ".02em",
-            color: "var(--gold-deep)",
-            fontStyle: "normal",
-            marginBottom: 8,
-            fontWeight: 600,
-          }}>
-            Refrain
-          </div>
-          <SpokenText as="span" text={reading.refrain} active={speaking} wordIndex={narration.wordIndex} wordOffset={refrainOffset} />
-        </div>
+      {isPsalm ? (
+        <SpokenText as="p" text={reading.body} {...spoken} wordOffset={bodyOffset} style={{ ...TEXT, paddingLeft: 30 }} />
+      ) : (
+        <SpokenText as="p" className="drop" text={reading.body} {...spoken} wordOffset={bodyOffset} style={{ ...TEXT, textAlign: "justify", hyphens: "auto" }} />
       )}
 
-      {/* Body with drop cap */}
-      <SpokenText
-        as="p"
-        className="pw-dropcap"
-        text={reading.body}
-        active={speaking}
-        wordIndex={narration.wordIndex}
-        wordOffset={bodyOffset}
-        style={{
-          fontFamily: "var(--font-body)",
-          fontSize: 19,
-          lineHeight: 1.72,
-          color: "var(--ink)",
-          margin: "0 0 36px",
-          letterSpacing: ".005em",
-        }}
-      />
+      {/* The refrain is answered again when the psalm ends. */}
+      {refrain && <p style={{ fontSize: 21 }}><Mark r /> <strong style={{ fontWeight: 600 }}>{refrain}</strong></p>}
 
-      <Fleuron width={200} style={{ marginBottom: reading.acclamation ? 32 : 0 }} />
-
-      {/* Closing acclamation — again, none after the psalm. */}
+      {/* Closing acclamation: again, none after the psalm. */}
       {reading.acclamation && (
-        <div style={DIALOGUE}>
-          <SpokenText as="span" text={reading.acclamation.say} active={speaking} wordIndex={narration.wordIndex} wordOffset={acclamationOffset} />
-          <span style={REPLY}>{" "}— {reading.acclamation.reply}</span>
-        </div>
+        <p style={{ marginTop: 6 }}>
+          <Mark /> <SpokenText as="span" text={reading.acclamation.say} {...spoken} wordOffset={acclamationOffset} /><br />
+          <Mark r /> <strong style={{ fontWeight: 600 }}>{reading.acclamation.reply}</strong>
+        </p>
       )}
 
-    </div>
+      {reflect && <p className="rub">{reflect}</p>}
+    </article>
   );
 }
 
@@ -298,7 +187,7 @@ export default function ReadingsPage() {
     onComplete: () => markPrayed("readings"),
     storageKey: readingDay ? `readings:${readingDay}` : undefined,
   });
-  useRegisterNarration(narration, "Listen to the Readings", false, "section-daily-mass");
+  useRegisterNarration(narration, "The Readings", false, "section-daily-mass");
 
   // A new day starts at its first reading. Only today's place is worth keeping.
   function go(iso: string) {
@@ -316,241 +205,84 @@ export default function ReadingsPage() {
 
   const part: MassPart | undefined = parts.find((p) => p.id === active) ?? parts[0];
 
+  const at = part ? parts.indexOf(part) : -1;
+  const next = at >= 0 ? parts[at + 1] : undefined;
+  const topRef = useRef<HTMLDivElement | null>(null);
+  const christmas = !!data?.masses && data.masses.length === 4 && /Christmas|Nativity of the Lord/.test(data.liturgical.name);
+
   return (
-    <div className="pw-readings" style={{ display: "flex", gap: 0, alignItems: "flex-start", minHeight: "100%", overflowX: "hidden" }}>
+    <div className="gut" style={{ maxWidth: 640, margin: "0 auto", padding: "18px 22px 28px", display: "flex", flexDirection: "column", gap: 18 }}>
+      <DayNav
+        small={day ? `${fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${isToday ? " · Today" : ""}` : "\u00a0"}
+        title={(sameDay && data?.liturgical.name) || "\u00a0"}
+        before="The day before"
+        after="The day after"
+        onBefore={() => day && go(shiftISO(day, -1))}
+        onAfter={() => day && go(shiftISO(day, 1))}
+      />
+      {day && !isToday && (
+        <button type="button" className="rub" onClick={() => go(localDateISO())}
+          style={{ minHeight: 44, alignSelf: "center", marginTop: -14, padding: "0 12px", border: 0, background: "none", textDecoration: "underline", textUnderlineOffset: 3 }}>
+          Back to today
+        </button>
+      )}
 
-      {/* Main reading column */}
-      <div className="pw-readings-main" style={{ flex: 1, width: "100%", padding: "40px 48px 72px", minWidth: 0, maxWidth: "100%", overflowX: "hidden" }}>
+      {/* Saturday: the Saturday weekday Mass or the anticipated Sunday (vigil) Mass */}
+      {isSaturday && (
+        <Segmented
+          label="Which Mass" value={vigil}
+          onChange={(v) => { narration.reset(0); setVigil(v); setMass(null); }}
+          options={[[false, "Saturday"], [true, "Sunday Vigil"]]}
+        />
+      )}
 
-        <div style={{ maxWidth: 700, marginBottom: 22 }}>
-          <DayNav
-            small={day ? `${fromISO(day).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" })}${isToday ? " · Today" : ""}` : "\u00a0"}
-            title={(sameDay && data?.liturgical.name) || "\u00a0"}
-            before="The day before"
-            after="The day after"
-            onBefore={() => day && go(shiftISO(day, -1))}
-            onAfter={() => day && go(shiftISO(day, 1))}
+      {/* Days with more than one Mass, or a choice of readings */}
+      {sameDay && data?.masses && (
+        <>
+          {christmas && <p className="rub" style={{ textAlign: "center", marginTop: -10 }}>Christmas has four Masses. Choose the one you are at.</p>}
+          <Segmented
+            label="Which Mass" value={mass ?? data.mass ?? ""} onChange={setMass}
+            options={data.masses.map(({ key, label }) => [key, label] as const)}
+            columns={data.masses.every((m) => m.label.length <= 6) ? data.masses.length : Math.min(2, data.masses.length)}
           />
-          {day && !isToday && (
-            <div style={{ textAlign: "center" }}>
-              <button type="button" onClick={() => go(localDateISO())} style={{ minHeight: 44, padding: "0 12px", border: "none", background: "transparent", cursor: "pointer", fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 15, color: "var(--gold-deep)" }}>
-                Back to today
-              </button>
-            </div>
-          )}
-        </div>
+        </>
+      )}
 
-        {/* Saturday: choose the Saturday weekday Mass or the anticipated Sunday (vigil) Mass */}
-        {isSaturday && (
-          <Choice options={[
-            { label: "Saturday", on: !vigil, set: () => { narration.reset(0); setVigil(false); setMass(null); } },
-            { label: "Sunday Vigil", on: vigil, set: () => { narration.reset(0); setVigil(true); setMass(null); } },
-          ]} />
-        )}
+      {failed && (
+        <LoadFailed onRetry={() => { setFailedUrl(null); setAttempt((n) => n + 1); }}>
+          The readings didn’t load. Check your connection and try again.
+        </LoadFailed>
+      )}
+      {!ready && !failed && <Opening />}
 
-        {/* Days with more than one Mass, or a choice of readings */}
-        {sameDay && data?.masses && (
-          <Choice options={data.masses.map(({ key, label }) => ({ label, on: key === (mass ?? data.mass), set: () => setMass(key) }))} />
-        )}
-
-        {failed && (
-          <div role="alert" style={{ maxWidth: 700, fontFamily: "var(--font-body)", fontSize: 17, lineHeight: 1.6, color: "var(--ink-700)" }}>
-            <p style={{ margin: "0 0 18px" }}>The readings didn’t load. Check your connection and try again.</p>
-            <button
-              onClick={() => { setFailedUrl(null); setAttempt((n) => n + 1); }}
-              style={{ fontFamily: "var(--font-display)", fontWeight: 600, fontSize: 13, padding: "11px 20px", borderRadius: 11, border: "1px solid var(--stone-200)", background: "var(--bone-raised)", color: "var(--ink)", cursor: "pointer" }}
-            >
-              Try again
-            </button>
-          </div>
-        )}
-        {!ready && !failed && <LoadingReading />}
-
-        {ready && part && (<>
-        {/* Segmented control */}
-        <div className="pw-reading-tabs" style={{
-          display: "inline-flex",
-          background: "var(--paper-edge)",
-          borderRadius: 12,
-          padding: 4,
-          gap: 2,
-          marginBottom: 24,
-          maxWidth: "100%",
-          flexWrap: "wrap",
-        }}>
+      {ready && part && data && (<>
+        <div ref={topRef} role="tablist" aria-label="The readings"
+          style={{ scrollMarginTop: 12, display: "flex", borderBottom: "1px solid var(--edge)", ...(parts.length === 4 ? { justifyContent: "space-between" } : parts.length < 4 ? { justifyContent: "center", columnGap: "min(26px, 4.5vw)" } : { columnGap: 18 }) }}>
           {parts.map(({ id, tab }, i) => {
             const on = part.id === id;
             return (
-              <button
-                key={id}
-                aria-label={tab}
-                onClick={() => narration.seek(i)}
-                style={{
-                  fontFamily: "var(--font-display)",
-                  fontWeight: on ? 600 : 500,
-                  fontSize: 14,
-                  letterSpacing: ".01em",
-                  padding: parts.length > 3 ? "11px" : "11px 14px",
-                  borderRadius: 9,
-                  border: "none",
-                  cursor: "pointer",
-                  background: on ? "var(--ink)" : "transparent",
-                  color: on ? "var(--bone)" : "var(--ink-500)",
-                  transition: "background 0.18s, color 0.18s",
-                  whiteSpace: "nowrap",
-                }}
-              >
-                {parts.length > 3 ? tab.replace("First Reading", "1st reading").replace("Second Reading", "2nd reading") : tab}
+              <button key={id} type="button" role="tab" aria-selected={on} aria-label={tab} className={`tab sc${on ? " on" : ""}`}
+                onClick={() => narration.seek(i)} style={{ fontSize: parts.length < 4 ? 19 : 17.5, marginBottom: -1 }}>
+                {parts.length === 4 ? SHORT[tab] ?? tab : tab}
               </button>
             );
           })}
         </div>
 
-        {/* Audio player — listen to the Mass */}
-        <div style={{ display: "flex", flexWrap: "wrap", alignItems: "center", justifyContent: "space-between", gap: 12, maxWidth: 700, marginBottom: 28 }}>
-          <ListenButton narration={narration} label="Listen" />
-          <TextSizeButtons />
-        </div>
+        <ListenRow narration={narration} tour="listen" />
 
-        <ReadingText part={part} narration={narration} />
-        </>)}
-      </div>
+        <ReadingText part={part} narration={narration} reflect={data.reflect[part.section]} />
 
-      {/* Right sidebar */}
-      <div className="pw-readings-aside" style={{
-        width: 300,
-        flexShrink: 0,
-        borderLeft: "1px solid var(--stone-200)",
-        padding: "40px 28px",
-        display: "flex",
-        flexDirection: "column",
-        gap: 0,
-        minHeight: "100%",
-        background: "var(--bone-raised)",
-        position: "relative",
-        overflow: "hidden",
-      }}>
-        {/* Ambient texture */}
-        <div style={{ position: "absolute", bottom: -40, right: -40, pointerEvents: "none", zIndex: 0 }}>
-          <Illustration name="section-daily-mass" size={240} invertOnDark opacity={0.35} />
-        </div>
+        <Divider />
+        {next && (
+          <button type="button" className="btn btn2"
+            onClick={() => { narration.seek(at + 1); topRef.current?.scrollIntoView({ block: "start" }); }}>
+            {NEXT[next.tab] ?? next.tab} <Ic name="fwd" size={16} />
+          </button>
+        )}
 
-        {/* Also Today */}
-        <div>
-          <div style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 600,
-            fontSize: 13,
-            letterSpacing: ".02em",
-            color: "var(--stone-400)",
-            marginBottom: 18,
-          }}>
-            {isToday ? "Also today" : "Also in Ora"}
-          </div>
-
-          <div style={{ display: "flex", flexDirection: "column", gap: 0 }}>
-            {ALSO_TODAY.map((item, i) => {
-              const Tag = (item.href ? "a" : "button") as React.ElementType;
-              // The saint follows the day whose readings are open.
-              const href = item.href === "/saints" && day && !isToday ? `/saints?date=${day}` : item.href;
-              return (
-              <Tag
-                key={i}
-                {...(href ? { href } : {})}
-                style={{
-                  display: "flex",
-                  alignItems: "center",
-                  gap: 14,
-                  padding: "13px 0",
-                  background: "none",
-                  border: "none",
-                  borderBottom: i < ALSO_TODAY.length - 1 ? "1px solid var(--stone-200)" : "none",
-                  cursor: "pointer",
-                  textAlign: "left",
-                  width: "100%",
-                  color: "var(--ink)",
-                  textDecoration: "none",
-                }}
-              >
-                <span style={{
-                  width: 36,
-                  height: 36,
-                  borderRadius: "50%",
-                  background: "var(--gold-faint)",
-                  color: "var(--gold-deep)",
-                  display: "grid",
-                  placeItems: "center",
-                  flexShrink: 0,
-                }}>
-                  {item.icon}
-                </span>
-                <div>
-                  <div style={{ fontFamily: "var(--font-body)", fontWeight: 600, fontSize: 15, color: "var(--ink)", lineHeight: 1.2 }}>
-                    {item.label}
-                  </div>
-                  <div style={{ fontFamily: "var(--font-body)", fontSize: 13, color: "var(--stone-400)", marginTop: 2 }}>
-                    {item.sub}
-                  </div>
-                </div>
-              </Tag>
-              );
-            })}
-          </div>
-        </div>
-
-        <div style={{ height: 1, background: "var(--stone-200)", margin: "28px 0" }} />
-
-        {/* Reflect section */}
-        <div>
-          <div style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 600,
-            fontSize: 13,
-            letterSpacing: ".02em",
-            color: "var(--stone-400)",
-            marginBottom: 16,
-          }}>
-            Reflect
-          </div>
-
-          <div style={{
-            fontFamily: "var(--font-body)",
-            fontStyle: "italic",
-            fontSize: 16,
-            lineHeight: 1.62,
-            color: "var(--ink-700)",
-          }}>
-            {ready && part && data ? data.reflect[part.section] : "\u00a0"}
-          </div>
-        </div>
-
-        <div style={{ height: 1, background: "var(--stone-200)", margin: "28px 0" }} />
-
-        {/* Lectionary note */}
-        <div>
-          <div style={{
-            fontFamily: "var(--font-display)",
-            fontWeight: 600,
-            fontSize: 13,
-            letterSpacing: ".02em",
-            color: "var(--stone-400)",
-            marginBottom: 10,
-          }}>
-            Lectionary
-          </div>
-          <div style={{
-            fontFamily: "var(--font-body)",
-            fontSize: 13,
-            color: "var(--stone-400)",
-            lineHeight: 1.6,
-          }}>
-            {readingDay ? fromISO(readingDay).toLocaleDateString("en-US", { weekday: "long", month: "long", day: "numeric" }) : "\u00a0"}
-            {vigil && " · Vigil Mass"}
-            {ready && data?.source && <><br /><span style={{ fontStyle: "italic", fontSize: 13 }}>{data.source}</span></>}
-          </div>
-        </div>
-
-      </div>
+        {data.source && <p className="soft" style={{ fontSize: 15.5, fontStyle: "italic", textAlign: "center" }}>{data.source}</p>}
+      </>)}
     </div>
   );
 }
