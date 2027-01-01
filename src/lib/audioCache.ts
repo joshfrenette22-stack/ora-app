@@ -12,7 +12,7 @@ import { serviceDb as service } from "./serviceDb";
 import { asSpoken } from "./spoken";
 import { kokoroEnabled } from "./kokoro";
 import { synthesizeVoice } from "./tts";
-import { GOOGLE_DEFAULT_VOICE, voiceProvider } from "./voices";
+import { standInVoice, voiceProvider } from "./voices";
 
 const BUCKET = "tts-cache";
 
@@ -88,11 +88,11 @@ export async function synthesizeCached(text: string, opts: { rate?: number; voic
   const key = audioCacheKey({ text, rate: opts.rate, voice: opts.voice });
   const hit = await readCachedAudio(key);
   if (hit) return hit;
-  // Michael is read by our own server. When it isn't set up, or can't make this clip
-  // in time, the stand-in voice reads it, kept under its own name, so Michael's
-  // clip can still be made later.
+  // Our own voices are read by our own server. When it isn't set up, or can't make
+  // this clip in time, an everyday Google voice stands in, kept under its own name,
+  // so our voice's clip can still be made later.
   const ours = !!opts.voice && voiceProvider(opts.voice) === "kokoro";
-  const standIn = () => synthesizeCached(text, { rate: opts.rate, voice: GOOGLE_DEFAULT_VOICE });
+  const standIn = () => synthesizeCached(text, { rate: opts.rate, voice: standInVoice(opts.voice!) });
   if (ours && !kokoroEnabled()) return standIn();
   let job = making.get(key);
   if (!job) {

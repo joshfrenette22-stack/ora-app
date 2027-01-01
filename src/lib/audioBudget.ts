@@ -15,6 +15,7 @@ const DEFAULT_BUDGET_USD = 5;
 
 // Google's list price per character, before its free monthly allowance.
 const USD_PER_CHAR: Record<VoiceTier, number> = {
+  "Own": 0, // read on our own voice server
   "Neural2": 16 / 1_000_000,
   "Chirp3-HD": 30 / 1_000_000,
   "Studio": 160 / 1_000_000,
