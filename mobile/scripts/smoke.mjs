@@ -19,9 +19,11 @@ try{
   browser=await chromium.launch({channel:'chrome',headless:true});
 
   for(const [name,width,height,scale] of [['iphone',440,956,3],['galaxy',360,780,3]]) {
-    const responses=new Map();
     let offline=false;
     const issues=[];
+    // Each call is a newly installed phone: its own storage, the same fakes and network rules.
+    const open=async()=>{
+    const responses=new Map();
     const page=await browser.newPage({viewport:{width,height},deviceScaleFactor:scale,isMobile:true,hasTouch:true,locale:'en-US',timezoneId:'America/Denver',serviceWorkers:'block'});
     page.setDefaultTimeout(10000);
     // Test the installed-app JS paths without claiming OS delivery or device coverage.
@@ -88,6 +90,8 @@ try{
     await page.route('**/*',async route=>{
       const req=route.request(), u=new URL(req.url());
       if(u.origin===url && !u.pathname.startsWith('/api/')) return route.continue();
+      // A voice preview is an audio element pointed at the service. See it asked for; play nothing.
+      if(u.origin==='https://ora-app-theta.vercel.app'&&u.pathname==='/api/tts'&&u.searchParams.has('text')&&req.resourceType()==='media') return route.abort();
       if(u.origin!=='https://ora-app-theta.vercel.app'||!['/api/saints','/api/readings','/api/today','/api/tts','/api/hours','/api/calendar'].includes(u.pathname)||req.method()!=='GET'||(u.pathname==='/api/tts'&&!u.searchParams.has('probe'))){
         issues.push('Unexpected request: '+u.pathname);return route.abort();
       }
@@ -97,6 +101,81 @@ try{
       if(!response.ok() && u.pathname!=='/api/tts') issues.push(response.status()+' '+u.pathname);
       return route.fulfill({response,headers:{...response.headers(),'access-control-allow-origin':url}});
     });
+    return page;
+    };
+    // The welcome as far as its reminders step. The phone is asked nothing on the way.
+    const toReminders=async page=>{
+      const button=name=>page.getByRole('button',{name,exact:true});
+      await page.goto(url,{waitUntil:'networkidle'});
+      await button('Open the book').click();
+      await page.getByRole('textbox',{name:'Your first name'}).fill('Guest');
+      await button('Continue').click();
+      await page.getByRole('group',{name:'Night pages'}).waitFor();
+      await button('Continue').click();
+      const step=page.getByRole('dialog',{name:'Before you begin, step 3 of 5'});
+      await step.getByRole('img',{name:'Step 3 of 5'}).waitFor();
+      assert.equal(await step.locator('a[href*="/api/reminders"]').count(),0);
+      assert.deepEqual(await step.getByRole('checkbox',{checked:true}).allInnerTexts().then(rows=>rows.map(row=>row.split('\n')[0])),['Morning Prayer','The Angelus','Night Prayer']);
+      assert.equal(await page.evaluate(()=>window.permissionRequests),0);
+      return step;
+    };
+    const kept=page=>page.evaluate(()=>JSON.parse(localStorage.getItem('pw-local-reminders-v2')));
+    // Setup with reminders refused, then allowed. Either way the voice is chosen and heard,
+    // and the account page is opened from setup and left without signing in.
+    for(const allowed of [false,true]){
+      const page=await open();
+      const button=name=>page.getByRole('button',{name,exact:true});
+      const step=await toReminders(page);
+      await page.evaluate(ok=>{window.allowAlerts=ok;},allowed);
+      await step.getByRole('checkbox',{name:/^The Angelus/}).click();
+      await step.getByRole('checkbox',{name:/^The Rosary/}).click();
+      await button('Yes, remind me').click();
+      if(!allowed){
+        await step.getByText(/Notifications are off for Prayer Warrior, so no reminders were set/).waitFor();
+        assert.equal(await button('Yes, remind me').count(),0);
+        await button('Continue').click();
+      }
+      const voices=page.getByRole('dialog',{name:'Before you begin, step 4 of 5'});
+      await voices.getByRole('img',{name:'Step 4 of 5'}).waitFor();
+      assert.equal(await page.evaluate(()=>window.permissionRequests),1);
+      assert.deepEqual(await page.evaluate(()=>window.scheduled.map(n=>[n.id,n.extra.prayer,n.schedule.on.hour,n.schedule.on.minute,n.schedule.on.weekday??null,n.body,n.isExactNotification])),
+        allowed?[[8100,'morning',7,0,null,'Time to pray.',false],[8103,'rosary',19,0,null,'Time to pray.',false],[8104,'night',21,0,null,'Time to pray.',false]]:[]);
+      const saved=await kept(page);
+      if(allowed) assert.deepEqual([Object.keys(saved.choices),Object.keys(saved.off),saved.showNames],[['morning','rosary','night'],['angelus','mercy'],false]);
+      else assert.equal(saved,null);
+      await voices.getByRole('radio',{name:/^Raphael/}).click();
+      assert.equal(await page.evaluate(()=>localStorage.getItem('ora-voice')),'en-US-Neural2-J');
+      const [preview]=await Promise.all([page.waitForRequest(r=>new URL(r.url()).pathname==='/api/tts'),button('Hear Raphael').click()]);
+      const asked=new URL(preview.url());
+      assert.deepEqual([asked.origin,asked.searchParams.get('voice'),!!asked.searchParams.get('text'),preview.resourceType()],['https://ora-app-theta.vercel.app','en-US-Neural2-J',true,'media']);
+      await button('Continue').click();
+      await page.getByRole('dialog',{name:'Before you begin, step 5 of 5'}).getByRole('img',{name:'Step 5 of 5'}).waitFor();
+      await button('Continue without an account').waitFor();
+      await button('Sign in or create an account').click();
+      await page.waitForURL(url+'/settings/account/');
+      await page.getByRole('dialog').waitFor({state:'hidden'});
+      await page.getByRole('heading',{name:'Your account',exact:true}).waitFor();
+      await page.getByRole('link',{name:'Continue without signing in'}).click();
+      await page.getByRole('dialog',{name:'Before you begin: a short tour'}).waitFor();
+      await button('Not now').click();
+      await page.getByRole('dialog').waitFor({state:'hidden'});
+      await page.waitForURL(url+'/');
+      assert.deepEqual(await page.evaluate(()=>window.newsChoices),[]);
+      if(allowed){
+        // Settings shows what setup saved, through the same card.
+        await button('Settings').first().click();
+        const picker=page.getByRole('group',{name:'Prayer reminders'});
+        await picker.getByLabel('Time for Morning Prayer').waitFor();
+        for(const [prayer,on] of [['Morning Prayer',true],['The Angelus',false],['Divine Mercy Chaplet',false],['The Rosary',true],['Night Prayer',true]])
+          assert.equal(await picker.getByRole('checkbox',{name:prayer,exact:true}).isChecked(),on,prayer);
+        assert.equal(await picker.getByLabel('Time for The Rosary').inputValue(),'19:00');
+        assert.equal(await picker.getByRole('checkbox',{name:'Show prayer names on my lock screen'}).isChecked(),false);
+      }
+      assert.deepEqual(issues,[]);
+      console.log(name,'PASS · setup with reminders '+(allowed?'allowed: three scheduled and shown in Settings':'refused: said so, nothing scheduled')+', voice chosen and heard, account page opened and left');
+      await page.close();
+    }
+    const page=await open();
     const dir='artifacts/previews/'+name;
     mkdirSync(dir,{recursive:true});
     const shot=async id=>{
@@ -108,19 +187,20 @@ try{
     };
     const go=async path=>{await page.locator('a[href="'+path+'/"]:visible, a[href="'+path+'"]:visible').first().click();await page.waitForURL(url+path+'/');};
     const button=name=>page.getByRole('button',{name,exact:true});
-    await page.goto(url,{waitUntil:'networkidle'});
-    await button('Open the book').click();
-    await page.getByRole('textbox',{name:'Your first name'}).fill('Guest');
+    // Setup with reminders and the account both skipped: nothing is asked, kept or sent.
+    await toReminders(page);
+    await shot('00-reminders');
+    await button('No reminders').click();
+    await page.getByRole('dialog',{name:'Before you begin, step 4 of 5'}).waitFor();
+    await shot('00-voice');
     await button('Continue').click();
-    await page.getByRole('group',{name:'Night pages'}).waitFor();
-    await button('Continue').click();
-    const reminders=page.getByRole('dialog').filter({hasText:'Prayer reminders'});
-    await reminders.waitFor();
-    assert.equal(await reminders.locator('a[href*="/api/reminders"]').count(),0);
-    await reminders.getByRole('button',{name:'Continue',exact:true}).click();
+    await page.getByRole('dialog',{name:'Before you begin, step 5 of 5'}).waitFor();
+    await shot('00-account');
+    await button('Continue without an account').click();
     await button('Not now').click();
     await page.getByRole('dialog').waitFor({state:'hidden'});
     assert.equal(await page.evaluate(()=>window.permissionRequests),0);
+    assert.equal(await kept(page),null);
     assert.deepEqual(await page.evaluate(()=>window.newsChoices),[]);
     assert.equal(await page.evaluate(()=>window.scheduled.length),0);
     await shot('01-today');
@@ -284,7 +364,7 @@ try{
     await button('Take Hail Mary out').click();
     assert.deepEqual(await saved(),['our-father','our-father']);
     assert.deepEqual(issues,[]);
-    console.log(name,'PASS · welcome, local name, two-way ticks, widget day requests, Gospel read and listen, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
+    console.log(name,'PASS · setup skipped, local name, two-way ticks, widget day requests, Gospel read and listen, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
     await page.close();
   }
 }finally{await browser?.close();server.closeAllConnections();server.close();}
