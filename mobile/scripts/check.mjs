@@ -26,7 +26,7 @@ for(const [file,sz] of [['store/icons/apple.png',1024],['store/icons/galaxy.png'
 const routeFiles = readdirSync('../src/app',{withFileTypes:true}).filter(d=>d.isDirectory()&&existsSync('../src/app/'+d.name+'/page.tsx')).map(d=>d.name+'/index.html');
 const hash=path=>createHash('sha256').update(readFileSync(path)).digest('hex');
 const out=config.webDir;
-for(const file of ['index.html',...routeFiles,'mobile/privacy.html','mobile/support.html']){
+for(const file of ['index.html',...routeFiles,'mobile/privacy.html','mobile/support.html','now-playing.png']){
   check(existsSync(out+'/'+file),'Missing export '+file);
   for(const dest of [ios+'/public',android+'/assets/public']) check(existsSync(dest+'/'+file)&&hash(dest+'/'+file)===hash(out+'/'+file),'Rebuild '+dest+'/'+file);
 }
@@ -35,6 +35,9 @@ for(const file of ['privacy','support']) {
   check(hash('../public/'+path)===hash(out+'/'+path)&&read(out+'/'+path).includes(contact.email),'Update '+file+' page and rebuild');
 }
 check(!existsSync(out+'/api')&&!existsSync(out+'/sw.js'),'Native builds must exclude server and PWA code');
+// The lock screen and CarPlay show the picture the player names: a square PNG that is in the export.
+const art=existsSync(out+'/now-playing.png')?await sharp(out+'/now-playing.png').metadata():{};
+check(art.format==='png'&&art.width===art.height&&art.width>=512&&!art.hasAlpha,'Bundle a square now-playing picture');
 // Check the same compiled API adapter in both native packages. The local
 // shell uses Capacitor's scheme, with no live-reload server configured.
 const production='https://ora-app-theta.vercel.app';
@@ -44,13 +47,15 @@ for (const target of targets) {
   check(native.loggingBehavior === 'none', 'Disable bridge logs in '+target);
   check(!native.server && native.appId===config.appId,'Check installed app settings for '+target);
 }
-let adapterFound=false;
+let adapterFound=false, artNamed=false;
 for(const file of readdirSync(out+'/_next/static/chunks',{recursive:true}).filter(s=>s.endsWith('.js'))){
   const path='/_next/static/chunks/'+file;
   const s=read(out+path);
   const urls=s.match(/https?:\/\/(?:[a-z0-9.-]+\.vercel\.app|localhost|127\.0\.0\.1|0\.0\.0\.0|\[::1\])/gi) || [];
   check(urls.every(url=>url===production),'Check content host in '+file);
   if(s.includes(production) && s.includes('/api/today')) adapterFound=true;
+  if(s.includes('"/now-playing.png"')) artNamed=true;
+  check(!/src:"\/(apple-)?icon"/.test(s),'Now-playing picture points at a website route in '+file);
   for(const target of targets) {
     const asset=target+'/public'+path;
     check(existsSync(asset) && hash(asset)===hash(out+path),'Resync '+asset);
@@ -62,6 +67,7 @@ for (const path of ['settings/account/index.html','settings/terms/index.html','s
   check(existsSync(out+'/'+path), 'Missing account page '+path);
 }
 check(adapterFound,'Missing production content adapter');
+check(artNamed,'The player does not name the bundled now-playing picture');
 if(!blockers.length)console.log('Local checks passed · '+(1+routeFiles.length)+' top-level screens, production API, synced native assets, privacy and support pages, icons, version '+version+' ('+build+'), listing lengths and bundle scan.');
 if(requireRelease){
   check(!!contact.publisher.trim(),'Confirm and enter the publisher name');

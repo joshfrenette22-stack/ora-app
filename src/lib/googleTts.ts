@@ -9,7 +9,7 @@
 // audio responses are cached hard (immutable), repeated text — every "Hail
 // Mary", every antiphon — is synthesised once and then served from cache.
 
-import { DEFAULT_VOICE, isValidVoice } from "./voices";
+import { GOOGLE_DEFAULT_VOICE, isValidVoice, voiceProvider } from "./voices";
 
 const ENDPOINT = "https://texttospeech.googleapis.com/v1/text:synthesize";
 const LANGUAGE = "en-US";
@@ -98,9 +98,9 @@ export async function synthesize(text: string, { rate, voice: requested }: Synth
   if (!key || !text.trim()) return null;
 
   const voiceName =
-    requested && isValidVoice(requested)
+    requested && isValidVoice(requested) && voiceProvider(requested) === "google"
       ? requested
-      : process.env.GOOGLE_TTS_VOICE || DEFAULT_VOICE;
+      : process.env.GOOGLE_TTS_VOICE || GOOGLE_DEFAULT_VOICE;
 
   const chunks = splitIntoChunks(text, MAX_CHUNK);
   if (chunks.length === 1) return synthesizeChunk(chunks[0], voiceName, rate);

@@ -25,7 +25,7 @@ rmSync(stage,{recursive:true,force:true});
 mkdirSync(stage);
 for(const f of ['public','postcss.config.mjs','tsconfig.json','package.json']) cpSync('../'+f,stage+'/'+f,{recursive:true});
 cpSync('../src',stage+'/src',{recursive:true});
-for(const f of ['src/app/api','src/app/icon.tsx','src/app/apple-icon.tsx','src/app/opengraph-image.tsx','src/app/manifest.ts','public/sw.js']) rmSync(stage+'/'+f,{recursive:true,force:true});
+for(const f of ['src/app/api','src/app/icon.tsx','src/app/apple-icon.tsx','src/app/opengraph-image.tsx','src/app/manifest.ts','public/sw.js','public/welcome']) rmSync(stage+'/'+f,{recursive:true,force:true});
 for(const f of readdirSync('overlays')) {
   if (f === 'lib__wordTiming.ts.in') continue;
   const dest = f.replace(/\.in$/,'').replaceAll('__','/');
@@ -81,19 +81,19 @@ edit('src/components/SplashScreen.tsx','sheetDue.current = true;', '// The app i
 const welcome = 'src/components/welcome/Pages.tsx';
 edit(welcome, /import \{ (REMINDERS|localDateISO) \} .*;\n/g, '');
 edit(welcome, 'Divider, Pattee, Plate', 'Divider, Plate');
-edit(welcome, /\/\/ The board's shorter name[\s\S]*?(?=\/\*\* The offer of the tour)/, `export function WelcomeReminders({ onNext }: { onNext: () => void }) {
-  return (
-    <Framed label="Before you begin, step 3 of 3" center sized foot={<button className="btn" onClick={onNext}>Continue</button>}>
-      <Head step={3} />
-      <h1 className="h1">Prayer reminders</h1>
-      <Divider />
-      <p>In Settings, choose the prayers, days and times you want. Your phone can remind you even without a signal.</p>
-      <p className="soft">Reminders are off until you turn them on.</p>
-    </Framed>
-  );
-}
-
-`);
+// The phone asks leave to remind and offers an account: five steps, not the website's four.
+// Those two pages are in the PhoneSteps overlay. The board's names and ticks stay shared.
+edit(welcome, /\/\*\* "07:00" as "7:00 am"\. \*\/[\s\S]*?(?=\/\*\* The offer of the tour)/, '');
+edit(welcome, /^const (REMINDER_NAME|TICKED)\b/gm, 'export const $1');
+edit(welcome, 'export const STEPS = 4;', 'export const STEPS = 5;');
+const splash = 'src/components/SplashScreen.tsx';
+edit(splash, 'WelcomeName, WelcomeReminders, WelcomeSize } from "./welcome/Pages";', 'WelcomeName, WelcomeSize } from "./welcome/Pages";\nimport { AccountVisit, WelcomeAccount, WelcomeReminders } from "./welcome/PhoneSteps";');
+edit(splash, '"voice" | "offer"', '"voice" | "account" | "signin" | "offer"');
+edit(splash, '<WelcomeVoice onNext={() => setStage("offer")} />}', `<WelcomeVoice onNext={() => setStage("account")} />}
+      {stage === "account" && <WelcomeAccount onSignIn={() => setStage("signin")} onNext={() => setStage("offer")} />}
+      {stage === "signin" && <AccountVisit onBack={() => setStage("offer")} />}`);
+// The account page must take taps while the welcome stands aside for it.
+edit(splash, 'useRestOfPageStill(mine, stage != null ||', 'useRestOfPageStill(mine, (stage != null && stage !== "signin") ||');
 const settings = 'src/app/settings/SettingsBody.tsx';
 edit('src/app/settings/blanks.ts', 'export const ENGRAVINGS_CREDIT = "";',
   'export const ENGRAVINGS_CREDIT = "Created for Prayer Warrior";');
@@ -111,7 +111,14 @@ edit('src/app/settings/about/page.tsx', /Every text here is in the public domain
 edit('src/app/settings/about/page.tsx', 'import Link from "next/link";', 'import { MobileInfo } from "@/components/MobileInfo";');
 edit('src/app/settings/about/page.tsx', /        \{\(\[\["\/settings\/privacy"[\s\S]*?\)\)\}/, '        <MobileInfo />');
 edit('src/app/playlist/page.tsx','Kept on this phone, and on your other phone if you use a code.', 'Kept on this phone.');
-edit('src/app/settings/voice/page.tsx','a.src = `/api/tts?', 'a.src = `https://ora-app-theta.vercel.app/api/tts?');
+// Voice previews play from the service, in Settings and in the welcome's voice step.
+for (const file of ['src/app/settings/voice/page.tsx', 'src/components/welcome/VoiceStep.tsx']) {
+  edit(file, 'a.src = `/api/tts?', 'a.src = `https://ora-app-theta.vercel.app/api/tts?');
+}
+// The website draws its icon on the server (/icon, /apple-icon). Those routes are not in
+// the export, so the lock screen and CarPlay get the phone's own icon, bundled as a file.
+cpSync('../store/icons/galaxy.png', 'public/now-playing.png');
+edit('src/components/PrayerPlayer.tsx', /const LOCK_ART = \[[\s\S]*?\];/, 'const LOCK_ART = [{ src: "/now-playing.png", sizes: "512x512", type: "image/png" }];');
 for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page.tsx','app/saints/page.tsx','app/page.tsx','app/settings/voice/page.tsx','components/PrayerPlayer.tsx','lib/todayData.ts','lib/clips.ts']) {
   const file = 'src/'+f;
   edit(file,/\bfetch\(/g,'mobileFetch(');

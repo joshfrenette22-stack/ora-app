@@ -9,12 +9,13 @@
 
 import { randomUUID } from "node:crypto";
 import { listNotes, removeNote, writeNote } from "./serverNotes";
-import { DEFAULT_VOICE, VOICES, type VoiceTier } from "./voices";
+import { GOOGLE_DEFAULT_VOICE, VOICES, type VoiceTier } from "./voices";
 
 const DEFAULT_BUDGET_USD = 5;
 
 // Google's list price per character, before its free monthly allowance.
 const USD_PER_CHAR: Record<VoiceTier, number> = {
+  "Own": 0, // read on our own voice server
   "Neural2": 16 / 1_000_000,
   "Chirp3-HD": 30 / 1_000_000,
   "Studio": 160 / 1_000_000,
@@ -26,8 +27,9 @@ export function dailyBudgetUsd(): number {
   return Number.isFinite(set) && set > 0 ? set : DEFAULT_BUDGET_USD;
 }
 
-export function clipCostUsd(chars: number, voice = process.env.GOOGLE_TTS_VOICE || DEFAULT_VOICE): number {
+export function clipCostUsd(chars: number, voice = process.env.GOOGLE_TTS_VOICE || GOOGLE_DEFAULT_VOICE): number {
   const v = VOICES.find((x) => x.id === voice);
+  if (v?.provider === "kokoro") return 0; // our own server: nothing is charged per character
   return chars * (v && v.provider !== "elevenlabs" ? USD_PER_CHAR[v.tier] : DEAREST);
 }
 
