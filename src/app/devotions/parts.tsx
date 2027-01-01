@@ -6,8 +6,8 @@ import { setLeafHead } from "@/lib/pageTitles";
 import { ListenButton, SpokenText, type Narration } from "@/components/PrayerPlayer";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
 
-/* Parts shared by the pages of Part 4 (devotions, Auxilium, the audiobook, Confession,
-   My Playlist). The look is on design/boards/Angelus.html and Auxilium.html. */
+/* Parts shared by the pages of Part 4 (devotions, the prayers for protection, the audiobook, Confession,
+   My Playlist). The look is on design/boards/Angelus.html. */
 
 /** The page's column: the board's margins, and never wider than a book's page. */
 export function Page({ children, style }: { children: ReactNode; style?: CSSProperties }) {
