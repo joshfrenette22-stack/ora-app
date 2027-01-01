@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import { useRouter } from "next/navigation";
 import { Ic, Pattee, Tick } from "@/components/Missal";
-import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
+import { ListenButton, SpokenText, useNarration, useRegisterNarration, wordHandler, type NarrationSegment } from "@/components/PrayerPlayer";
 import { PRAYER_CATALOG, CATEGORIES, type Prayer } from "@/data/prayers";
 import { markPrayed } from "@/lib/journey";
 import { onPlaylistChange, savedPlaylist, savePlaylist } from "@/lib/playlist";
@@ -116,6 +116,7 @@ function PlaylistItem({
   index,
   isActive,
   wordIndex,
+  onWord,
   onRemove,
   onMoveUp,
   onMoveDown,
@@ -126,6 +127,7 @@ function PlaylistItem({
   index: number;
   isActive: boolean;
   wordIndex: number;
+  onWord?: (word: number) => void;
   onRemove: () => void;
   onMoveUp: () => void;
   onMoveDown: () => void;
@@ -150,7 +152,7 @@ function PlaylistItem({
       {expanded && (
         <div style={{ padding: "0 0 14px 34px" }}>
           {prayer.sub && <p className="rub" style={{ fontSize: 16.5 }}>{prayer.sub}</p>}
-          <SpokenText as="p" text={prayer.text} active={isActive} wordIndex={wordIndex} />
+          <SpokenText as="p" text={prayer.text} active={isActive} wordIndex={wordIndex} onWord={onWord} />
         </div>
       )}
     </li>
@@ -265,6 +267,7 @@ export default function PlaylistPage() {
                   index={i}
                   isActive={speaking && narration.index === i}
                   wordIndex={narration.wordIndex}
+                  onWord={wordHandler(narration, i)}
                   onRemove={() => removePrayer(i)}
                   onMoveUp={() => moveUp(i)}
                   onMoveDown={() => moveDown(i)}

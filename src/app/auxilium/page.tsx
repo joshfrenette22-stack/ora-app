@@ -18,8 +18,6 @@ const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", 
 // The day's summary as the end of a sentence: "Thursday's proper: for deliverance, …"
 const said = (summary: string) => `${summary.charAt(0).toLowerCase()}${summary.slice(1).replace(/ & /g, " and ")}.`;
 
-const isSpoken = (b: AuxBlock) => auxBlockSpeech(b) !== null;
-
 export default function AuxiliumPage() {
   // Default to today's proper, resolved on the client to avoid a hydration
   // mismatch (the server has no fixed weekday).
@@ -76,7 +74,7 @@ export default function AuxiliumPage() {
       <p className="rub" style={{ marginTop: -8 }}>{proper.day}&rsquo;s proper: {said(proper.summary)}</p>
 
       <Tools narration={narration} label="Pray aloud" />
-      <PrayerBlocks blocks={blocks} narration={narration} spoken={isSpoken} />
+      <PrayerBlocks blocks={blocks} narration={narration} />
 
       <p className="soft" style={{ fontStyle: "italic", fontSize: 16, textAlign: "center" }}>Confraternity of the Auxilium Christianorum</p>
     </Page>
