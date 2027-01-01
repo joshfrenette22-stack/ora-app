@@ -30,13 +30,23 @@ try{
       else window.androidBridge={};
       window.scheduled=[];
       window.allowAlerts=false;
+      window.news=false;
+      window.newsChoices=[];
+      window.listeners={};
       window.Capacitor={
         PluginHeaders:[
           {name:'CapacitorHttp',methods:[{name:'get',rtype:'promise'}]},
+          {name:'App',methods:[{name:'getLaunchUrl',rtype:'promise'},{name:'addListener',rtype:'callback'},{name:'removeListener',rtype:'promise'}]},
+          {name:'PrayerAnnouncements',methods:['status','setEnabled'].map(name=>({name,rtype:'promise'}))},
           {name:'LocalNotifications',methods:['requestPermissions','schedule','cancel','addListener','removeListener'].map(name=>({name,rtype:name==='addListener'?'callback':'promise'}))}
         ],
-        nativeCallback:(_plugin,_method,_data,cb)=>{window.onNotice=cb;return 'test';},
+        nativeCallback:(_plugin,_method,data,cb)=>{window.listeners[data.eventName]=cb;return data.eventName;},
         nativePromise:async(plugin,method,data)=>{
+          if(plugin==='PrayerAnnouncements'){
+            if(method==='setEnabled'){window.news=data.enabled;window.newsChoices.push(data.enabled);}
+            return {available:true,enabled:window.news};
+          }
+          if(plugin==='App' && method==='getLaunchUrl')return {url:sessionStorage.getItem('launchURL')};
           if(plugin==='CapacitorHttp'){
             const res=await fetch(data.url);
             return {status:res.status,data:res.status===204?'':await res.json(),headers:{}};
@@ -84,7 +94,7 @@ try{
     await page.getByRole('button',{name:'Carry on'}).waitFor();
     await go('/readings'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1200); await shot('04-readings');
     await page.getByRole('button',{name:'Settings',exact:true}).first().click();
-    await page.getByText('Daily prayer reminders').waitFor();
+    await page.getByText('Prayer reminders',{exact:true}).waitFor();
     await page.getByText('Privacy and support').click();
     await page.getByRole('button',{name:'Full privacy policy'}).click();
     await page.frameLocator('dialog iframe').getByText('What stays on your device').waitFor();
@@ -95,25 +105,53 @@ try{
     await page.getByRole('button',{name:'Save',exact:true}).click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('ora_user_name')),'Test');
     await nameField.fill('');await page.getByRole('button',{name:'Save',exact:true}).click();
+    const announcements=page.getByRole('checkbox',{name:'Receive occasional updates'});
+    await announcements.waitFor();
+    assert.equal(await announcements.isChecked(),false);
+    await announcements.click();
+    await page.getByText(/Allow notifications in your phone settings to receive announcements/).waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.newsChoices),[]);
     await page.getByRole('checkbox',{name:'Morning Prayer'}).check();
     await page.getByRole('button',{name:'Save reminders'}).click();
-    await page.getByText(/Allow notifications in your phone settings/).waitFor();
+    await page.getByText(/Allow notifications in your phone settings, then save/).waitFor();
     assert.equal(await page.evaluate(()=>window.scheduled.length),0);
     await page.evaluate(()=>{window.allowAlerts=true;});
     await page.getByRole('button',{name:'Save reminders'}).click();
     await page.getByText('Daily reminders saved on this phone.').waitFor();
     assert.deepEqual(await page.evaluate(()=>window.scheduled.map(n=>[n.extra.prayer,n.schedule.on.hour,n.schedule.on.minute,n.isExactNotification])),[['morning',7,0,false]]);
+    assert.equal(await page.evaluate(()=>window.scheduled[0].body),'Time to pray.');
+    assert.deepEqual(await page.evaluate(()=>window.newsChoices),[]);
+    for(const day of ['Tuesday','Thursday','Saturday','Sunday']) await page.getByRole('button',{name:day,exact:true}).click();
+    await page.getByRole('button',{name:'Save reminders'}).click();
+    await page.getByText('Reminders saved for your chosen days.').waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.scheduled.map(n=>n.schedule.on.weekday)),[2,4,6]);
+    await announcements.click();
+    await page.getByText(/Announcements are on/).waitFor();
+    await announcements.click();
+    await page.getByText(/Announcements are off/).waitFor();
+    assert.deepEqual(await page.evaluate(()=>window.newsChoices),[true,false]);
+    assert.equal(await page.evaluate(()=>window.scheduled.length),3);
     await page.getByRole('checkbox',{name:'Morning Prayer'}).uncheck();
     await page.getByRole('button',{name:'Save reminders'}).click();
     await page.getByText('All daily reminders are off.').waitFor();
     assert.equal(await page.evaluate(()=>window.scheduled.length),0);
+    await page.evaluate(()=>window.listeners.appUrlOpen({url:'prayerwarrior://prayer/https://example.org'}));
+    assert.equal(new URL(page.url()).pathname,'/settings/');
+    await page.evaluate(()=>window.listeners.appUrlOpen({url:'prayerwarrior://prayer/mercy'}));
+    await page.waitForURL(url+'/divine-mercy/');
+    await page.evaluate(()=>window.listeners.localNotificationActionPerformed({notification:{extra:{prayer:'night'}}}));
+    await page.waitForURL(url+'/hours/?hour=night');
+    await page.evaluate(()=>sessionStorage.setItem('launchURL','prayerwarrior://prayer/rosary'));
+    await page.goto(url);
+    await page.waitForURL(url+'/rosary/');
+    await page.evaluate(()=>sessionStorage.removeItem('launchURL'));
     offline=true;
     await go('/pray'); await go('/rosary'); await page.getByText('One decade',{exact:true}).first().waitFor();
     await page.getByRole('button',{name:'Carry on'}).waitFor();
     await go('/pray'); await go('/playlist');
     await page.waitForTimeout(400);
     assert.deepEqual(issues,[]);
-    console.log(name,'PASS · local name, mock permission denial, scheduling and cancellation, offline Rosary resume and playlist');
+    console.log(name,'PASS · local name, widget startup and resume, alert opening, opt-in and opt-out, chosen days and cancellation, offline Rosary resume and playlist');
     await page.close();
   }
 }finally{await browser?.close();server.closeAllConnections();server.close();}

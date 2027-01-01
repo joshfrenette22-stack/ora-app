@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="widget_name">Prayer Warrior</string>
+    <string name="widget_description">Open a prayer for this time of day.</string>
+    <string name="widget_morning">Morning Prayer</string>
+    <string name="widget_angelus">The Angelus</string>
+    <string name="widget_mercy">Divine Mercy Chaplet</string>
+    <string name="widget_rosary">The Rosary</string>
+    <string name="widget_night">Night Prayer</string>
+    <string name="widget_action">Pray now&#160; →</string>
+    <string name="widget_open">Pray now. Open %1$s in Prayer Warrior.</string>
+</resources>

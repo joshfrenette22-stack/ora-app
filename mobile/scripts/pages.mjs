@@ -30,15 +30,28 @@ page('privacy','Privacy policy',`
 <h2>Daily content and audio</h2>
 <p>The app connects to our service hosted by Vercel to retrieve daily readings, saints, calendar entries, prayers for the Hours and audio. Requests can reveal the content you selected and may imply religious interests. They include technical information such as your IP address, the requested date or passage, and relevant voice and speed choices.</p>
 <p>For cloud narration, our service can send published text and voice settings to Google Cloud or ElevenLabs. It may reuse generated audio through a cache on Vercel or Supabase. The app does not record your voice. Your phone’s speech service may also process text under its own settings.</p>
-<h2>Notifications</h2>
-<p>Daily reminders are optional and scheduled on your phone. Prayer names can appear on the lock screen. You can hide previews or revoke permission in system settings.</p>
+<h2>Prayer reminders and widgets</h2>
+<p>Your phone schedules reminders for the times and days you choose. You can hide prayer names in Settings and control notification previews on your phone. A widget suggests a prayer based on the time of day. It uses no prayer history. A widget on your Home Screen or iPhone Lock Screen may show a prayer title to anyone looking at the screen.</p>
+<h2>Optional announcements</h2>
+<p>Announcements are off by default. You can use reminders and widgets without them. If available in your version, turn announcements on or off separately in Settings. This choice applies to this phone. Blocking alerts in your phone’s system settings can hide them without ending a subscription.</p>
+<p>If you opt in, Google’s Firebase Cloud Messaging uses an installation ID, a registration token and a shared announcement subscription to deliver occasional updates. On iPhone, Apple’s push service also uses a device token. These identifiers let the services route messages to this app installation without a Prayer Warrior account. Subscribing may reveal an interest in prayer.</p>
+<p>We do not send your name, prayer history, reminder choices or examination marks to the notification services. We do not use Google Analytics for announcements. An announcement can appear on your lock screen. Delivery and timing can vary.</p>
+<p>Turn announcements off in the app while connected to stop future updates. A message already on its way may still arrive. Unsubscribing does not guarantee immediate removal of installation records. See <a target="_blank" rel="noopener noreferrer" href="https://firebase.google.com/support/privacy">Firebase’s privacy and retention information</a> and <a target="_blank" rel="noopener noreferrer" href="https://www.apple.com/legal/privacy/">Apple’s privacy policy</a> for how the services handle data.</p>
 <h2>Use and retention</h2>
-<p>We use network requests to deliver content, maintain reliability and protect the service. We do not sell personal data or use it for cross-app advertising. Hosting and voice providers may process technical logs under their service agreements. Reusable audio may be kept until removed or replaced. Local settings remain until you change them or delete app data.</p>
+<p>We use network requests to deliver content and optional announcements, maintain reliability and protect the service. We do not sell personal data or use it for cross-app advertising. Hosting and voice providers may process technical logs under their service agreements. Reusable audio may be kept until removed or replaced. Local settings remain until you change them or delete app data.</p>
 <h2>Contact and choices</h2>
 <p>If you email us, we use your address and message to handle your request. To ask about access, correction or deletion, contact ${link}. Please avoid sending private prayer or confession details.</p>`);
 page('support','Help with Prayer Warrior',`
 <p>Email ${link} for help. Include your phone model, system version and the step where you got stuck. Please leave out personal prayer and confession details.</p>
 <h2>Resume a Rosary</h2><p>Open Pray, select The Rosary and choose the same mysteries and length. Tap Carry on when a saved place is available.</p>
-<h2>Change reminders</h2><p>In Settings, select a prayer, choose a time and tap Save reminders. Allow notifications when asked. To stop a reminder, uncheck it and save again. Check your phone’s notification and Focus settings if a reminder is silent. Battery saving may delay alerts on Android.</p>
+<h2>Choose reminder days</h2>
+<p>In Settings, check a prayer and choose a time. All seven days start selected. Tap any day to turn it off or back on. Leave at least one day selected, then tap Save reminders and allow notifications if asked. Tap the reminder to open that prayer.</p>
+<p>To stop a reminder, uncheck the prayer and save. To keep the prayer name private, turn off “Show prayer names on my lock screen” and save. Your phone may still show the app name.</p>
+<h2>Add a prayer widget</h2>
+<p>Press and hold an empty area of your Home Screen. Open the widget picker, find Prayer Warrior and add the widget. On iPhone, you can also customize your Lock Screen and add a Prayer Warrior widget there. Tap the widget to open the suggested prayer. The suggestion changes with the time of day, independently of your reminders.</p>
+<h2>Choose announcements</h2>
+<p>Where available, use the separate announcements control in Settings to opt in or out on this device. Connect to the internet and wait for the change to finish. You can keep prayer reminders on either way. If a change fails, reconnect and try again.</p>
+<h2>If an alert is missing</h2>
+<p>Check notification permission, Focus or Do Not Disturb, your time zone and the selected days. Battery saving may delay reminders on Galaxy. Announcements need an internet connection. Delivery is not guaranteed.</p>
 <h2>Missing readings or audio</h2><p>Daily readings, the Hours and cloud voices need a connection. Reconnect, reopen the screen and check the device date and volume. The Rosary and other bundled prayers are available without a connection.</p>
 <h2>Keep your place</h2><p>Prayer progress and playlists are stored on this device. Deleting the app and its data will remove them. Contact support before reinstalling if you need help.</p>`);

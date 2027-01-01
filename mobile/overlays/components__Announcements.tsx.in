@@ -1,0 +1,72 @@
+"use client";
+import { useEffect, useState } from "react";
+import { Capacitor, registerPlugin } from "@capacitor/core";
+import { LocalNotifications } from "@capacitor/local-notifications";
+
+type Choice = { available: boolean; enabled: boolean };
+const announcements = registerPlugin<{
+  status(): Promise<Choice>;
+  setEnabled(options: { enabled: boolean }): Promise<Choice>;
+}>("PrayerAnnouncements");
+
+export function Announcements() {
+  const [choice, setChoice] = useState<Choice>();
+  const [busy, setBusy] = useState(false);
+  const [message, setMessage] = useState("");
+
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || busy) return;
+    let active = true;
+    const refresh = () => {
+      if (document.hidden) return;
+      void announcements.status().then(result => {
+        if (active) setChoice(result);
+      }).catch(() => { /* Builds without the plugin still support local reminders. */ });
+    };
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      active = false;
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [busy]);
+
+  async function toggle(enabled: boolean) {
+    if (busy) return;
+    setBusy(true);
+    setMessage("");
+    try {
+      if (enabled && (await LocalNotifications.requestPermissions()).display !== "granted") {
+        setMessage("Allow notifications in your phone settings to receive announcements.");
+        return;
+      }
+      const result = await announcements.setEnabled({ enabled });
+      setChoice(result);
+      if (result.enabled !== enabled) {
+        setMessage("Check your notification settings and try again.");
+      } else {
+        setMessage(enabled ? "Announcements are on. Your phone will connect when it has a signal." : "Announcements are off. An update already on its way may still arrive.");
+      }
+    } catch {
+      setMessage(enabled ? "Could not turn on announcements. Check your connection and try again." : "Check your connection and confirm announcements are off.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  if (!choice?.available && !choice?.enabled) return null;
+  return (
+    <fieldset disabled={busy} style={{border:"1px solid var(--stone-200)",borderRadius:14,padding:16,marginTop:18}}>
+      <legend>Announcements</legend>
+      <label style={{display:"flex",alignItems:"center",gap:10,minHeight:48}}>
+        <input type="checkbox" style={{width:22,height:22,flexShrink:0}} checked={choice.enabled}
+          aria-describedby="announcement-info" onChange={e => void toggle(e.target.checked)} />
+        Receive occasional updates
+      </label>
+      <p id="announcement-info" style={{fontSize:15,lineHeight:1.45}}>
+        Separate from your prayer reminders. Google and, on iPhone, Apple use a device identifier to deliver updates. Messages can appear on your lock screen.
+      </p>
+      <p role="status">{busy ? "Updating…" : message}</p>
+    </fieldset>
+  );
+}

@@ -2,18 +2,45 @@
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { REMINDERS } from "@/lib/reminders";
+
+// Only the five local prayer keys can be opened. Never navigate to a supplied URL.
+const widgetLink = /^prayerwarrior:\/\/prayer\/([a-z]+)$/;
 
 export function MobileEvents() {
   const router = useRouter();
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
-    const listener = LocalNotifications.addListener("localNotificationActionPerformed", ({notification}) => {
-      const target = REMINDERS.find(r => r.key === notification.extra?.prayer);
-      if (target) router.push(target.path);
-    });
-    return () => { void listener.then(h => h.remove()); };
+    let active = true;
+    let receivedLink = false;
+    let last: { path: string; time: number } | undefined;
+    function openPrayer(key: unknown) {
+      const target = REMINDERS.find(r => r.key === key);
+      if (!active || !target) return;
+      // Cold starts can deliver both a launch URL and an appUrlOpen event.
+      const time = Date.now();
+      if (last?.path === target.path && time - last.time < 1000) return;
+      last = { path: target.path, time };
+      router.push(target.path);
+    }
+    const listeners = [
+      LocalNotifications.addListener("localNotificationActionPerformed", ({ notification }) => {
+        openPrayer(notification.extra?.prayer);
+      }),
+      App.addListener("appUrlOpen", ({ url }) => {
+        receivedLink = true;
+        openPrayer(widgetLink.exec(url)?.[1]);
+      }),
+    ];
+    void App.getLaunchUrl().then(launch => {
+      if (!receivedLink && launch?.url) openPrayer(widgetLink.exec(launch.url)?.[1]);
+    }).catch(() => {});
+    return () => {
+      active = false;
+      for (const listener of listeners) void listener.then(handle => handle.remove()).catch(() => {});
+    };
   }, [router]);
   return null;
 }

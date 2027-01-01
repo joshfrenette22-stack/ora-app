@@ -17,7 +17,39 @@
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
+		481863C102DF4E3D841AD001 /* PrayerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD011 /* PrayerWidget.swift */; };
+		481863C102DF4E3D841AD002 /* PrayerSchedule.swift in Sources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD012 /* PrayerSchedule.swift */; };
+		481863C102DF4E3D841AD003 /* app-icon-crucifix.png in Resources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD013 /* app-icon-crucifix.png */; };
+		481863C102DF4E3D841AD004 /* PrayerWidget.appex in Embed App Extensions */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD014 /* PrayerWidget.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+		481863C102DF4E3D841AD101 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 481863C102DF4E3D841AD111 /* FirebaseCore */; };
+		481863C102DF4E3D841AD102 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 481863C102DF4E3D841AD112 /* FirebaseMessaging */; };
+		481863C102DF4E3D841AD103 /* PrayerAnnouncements.swift in Sources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD104 /* PrayerAnnouncements.swift */; };
+		481863C102DF4E3D841AD105 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD106 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		481863C102DF4E3D841AD005 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = 504EC2FC1FED79650016851F /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = 481863C102DF4E3D841AD020;
+			remoteInfo = PrayerWidget;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		481863C102DF4E3D841AD006 /* Embed App Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				481863C102DF4E3D841AD004 /* PrayerWidget.appex in Embed App Extensions */,
+			);
+			name = "Embed App Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		2FAD9762203C412B000D30F8 /* config.xml */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = config.xml; sourceTree = "<group>"; };
@@ -31,6 +63,14 @@
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
+		481863C102DF4E3D841AD011 /* PrayerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerWidget.swift; sourceTree = "<group>"; };
+		481863C102DF4E3D841AD012 /* PrayerSchedule.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerSchedule.swift; sourceTree = "<group>"; };
+		481863C102DF4E3D841AD013 /* app-icon-crucifix.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; name = "app-icon-crucifix.png"; path = "../../../public/illustrations/app-icon-crucifix.png"; sourceTree = SOURCE_ROOT; };
+		481863C102DF4E3D841AD014 /* PrayerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PrayerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
+		481863C102DF4E3D841AD015 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
+		481863C102DF4E3D841AD104 /* PrayerAnnouncements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerAnnouncements.swift; sourceTree = "<group>"; };
+		481863C102DF4E3D841AD106 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
+		481863C102DF4E3D841AD107 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -38,8 +78,16 @@
 			isa = PBXFrameworksBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				481863C102DF4E3D841AD101 /* FirebaseCore in Frameworks */,
+				481863C102DF4E3D841AD102 /* FirebaseMessaging in Frameworks */,
 				4D22ABE92AF431CB00220026 /* CapApp-SPM in Frameworks */,
 			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		481863C102DF4E3D841AD016 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = ();
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 /* End PBXFrameworksBuildPhase section */
@@ -49,6 +97,7 @@
 			isa = PBXGroup;
 			children = (
 				504EC3061FED79650016851F /* App */,
+				481863C102DF4E3D841AD017 /* PrayerWidget */,
 				504EC3051FED79650016851F /* Products */,
 			);
 			sourceTree = "<group>";
@@ -56,6 +105,7 @@
 		504EC3051FED79650016851F /* Products */ = {
 			isa = PBXGroup;
 			children = (
+				481863C102DF4E3D841AD014 /* PrayerWidget.appex */,
 				504EC3041FED79650016851F /* App.app */,
 			);
 			name = Products;
@@ -67,6 +117,9 @@
 				9575E846302683BC004C1ED7 /* CapacitorView.swift */,
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
+				481863C102DF4E3D841AD104 /* PrayerAnnouncements.swift */,
+				481863C102DF4E3D841AD106 /* PrivacyInfo.xcprivacy */,
+				481863C102DF4E3D841AD107 /* App.entitlements */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
@@ -76,6 +129,17 @@
 				50B271D01FEDC1A000F3C39B /* public */,
 			);
 			path = App;
+			sourceTree = "<group>";
+		};
+		481863C102DF4E3D841AD017 /* PrayerWidget */ = {
+			isa = PBXGroup;
+			children = (
+				481863C102DF4E3D841AD011 /* PrayerWidget.swift */,
+				481863C102DF4E3D841AD012 /* PrayerSchedule.swift */,
+				481863C102DF4E3D841AD013 /* app-icon-crucifix.png */,
+				481863C102DF4E3D841AD015 /* Info.plist */,
+			);
+			path = PrayerWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXGroup section */
@@ -88,18 +152,38 @@
 				504EC3001FED79650016851F /* Sources */,
 				504EC3011FED79650016851F /* Frameworks */,
 				504EC3021FED79650016851F /* Resources */,
+				481863C102DF4E3D841AD108 /* Include Firebase configuration if supplied */,
+				481863C102DF4E3D841AD006 /* Embed App Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				481863C102DF4E3D841AD018 /* PBXTargetDependency */,
 			);
 			name = App;
 			packageProductDependencies = (
+				481863C102DF4E3D841AD111 /* FirebaseCore */,
+				481863C102DF4E3D841AD112 /* FirebaseMessaging */,
 				4D22ABE82AF431CB00220026 /* CapApp-SPM */,
 			);
 			productName = App;
 			productReference = 504EC3041FED79650016851F /* App.app */;
 			productType = "com.apple.product-type.application";
+		};
+		481863C102DF4E3D841AD020 /* PrayerWidget */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = 481863C102DF4E3D841AD021 /* Build configuration list for PBXNativeTarget "PrayerWidget" */;
+			buildPhases = (
+				481863C102DF4E3D841AD022 /* Sources */,
+				481863C102DF4E3D841AD016 /* Frameworks */,
+				481863C102DF4E3D841AD023 /* Resources */,
+			);
+			buildRules = ();
+			dependencies = ();
+			name = PrayerWidget;
+			productName = PrayerWidget;
+			productReference = 481863C102DF4E3D841AD014 /* PrayerWidget.appex */;
+			productType = "com.apple.product-type.app-extension";
 		};
 /* End PBXNativeTarget section */
 
@@ -110,8 +194,15 @@
 				LastSwiftUpdateCheck = 0920;
 				LastUpgradeCheck = 0920;
 				TargetAttributes = {
+					481863C102DF4E3D841AD020 = {
+						CreatedOnToolsVersion = 27.3;
+						ProvisioningStyle = Automatic;
+					};
 					504EC3031FED79650016851F = {
 						CreatedOnToolsVersion = 9.2;
+						SystemCapabilities = {
+							com.apple.Push = { enabled = 1; };
+						};
 						LastSwiftMigration = 1100;
 						ProvisioningStyle = Automatic;
 					};
@@ -127,6 +218,7 @@
 			);
 			mainGroup = 504EC2FB1FED79650016851F;
 			packageReferences = (
+				481863C102DF4E3D841AD113 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */,
 				D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */,
 			);
 			productRefGroup = 504EC3051FED79650016851F /* Products */;
@@ -134,6 +226,7 @@
 			projectRoot = "";
 			targets = (
 				504EC3031FED79650016851F /* App */,
+				481863C102DF4E3D841AD020 /* PrayerWidget */,
 			);
 		};
 /* End PBXProject section */
@@ -143,6 +236,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				481863C102DF4E3D841AD105 /* PrivacyInfo.xcprivacy in Resources */,
 				504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */,
 				50B271D11FEDC1A000F3C39B /* public in Resources */,
 				504EC30F1FED79650016851F /* Assets.xcassets in Resources */,
@@ -151,7 +245,30 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		481863C102DF4E3D841AD023 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				481863C102DF4E3D841AD003 /* app-icon-crucifix.png in Resources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		481863C102DF4E3D841AD108 /* Include Firebase configuration if supplied */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = ();
+			inputPaths = ("$(SRCROOT)/App",);
+			name = "Include Firebase configuration if supplied";
+			outputPaths = ("$(TARGET_BUILD_DIR)/$(UNLOCALIZED_RESOURCES_FOLDER_PATH)/GoogleService-Info.plist",);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "set -eu\nconfig=\"${SRCROOT}/App/GoogleService-Info.plist\"\nout=\"${SCRIPT_OUTPUT_FILE_0}\"\nif [ -f \"$config\" ]; then\n    /usr/bin/plutil -lint \"$config\" >/dev/null\n    test \"$(/usr/libexec/PlistBuddy -c 'Print :BUNDLE_ID' \"$config\")\" = \"$PRODUCT_BUNDLE_IDENTIFIER\" || { echo \"error: The Firebase bundle ID does not match this app.\"; exit 1; }\n    test \"$(/usr/libexec/PlistBuddy -c 'Print :PROJECT_ID' \"$config\")\" = \"prayer-warrior-notifications\" || { echo \"error: Unexpected Firebase project.\"; exit 1; }\n    /bin/cp \"$config\" \"$out\"\nelse\n    # Never retain an old configuration in an incremental build.\n    /bin/rm -f \"$out\"\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
 
 /* Begin PBXSourcesBuildPhase section */
 		504EC3001FED79650016851F /* Sources */ = {
@@ -159,13 +276,31 @@
 			buildActionMask = 2147483647;
 			files = (
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
+				481863C102DF4E3D841AD103 /* PrayerAnnouncements.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		481863C102DF4E3D841AD022 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				481863C102DF4E3D841AD001 /* PrayerWidget.swift in Sources */,
+				481863C102DF4E3D841AD002 /* PrayerSchedule.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		481863C102DF4E3D841AD018 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = 481863C102DF4E3D841AD020 /* PrayerWidget */;
+			targetProxy = 481863C102DF4E3D841AD005 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
 
 /* Begin PBXVariantGroup section */
 		504EC3101FED79650016851F /* LaunchScreen.storyboard */ = {
@@ -291,6 +426,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -313,6 +449,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
+				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -325,6 +462,50 @@
 				PRODUCT_BUNDLE_IDENTIFIER = com.joshfrenette.prayerwarrior;
 				PRODUCT_NAME = "$(TARGET_NAME)";
 				SWIFT_ACTIVE_COMPILATION_CONDITIONS = "";
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
+		481863C102DF4E3D841AD024 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = PrayerWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.joshfrenette.prayerwarrior.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				SWIFT_VERSION = 5.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		481863C102DF4E3D841AD025 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				APPLICATION_EXTENSION_API_ONLY = YES;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				INFOPLIST_FILE = PrayerWidget/Info.plist;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 1.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.joshfrenette.prayerwarrior.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
 				SWIFT_VERSION = 5.0;
 				TARGETED_DEVICE_FAMILY = 1;
 			};
@@ -351,6 +532,15 @@
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;
 		};
+		481863C102DF4E3D841AD021 /* Build configuration list for PBXNativeTarget "PrayerWidget" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				481863C102DF4E3D841AD024 /* Debug */,
+				481863C102DF4E3D841AD025 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
 /* End XCConfigurationList section */
 
 /* Begin XCLocalSwiftPackageReference section */
@@ -360,11 +550,33 @@
 		};
 /* End XCLocalSwiftPackageReference section */
 
+/* Begin XCRemoteSwiftPackageReference section */
+		481863C102DF4E3D841AD113 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/firebase/firebase-ios-sdk.git";
+			requirement = {
+				kind = exactVersion;
+				version = 13.3.0;
+			};
+			traits = ();
+		};
+/* End XCRemoteSwiftPackageReference section */
+
 /* Begin XCSwiftPackageProductDependency section */
 		4D22ABE82AF431CB00220026 /* CapApp-SPM */ = {
 			isa = XCSwiftPackageProductDependency;
 			package = D4C12C0A2AAA248700AAC8A2 /* XCLocalSwiftPackageReference "CapApp-SPM" */;
 			productName = "CapApp-SPM";
+		};
+		481863C102DF4E3D841AD111 /* FirebaseCore */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 481863C102DF4E3D841AD113 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseCore;
+		};
+		481863C102DF4E3D841AD112 /* FirebaseMessaging */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = 481863C102DF4E3D841AD113 /* XCRemoteSwiftPackageReference "firebase-ios-sdk" */;
+			productName = FirebaseMessaging;
 		};
 /* End XCSwiftPackageProductDependency section */
 	};

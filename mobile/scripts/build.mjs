@@ -30,6 +30,8 @@ edit('src/components/AppShell.tsx','const pathname = usePathname();','const path
 const settings = 'src/app/settings/page.tsx';
 edit(settings,'import { CarryCode } from "@/components/CarryCode";','import { MobileInfo } from "@/components/MobileInfo";');
 edit(settings,'<CarryCode />','<MobileInfo />');
+edit(settings,'import { ReminderPicker } from "@/components/ReminderPicker";','import { ReminderPicker } from "@/components/ReminderPicker";\nimport { Announcements } from "@/components/Announcements";');
+edit(settings,'<ReminderPicker />','<ReminderPicker />\n      <Announcements />');
 edit(settings,/      \{\/\* App section \*\/\}[\s\S]*?\n    <\/div>\n  \);/,'    </div>\n  );');
 edit(settings,/  const \[refreshing, setRefreshing\].*\n/,'');
 edit(settings,/  const through = useSyncExternalStore[\s\S]*?  useEffect\(\(\) => \{/,'  useEffect(() => {');

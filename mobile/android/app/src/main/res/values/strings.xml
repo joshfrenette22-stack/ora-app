@@ -4,4 +4,6 @@
     <string name="title_activity_main">Prayer Warrior</string>
     <string name="package_name">com.joshfrenette.prayerwarrior</string>
     <string name="custom_url_scheme">com.joshfrenette.prayerwarrior</string>
+    <string name="announcements_channel_id" translatable="false">prayer-warrior-announcements</string>
+    <string name="announcements_channel_name">Prayer Warrior announcements</string>
 </resources>
