@@ -34,6 +34,9 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **Saint lives** — `src/data/saintLives.json`: a short life for each of the 222 celebrations
   from November 29, 2026 to December 31, 2027, written for Ora from the sources each one lists.
   Days outside those dates show their name and season.
+- **Dated entries** — `src/data/dayLives.json`: for each day of 2027 on which the calendar names
+  no one, a saint the Church remembers on that date (weekdays) or a note on the day's Gospel
+  (Sundays, Holy Week, the Easter octave), each written from the sources it lists.
 - **Liturgy of the Hours** — `src/data/hours/` says which psalms, antiphons, readings and prayers
   belong to each hour from November 29, 2026 to December 31, 2027, for the US calendar. The official
   English book is under copyright and none of it is here: Scripture is the Douay–Rheims; hymns are
