@@ -53,6 +53,13 @@ export const PLATES = {
   transfig: { src: "/plates/transfig.webp", alt: "Engraving of the Transfiguration", width: 492, height: 720 },
   trinity: { src: "/plates/trinity.webp", alt: "Engraving of the Most Holy Trinity", width: 508, height: 720 },
   wreath: { src: "/plates/wreath.webp", alt: "Engraving of an Advent wreath", width: 710, height: 720 },
+  visitation: { src: "/plates/visitation.webp", alt: "Engraving of the Visitation: Mary and Elizabeth greeting at a doorway", width: 475, height: 720 },
+  nativity: { src: "/plates/nativity.webp", alt: "Engraving of the Nativity: the Child in the manger between Mary and Joseph", width: 506, height: 720 },
+  finding: { src: "/plates/finding.webp", alt: "Engraving of the boy Jesus teaching in the Temple", width: 519, height: 720 },
+  scourging: { src: "/plates/scourging.webp", alt: "Engraving of Christ bound to the pillar", width: 577, height: 720 },
+  thorns: { src: "/plates/thorns.webp", alt: "Engraving of Christ crowned with thorns", width: 562, height: 720 },
+  carrying: { src: "/plates/carrying.webp", alt: "Engraving of Christ carrying the cross", width: 611, height: 720 },
+  resurrection: { src: "/plates/resurrection.webp", alt: "Engraving of the risen Christ above the open tomb", width: 484, height: 720 },
 } as const;
 
 export type PlateKey = keyof typeof PLATES;

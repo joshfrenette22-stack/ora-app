@@ -18,12 +18,12 @@ const ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth"];
 const NTH = ["first", "second", "third", "fourth", "fifth", "sixth", "seventh", "eighth", "ninth", "tenth"];
 const ROMAN = ["I", "II", "III", "IV", "V"];
 
-/** The engraving of each mystery. One with no plate of its own takes the rosary's. */
+/** The engraving of each mystery. */
 const PLATES: Record<SetKey, (PlateKey | null)[]> = {
-  Joyful: ["angelus", null, null, "presentation", null],
+  Joyful: ["angelus", "visitation", "nativity", "presentation", "finding"],
   Luminous: ["luminous", "cana", "sermon", "transfig", "supper"],
-  Sorrowful: ["agony", null, null, null, "sorrowful"],
-  Glorious: [null, "ascension", "pentecost", "assumption", "queen"],
+  Sorrowful: ["agony", "scourging", "thorns", "carrying", "sorrowful"],
+  Glorious: ["resurrection", "ascension", "pentecost", "assumption", "queen"],
 };
 
 /** Where the answering half of each prayer begins. */
