@@ -15,17 +15,29 @@ const edit = (file,pattern,value) => {
 };
 rmSync(stage,{recursive:true,force:true});
 mkdirSync(stage);
-for(const f of ['src','public','postcss.config.mjs','tsconfig.json','package.json']) cpSync('../'+f,stage+'/'+f,{recursive:true});
+for(const f of ['public','postcss.config.mjs','tsconfig.json','package.json']) cpSync('../'+f,stage+'/'+f,{recursive:true});
+cpSync('../src',stage+'/src',{recursive:true});
 for(const f of ['src/app/api','src/app/icon.tsx','src/app/apple-icon.tsx','src/app/opengraph-image.tsx','src/app/manifest.ts','public/sw.js']) rmSync(stage+'/'+f,{recursive:true,force:true});
 for(const f of readdirSync('overlays')) {
+  if (f === 'lib__wordTiming.ts.in') continue;
   const dest = f.replace(/\.in$/,'').replaceAll('__','/');
   mkdirSync(resolve(stage,'src',dest,'..'),{recursive:true});
   cpSync('overlays/'+f,stage+'/src/'+dest);
 }
 cpSync('store/contact.json',stage+'/src/contact.json');
-// Apply playback corrections to the temporary native copy only. Fail the
-// export if a future change to the shared reader needs to be reconciled.
-execFileSync('git',['apply','--directory=mobile/.stage','mobile/patches/playback.patch'],{cwd:resolve('..'),stdio:'inherit'});
+// Keep the notices available offline. Read JS package licenses from the
+// installed versions. Native notices also need to work on non-Mac builders.
+const notices = [
+  ['EB Garamond and Uncial Antiqua', 'store/notices/fonts.txt'],
+  ['React, React DOM and Scheduler', '../node_modules/react/LICENSE'],
+  ['Next.js', '../node_modules/next/license.md'],
+  ['Lucide icons', '../node_modules/lucide-react/LICENSE'],
+  ['Capacitor', 'node_modules/@capacitor/core/LICENSE'],
+  ['App and Local Notifications plugins', 'node_modules/@capacitor/app/LICENSE'],
+  ['iPhone · Firebase Core, Installations, Messaging, Google Data Transport, Google Utilities, IsAppEncrypted and Promises', 'store/notices/messaging-ios.txt'],
+  ['iPhone · nanopb', 'store/notices/nanopb.txt'],
+].map(([name, path]) => ({name, license: read(path).trim()}));
+write(stage+'/src/notices.json', JSON.stringify(notices));
 process.chdir(stage);
 write('next.config.mjs',`export default {output:'export',outputFileTracingRoot:process.cwd()+'/../..',trailingSlash:true,images:{unoptimized:true},devIndicators:false};\n`);
 edit('src/app/layout.tsx',/import \{ (CarryOver|NoSignal|UpdateChecker) \} .*;\n/g,'');
@@ -55,13 +67,21 @@ edit(welcome, /\/\/ The board's shorter name[\s\S]*?(?=\/\*\* The offer of the t
 
 `);
 const settings = 'src/app/settings/SettingsBody.tsx';
+edit('src/app/settings/blanks.ts', 'export const ENGRAVINGS_CREDIT = "";',
+  'export const ENGRAVINGS_CREDIT = "Created for Prayer Warrior";');
+edit('src/app/settings/blanks.ts', 'export const VERSION = "";',
+  'export const VERSION = ' + JSON.stringify(JSON.parse(read('../package.json')).version.replace(/\.0$/, '')) + ';');
 edit(settings,'import { ReminderPicker } from "@/components/ReminderPicker";','import { ReminderPicker } from "@/components/ReminderPicker";\nimport { Announcements } from "@/components/Announcements";\nimport { MobileInfo } from "@/components/MobileInfo";');
 edit(settings,'<ReminderPicker />','<ReminderPicker />\n        <Announcements />');
 edit(settings,'</button>\n    </div>', '</button>\n      <MobileInfo />\n    </div>');
 for (const file of [settings, 'src/lib/pageTitles.ts']) {
   edit(file, 'Your streak, other phone and data', 'Your streak and sources');
 }
-edit('src/app/settings/about/page.tsx', /\[\["\/settings\/privacy".*?\]\] as const/, '[["/settings", "Privacy and support", "On this phone"]] as const');
+edit('src/app/settings/about/page.tsx', /Every text here is in the public domain[^<]+/, 'This devotional companion uses the sources above. See each reading for its translation and credit. The prayers for the Hours are not the official English edition.');
+// Show the same disclosure in place. A second row label crowds the text at
+// large sizes and a link to the top of Settings leaves the reader searching.
+edit('src/app/settings/about/page.tsx', 'import Link from "next/link";', 'import { MobileInfo } from "@/components/MobileInfo";');
+edit('src/app/settings/about/page.tsx', /        \{\(\[\["\/settings\/privacy"[\s\S]*?\)\)\}/, '        <MobileInfo />');
 edit('src/app/playlist/page.tsx','Kept on this phone, and on your other phone if you use a code.', 'Kept on this phone.');
 edit('src/app/settings/voice/page.tsx','a.src = `/api/tts?', 'a.src = `https://ora-app-theta.vercel.app/api/tts?');
 for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page.tsx','app/saints/page.tsx','app/page.tsx','app/settings/voice/page.tsx','components/PrayerPlayer.tsx','lib/todayData.ts','lib/clips.ts']) {

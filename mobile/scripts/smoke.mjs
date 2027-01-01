@@ -174,6 +174,13 @@ try{
     await page.getByRole('button',{name:'The Hours: mark as prayed',pressed:true}).waitFor();
     await button('The Hours: mark as prayed').click();
     await page.waitForFunction(()=>window.book.done.length===0);
+    for (const [section, label] of [['first','First Reading'],['psalm','Psalm'],['gospel','Gospel']]) {
+      await page.locator('.td-rows a[href*="section='+section+'"]').click();
+      await page.getByRole('tab',{name:label,exact:true,selected:true}).waitFor();
+      await page.locator('.pw-bottomnav a[href="/"]').click();
+      await page.locator('.td-page[data-on]').waitFor();
+    }
+    console.log(name,'PASS · all three Today citations open their own Mass reading');
     await go('/pray'); await shot('02-pray');
     await go('/rosary'); await page.getByText('One decade',{exact:true}).first().click(); await page.getByText('In silence',{exact:true}).first().click();
     await page.getByRole('button',{name:'Begin',exact:true}).click();
@@ -219,7 +226,7 @@ try{
     await announcements.click();
     await page.getByText(/Announcements are on/).waitFor();
     await announcements.click();
-    await page.getByText(/Announcements are off/).waitFor();
+    await page.getByRole('status').filter({hasText:/Announcements are off/}).waitFor();
     assert.deepEqual(await page.evaluate(()=>window.newsChoices),[true,false]);
     assert.equal(await page.evaluate(()=>window.scheduled.length),3);
     await page.getByRole('checkbox',{name:'Morning Prayer'}).uncheck();

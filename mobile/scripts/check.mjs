@@ -18,7 +18,7 @@ for(const [key,max] of Object.entries({name:30,subtitle:30,keywords:100,promotio
   const field=listing[key]||'';
   check(field.length>0 && (key==='keywords'?Buffer.byteLength(field):[...field].length)<=max,'Check listing length for '+key);
 }
-check(listing.name===config.appName,'App title mismatch');
+check(listing.name===config.appName || listing.name.startsWith(config.appName+': '),'Store title must identify the installed app');
 for(const [file,sz] of [['store/icons/apple.png',1024],['store/icons/galaxy.png',512],[ios+'/Assets.xcassets/AppIcon.appiconset/AppIcon-512@2x.png',1024]]){
   const m=await sharp(file).metadata();check(m.width===sz&&m.height===sz&&!m.hasAlpha,'Check opaque icon '+file);
 }
