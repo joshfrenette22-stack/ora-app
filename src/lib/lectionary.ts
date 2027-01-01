@@ -1,41 +1,36 @@
-// The Order of Mass framing around each reading of the Liturgy of the Word.
+// The words said around each reading at Mass.
 //
-// In the Roman Rite each scripture reading is proclaimed inside a fixed frame
-// (Order of Mass, Liturgy of the Word):
+// These are the older English forms, as printed in A Manual of Prayers for the Use of
+// the Catholic Laity (1888), Ordinary of the Mass:
+// https://archive.org/details/manualofprayersf00cath
 //
-//   First reading   "A reading from the Book of …"   →  text  →  "The word of the
-//                                                                 Lord." / "Thanks be to God."
-//   Psalm           (no introduction)                →  text  →  (no conclusion)
-//                   The psalmist sings or says the psalm and the people answer
-//                   with the refrain; it is a response to the reading, not a
-//                   reading in its own right.
-//   Second reading  as the first reading
-//   Gospel          "A reading from the holy Gospel   →  text  →  "The Gospel of the
-//                    according to N." / "Glory to                  Lord." / "Praise to
-//                    you, O Lord."                                 you, Lord Jesus Christ."
+//   Lesson   "The Lesson from the Book of …"            →  text  →  "Thanks be to God."
+//   Psalm    (no introduction)                          →  text  →  (no conclusion)
+//   Gospel   "The Lord be with you." / "And with thy spirit."
+//            "The continuation of the holy Gospel according to N." / "Glory be to
+//            thee, O Lord."                             →  text  →  "Praise be to thee, O Christ."
 //
-// The introduction wording is the Lectionary's and depends on the book: the
-// prophets are "the Book of the Prophet N", Paul's letters name him, Hebrews
-// deliberately does not, and Acts and the Song of Songs have their own forms.
+// How each book is named in the introduction is this app's own: the prophets are
+// "the Book of the Prophet N", Paul's letters name him, and Hebrews does not.
 
 import { bookName } from "./dra";
 
 export type Section = "first" | "psalm" | "second" | "gospel";
 
-/** What the reader says and how the people answer. */
+/** What the reader says and how the people answer. `say` is empty when only the answer is said. */
 export interface Acclamation {
   say: string;
   reply: string;
 }
 
-const WORD_OF_THE_LORD: Acclamation = { say: "The word of the Lord.", reply: "Thanks be to God." };
-const GOSPEL_OF_THE_LORD: Acclamation = { say: "The Gospel of the Lord.", reply: "Praise to you, Lord Jesus Christ." };
+const THANKS: Acclamation = { say: "", reply: "Thanks be to God." };
+const GOSPEL_OF_THE_LORD: Acclamation = { say: "", reply: "Praise be to thee, O Christ." };
 
 /** The people's answer to the Gospel introduction, said before the Gospel is read. */
-export const GOSPEL_REPLY = "Glory to you, O Lord.";
+export const GOSPEL_REPLY = "Glory be to thee, O Lord.";
 
 /** The Gospel alone opens with a greeting, said by the Deacon or Priest at the ambo. */
-const GOSPEL_GREETING: Acclamation = { say: "The Lord be with you.", reply: "And with your spirit." };
+const GOSPEL_GREETING: Acclamation = { say: "The Lord be with you.", reply: "And with thy spirit." };
 
 const GOSPELS = new Set(["Matthew", "Mark", "Luke", "John"]);
 
@@ -95,7 +90,7 @@ function bookPhrase(book: string): string {
 }
 
 /**
- * The reader's introduction for a citation, e.g. "A reading from the Book of
+ * The reader's introduction for a citation, e.g. "The Lesson from the Book of
  * Genesis." — or null when the book can't be resolved, so the caller simply
  * omits the line. The Responsorial Psalm has no introduction.
  */
@@ -106,23 +101,22 @@ export function readingIntro(cite: string, section: Section): string | null {
   const book = m ? bookName(m[1]) : null;
   if (!book) return null;
 
-  if (GOSPELS.has(book)) return `A reading from the holy Gospel according to ${book}.`;
-  return `A reading from ${bookPhrase(book)}.`;
+  if (GOSPELS.has(book)) return `The continuation of the holy Gospel according to ${book}.`;
+  return `The Lesson from ${bookPhrase(book)}.`;
 }
 
 /**
  * The acclamation that closes a reading, or null for the Responsorial Psalm —
- * the psalm is the people's response to the first reading and is not closed
- * with "The word of the Lord."
+ * the psalm is the people's response to the first reading and has no closing words.
  */
 export function readingAcclamation(section: Section): Acclamation | null {
   if (section === "psalm") return null;
-  return section === "gospel" ? GOSPEL_OF_THE_LORD : WORD_OF_THE_LORD;
+  return section === "gospel" ? GOSPEL_OF_THE_LORD : THANKS;
 }
 
 /** The framing fields to spread onto a reading. Empty for the Responsorial Psalm. */
 export interface Frame {
-  /** "The Lord be with you." / "And with your spirit." — the Gospel only. */
+  /** "The Lord be with you." / "And with thy spirit." — the Gospel only. */
   greeting?: Acclamation;
   intro?: string;
   /** The people's answer to the introduction — the Gospel only. */

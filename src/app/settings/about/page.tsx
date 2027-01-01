@@ -5,10 +5,12 @@ import "../settings.css";
 
 const SOURCES: [string, string][] = [
   ["Scripture", "Douay–Rheims, 1899"],
-  ["Which readings", "USCCB Lectionary"],
+  ["Which readings", "Lectionary for Mass"],
   ["The calendar", "General Roman, United States"],
-  ["Hymns", "Edward Caswall and others"],
-  ["Second readings", "The Fathers of the Church"],
+  ["Hymns", "Edward Caswall, 1849"],
+  ["Prayers", "Prayer books of 1880 to 1908"],
+  ["Second readings", "Translations of 1844 to 1921"],
+  ["St. Alphonsus", "Benziger, 1887"],
   ["Lives of the saints", "Written for this app"],
 ];
 const DETAIL: React.CSSProperties = { fontStyle: "italic", fontSize: 16.5, textAlign: "right" };

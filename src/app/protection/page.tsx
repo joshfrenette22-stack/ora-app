@@ -31,7 +31,7 @@ export default function ProtectionPage() {
       </figure>
       <h1 className="h1" style={{ textAlign: "center", fontSize: 33 }}>{TITLE}</h1>
       <p style={{ textAlign: "center" }}>
-        Old prayers of the Church against evil: to Saint Michael and the Guardian Angel, two litanies, and a prayer to Our Lady, Queen of the Angels.
+        Old prayers of the Church against evil: to Saint Michael and the Guardian Angel, Psalm 90, a prayer to Our Lady, and the Litany of Humility.
       </p>
 
       <Tools narration={narration} label="Pray aloud" />

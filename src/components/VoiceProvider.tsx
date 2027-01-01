@@ -22,8 +22,8 @@ export function VoiceProvider({ children }: { children: ReactNode }) {
 
   useEffect(() => {
     const saved = localStorage.getItem("ora-voice");
-    // eslint-disable-next-line react-hooks/set-state-in-effect
     // A voice no longer offered gives way to the default.
+    // eslint-disable-next-line react-hooks/set-state-in-effect
     if (saved && isOfferedVoice(saved)) setVoice(saved);
     const savedRate = Number(localStorage.getItem("ora-rate"));
     if (savedRate >= 0.5 && savedRate <= 2) setSpeed(savedRate);

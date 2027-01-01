@@ -122,11 +122,11 @@ const book = {
   slug: "practice-love-of-jesus",
   title: "The Practice of the Love of Jesus Christ",
   author: "St. Alphonsus Liguori",
-  translator: "Trans. Rev. Eugene Grimm",
+  translator: "Translated from the Italian · Ed. Rev. Eugene Grimm",
   blurb:
     "St. Alphonsus's best-loved devotional work — St. Paul's hymn to charity turned into a rule of life for loving Jesus Christ. Read aloud.",
-  sourceLabel: "Public-domain text · catholictradition.org",
-  sourceUrl: "https://www.catholictradition.org/Christ/christ7.htm",
+  sourceLabel: "Benziger, 1887 · public domain",
+  sourceUrl: "https://archive.org/details/alphonsusworks06alfouoft",
   chapters,
 };
 

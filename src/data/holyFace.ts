@@ -14,8 +14,11 @@ const SIGN = "In the name of the Father, and of the Son, and of the Holy Spirit.
 const GLORY_V = "Glory be to the Father, and to the Son, and to the Holy Ghost.";
 const GLORY_R = "As it was in the beginning, is now, and ever shall be, world without end. Amen.";
 const MERCY = " My Jesus, mercy.";
-const ARISE_V = "Arise, O Lord, and let Thine enemies be scattered.";
-const ARISE_R = "And let those that hate Thee fly before Thy Face.";
+// The prayers of Sister Saint-Pierre are given in the words of the first English Life:
+// Life of Sister Saint-Pierre, from the French of Abbé Janvier (1884), pp. 110-111, 295-298.
+// https://archive.org/details/lifeofsistersain00janv
+const ARISE_V = "Let God arise and His enemies be dispersed.";
+const ARISE_R = "And all that hate Him fly from before His Face.";
 
 const mk = (group: string, part: string, heading: string, bead: string, lines: BeadLine[], large = false): BeadStep =>
   beadStep(part, bead || heading, lines, { group, heading, large });
@@ -83,20 +86,20 @@ export const HOLY_FACE_STEPS: BeadStep[] = (() => {
 
   // On the medal
   steps.push(mk("medal", "On the Medal", "Look Upon the Face of Thy Christ", "", [
-    { a: "℣.", text: "O God, our Protector, look down upon us." },
-    { a: "℟.", text: "And cast Thine eyes upon the Face of Thy Christ." },
+    { a: "℣.", text: "Behold, O God, our Protector." },
+    { a: "℟.", text: "And look on the Face of Thy Christ." },
   ]));
 
   // Concluding prayers
   steps.push(mk("conclude", "Concluding Prayers", "Concluding Prayer", "", [
-    { text: "Eternal Father, I offer Thee the Cross of Our Lord Jesus Christ and all the other instruments of His Holy Passion, that Thou may put division in the camp of Thine enemies, for as Thy beloved Son has said, “a kingdom divided against itself shall fall.”" },
-    { text: "May the thrice-Holy Name of God overthrow all their plans!" },
-    { text: "May the Name of the Living God split them up by disagreements!" },
-    { text: "May the terrible Name of the God of Eternity stamp out all their godlessness!" },
-    { text: "Lord, I do not desire the death of the sinner, but I want him to be converted and to live. “Father, forgive them, for they know not what they do.”" },
+    { text: "Eternal Father, I offer Thee the Cross of Our Lord Jesus Christ, and all the instruments of His Holy Passion, that Thou mayest put division in the camp of Thy enemies, for as Thy Beloved Son hath said, “a kingdom divided against itself shall fall.”" },
+    { text: "Let the thrice Holy Name of God overthrow their designs." },
+    { text: "Let the Sacred Name of the Living God sow dissension among them." },
+    { text: "Let the terrible Name of the God of Eternity annihilate all their impiety." },
+    { text: "I wish not the death of the sinner, but that he be converted and live. Father, pardon them, for they know not what they do." },
   ]));
   steps.push(mk("conclude", "Concluding Prayers", "The Golden Arrow", "", [
-    { text: "May the most holy, most sacred, most adorable, most incomprehensible and unutterable Name of God be always praised, blessed, loved, adored and glorified in heaven, on earth and in the hells, by all the creatures of God and by the Sacred Heart of our Lord Jesus Christ in the Most Holy Sacrament of the Altar. Amen." },
+    { text: "May the most holy, most sacred, most adorable, most mysterious and unutterable Name of God, be praised, blessed, loved, adored, and glorified, in heaven, on earth and in hell, by all God’s creatures, and by the Sacred Heart of our Lord and Saviour Jesus Christ in the Most Holy Sacrament of the Altar. Amen." },
   ]));
   steps.push(mk("conclude", "The Holy Face", "The Sign of the Cross", "To Conclude", [{ text: SIGN }]));
 

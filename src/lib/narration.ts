@@ -12,7 +12,7 @@ import type { SaintDay } from "./dayTypes";
 export const SPEEDS = [0.75, 1, 1.25, 1.5];
 
 /** What a voice says when it is tried out in Settings. */
-export const PREVIEW_TEXT = "The Lord be with you, and with your spirit.";
+export const PREVIEW_TEXT = "The Lord be with you, and with thy spirit.";
 
 /** One part of an hour of the Liturgy of the Hours. */
 export function hourPartSpeech(p: HourPart): string {
