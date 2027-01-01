@@ -54,7 +54,7 @@ The suggestion switches at 04:00, 11:00, 14:00, 17:00 and 20:00 local time, matc
 
 ## Playback and checks
 
-The packaged app uses the shared reader and word timing from the merged source. The export skips the legacy timing overlay and playback patch. Cloud words are estimates aligned to the media clock and detected pauses. On-device narration uses word events when available and excludes paused time from the fallback estimate. A tap starts at the chosen word or changes the current position. Test both the spoken text and the highlighted word when moving in either direction.
+The packaged app uses the shared reader and word timing from the merged source. The export skips the legacy timing overlay and playback patch. The website draws its lock-screen picture on the server at `/icon` and `/apple-icon`, which the export leaves out. The build copies `store/icons/galaxy.png` into the export as `now-playing.png` and points the player at it, so the lock screen and CarPlay have a picture. `npm --prefix mobile run check` fails if that file is missing or the player names another. Cloud words are estimates aligned to the media clock and detected pauses. On-device narration uses word events when available and excludes paused time from the fallback estimate. A tap starts at the chosen word or changes the current position. Test both the spoken text and the highlighted word when moving in either direction.
 
 After building the export, run the following from the repository root with Node 24, Xcode and the Android SDK installed.
 

@@ -115,6 +115,10 @@ edit('src/app/playlist/page.tsx','Kept on this phone, and on your other phone if
 for (const file of ['src/app/settings/voice/page.tsx', 'src/components/welcome/VoiceStep.tsx']) {
   edit(file, 'a.src = `/api/tts?', 'a.src = `https://ora-app-theta.vercel.app/api/tts?');
 }
+// The website draws its icon on the server (/icon, /apple-icon). Those routes are not in
+// the export, so the lock screen and CarPlay get the phone's own icon, bundled as a file.
+cpSync('../store/icons/galaxy.png', 'public/now-playing.png');
+edit('src/components/PrayerPlayer.tsx', /const LOCK_ART = \[[\s\S]*?\];/, 'const LOCK_ART = [{ src: "/now-playing.png", sizes: "512x512", type: "image/png" }];');
 for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page.tsx','app/saints/page.tsx','app/page.tsx','app/settings/voice/page.tsx','components/PrayerPlayer.tsx','lib/todayData.ts','lib/clips.ts']) {
   const file = 'src/'+f;
   edit(file,/\bfetch\(/g,'mobileFetch(');
