@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Capacitor } from "@capacitor/core";
 import { LocalNotifications as notices, type LocalNotificationSchema, type Weekday } from "@capacitor/local-notifications";
 import { REMINDERS } from "@/lib/reminders";
+import { Pattee } from "@/components/Missal";
 
 const STORAGE = "pw-local-reminders-v2";
 const LEGACY = "pw-local-reminders-v1";
@@ -14,6 +15,9 @@ const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
 type Choice = { time: string; days: Weekday[] };
 type Choices = Record<string, Choice>;
 type Preferences = { choices: Choices; showNames: boolean };
+// What the card shows for every prayer, on or off. Turning a prayer off keeps its time and days.
+type Draft = Choice & { on: boolean };
+type Drafts = Record<string, Draft>;
 
 // Keep the existing daily IDs, even if the prayer list is reordered. Weekly
 // alarms each have a separate ID so changing days cannot leave an old alert.
@@ -72,17 +76,92 @@ async function applyAlarms(notifications: LocalNotificationSchema[]) {
   if (removed.length) await notices.cancel({ notifications: removed });
 }
 
+const usual = (): Drafts => Object.fromEntries(REMINDERS.map(({ key, time }) => [key, { time, days: EVERY_DAY, on: false }]));
+
+function loadDrafts(): { drafts: Drafts; showNames: boolean } {
+  const { choices, showNames } = loadPreferences();
+  const drafts = usual();
+  try {
+    // The times and days of prayers that were saved switched off.
+    const off = JSON.parse(localStorage.getItem(STORAGE) ?? "{}")?.off;
+    for (const { key } of REMINDERS) {
+      const kept = off?.[key];
+      if (typeof kept?.time !== "string" || !TIME.test(kept.time) || !Array.isArray(kept.days)) continue;
+      const days = EVERY_DAY.filter(day => kept.days.includes(day));
+      if (days.length) drafts[key] = { time: kept.time, days, on: false };
+    }
+  } catch { /* the usual times stand */ }
+  for (const key of Object.keys(choices)) drafts[key] = { ...choices[key], on: true };
+  return { drafts, showNames };
+}
+
+/** Only the prayers that are switched on are scheduled. */
+function chosen(drafts: Drafts): Choices {
+  const choices: Choices = {};
+  for (const { key } of REMINDERS) if (drafts[key].on) choices[key] = { time: drafts[key].time, days: drafts[key].days };
+  return choices;
+}
+
+function clock(time: string) {
+  const [h, m] = time.split(":").map(Number);
+  return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
+}
+
+// The card measures itself: when a time cannot sit beside the longest prayer name, every
+// time goes under its name, so the list keeps one layout.
+const CSS = `
+.pwr { border: 1px solid var(--ink); padding: 3px; margin: 0; min-width: 0; }
+.pwr-in { border: 1px solid var(--ink); padding: 8px 8px 12px; container-type: inline-size; }
+.pwr-item { padding: 4px 0; border-bottom: 1px solid var(--edge); }
+.pwr-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.pwr-name { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; min-width: 0; font-size: 20px; line-height: 1.2; }
+.pwr-name input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
+.pwr-name input:focus-visible + .ck { outline: 2px solid var(--red); outline-offset: 2px; }
+.pwr-time {
+  box-sizing: border-box; min-height: 44px; min-width: 7.4em; padding: 0 10px; margin: 0; flex-shrink: 0;
+  border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 18px; text-align: left; -webkit-appearance: none; appearance: none;
+}
+.pwr-time-off { flex-shrink: 0; font-size: 17px; font-style: italic; color: var(--soft); white-space: nowrap; }
+/* Seven across where each day keeps a full finger's width; else four and three; else as many as fit. */
+.pwr-days { display: grid; grid-template-columns: repeat(auto-fit, minmax(44px, 1fr)); gap: 3px; margin: 4px 0 10px; }
+@container (min-width: 188px) { .pwr-days { grid-template-columns: repeat(4, 1fr); } }
+@container (min-width: 326px) { .pwr-days { grid-template-columns: repeat(7, 1fr); } }
+.pwr-day {
+  min-height: 44px; padding: 0; border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink);
+  font: inherit; font-size: 17px; font-variant-caps: small-caps; white-space: nowrap;
+}
+.pwr-day[aria-pressed="true"] { background: var(--ink); color: var(--paper); }
+.pwr-note { font-size: 17px; line-height: 1.35; margin: 12px 0; }
+@container (max-width: 350px) {
+  .pwr-row { flex-direction: column; align-items: stretch; gap: 0; }
+  .pwr-time-off { margin: -6px 0 8px 36px; align-self: flex-start; }
+  .pwr-time { margin: 0 0 8px 36px; align-self: flex-start; min-width: 0; width: 8em; max-width: calc(100% - 36px); }
+}
+@container (max-width: 200px) {
+  .pwr-time-off { margin-left: 0; }
+  .pwr-time { margin-left: 0; max-width: 100%; }
+}
+`;
+
 export function ReminderPicker() {
-  const [prefs, setPrefs] = useState<Preferences>({ choices: {}, showNames: false });
+  const [drafts, setDrafts] = useState<Drafts>(usual);
+  const [showNames, setShowNames] = useState(false);
   const [note, setNote] = useState("");
   const [busy, setBusy] = useState(false);
-  useEffect(() => { setPrefs(loadPreferences()); }, []);
+  const [android, setAndroid] = useState(false);
+  useEffect(() => {
+    const kept = loadDrafts();
+    setDrafts(kept.drafts);
+    setShowNames(kept.showNames);
+    setAndroid(Capacitor.getPlatform() === "android");
+  }, []);
 
-  function change(key: string, choice?: Choice) {
-    const choices = { ...prefs.choices };
-    if (choice) choices[key] = choice;
-    else delete choices[key];
-    setPrefs({ ...prefs, choices });
+  function change(key: string, next: Partial<Draft>) {
+    const draft = { ...drafts[key], ...next };
+    // A prayer switched back on with no day left starts again from every day.
+    if (next.on && !draft.days.length) draft.days = EVERY_DAY;
+    setDrafts({ ...drafts, [key]: draft });
     setNote("");
   }
 
@@ -90,6 +169,7 @@ export function ReminderPicker() {
     if (!Capacitor.isNativePlatform()) { setNote("Save reminders in the installed app."); return; }
     setBusy(true);
     const previous = loadPreferences();
+    const prefs: Preferences = { choices: chosen(drafts), showNames };
     try {
       const notifications = alarms(prefs);
       // Turning all reminders off must still work after permission is revoked.
@@ -99,7 +179,9 @@ export function ReminderPicker() {
       }
       try {
         await applyAlarms(notifications);
-        localStorage.setItem(STORAGE, JSON.stringify(prefs));
+        const off: Choices = {};
+        for (const { key } of REMINDERS) if (!drafts[key].on) off[key] = { time: drafts[key].time, days: drafts[key].days };
+        localStorage.setItem(STORAGE, JSON.stringify({ ...prefs, off }));
       } catch {
         // A partially accepted batch must not leave daily and weekly copies.
         await applyAlarms(alarms(previous)).catch(() => {});
@@ -118,53 +200,54 @@ export function ReminderPicker() {
   }
 
   return (
-    <fieldset disabled={busy} style={{ minWidth: 0, border: "1px solid var(--stone-200)", borderRadius: 14, padding: 12 }}>
-      <legend>Prayer reminders</legend>
-      {REMINDERS.map(({ key, title, time }) => {
-        const selected = prefs.choices[key];
-        return (
-          <div key={key} style={{ paddingBlock: 6 }}>
-            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
-              <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44 }}>
-                <input style={{ width: 22, height: 22 }} type="checkbox" checked={!!selected}
-                  onChange={e => change(key, e.target.checked ? { time, days: EVERY_DAY } : undefined)} />
-                {title}
-              </label>
-              <input style={{ minHeight: 44, fontSize: 16, maxWidth: 140 }} type="time" aria-label={"Time for " + title}
-                disabled={!selected} value={selected?.time ?? time} onChange={e => change(key, { ...selected, time: e.target.value })} />
-            </div>
-            {selected && (
-              <div role="group" aria-label={"Days for " + title} style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBlock: 6 }}>
-                {[EVERY_DAY.slice(0, 4), EVERY_DAY.slice(4)].map(group => (
-                  <div key={group[0]} style={{ display: "flex", flex: group.length + " 1 auto", gap: 3 }}>
-                    {group.map(day => {
-                      const on = selected.days.includes(day);
-                      const label = DAYS[day - 1];
-                      return (
-                        <button key={day} type="button" aria-pressed={on} aria-label={label}
-                          style={{ flex: 1, minWidth: 44, minHeight: 44, borderRadius: 12, fontSize: 15, fontWeight: 700,
-                            background: on ? "var(--ink)" : "var(--paper-edge)", color: on ? "var(--bone)" : "var(--ink)" }}
-                          onClick={() => change(key, { ...selected, days: on ? selected.days.filter(d => d !== day) : [...selected.days, day] })}>
-                          {label.slice(0, 2)}
-                        </button>
-                      );
-                    })}
-                  </div>
-                ))}
+    // The red heading above the card names it on the page; this name is for screen readers.
+    <fieldset className="pwr" aria-label="Prayer reminders" disabled={busy}>
+      <style>{CSS}</style>
+      <div className="pwr-in">
+        {REMINDERS.map(({ key, title }) => {
+          const draft = drafts[key];
+          return (
+            <div key={key} className="pwr-item">
+              <div className="pwr-row">
+                <label className="pwr-name">
+                  <input type="checkbox" checked={draft.on} onChange={e => change(key, { on: e.target.checked })} />
+                  <span className="ck" aria-hidden="true">{draft.on && <Pattee size={13} />}</span>
+                  <span>{title}</span>
+                </label>
+                {draft.on ? (
+                  <input className="pwr-time" type="time" aria-label={"Time for " + title} value={draft.time}
+                    onChange={e => change(key, { time: e.target.value })} />
+                ) : <span className="pwr-time-off">{clock(draft.time)}</span>}
               </div>
-            )}
-          </div>
-        );
-      })}
-      <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, fontSize: 15 }}>
-        <input type="checkbox" style={{ width: 22, height: 22, flexShrink: 0 }} checked={prefs.showNames}
-          onChange={e => { setPrefs({ ...prefs, showNames: e.target.checked }); setNote(""); }} />
-        Show prayer names on my lock screen
-      </label>
-      <p style={{ fontSize: 14, marginBlock: 12 }}>Tap the days you want. Uncheck a prayer and save to turn it off. Android may delay reminders to save battery.</p>
-      <button type="button" style={{ width: "100%", borderRadius: 14, minHeight: 48, background: "var(--ink)", color: "var(--bone)", fontWeight: 700 }}
-        onClick={save}>{busy ? "Saving…" : "Save reminders"}</button>
-      <p role="status">{note}</p>
+              {draft.on && (
+                <div role="group" aria-label={"Days for " + title} className="pwr-days">
+                  {EVERY_DAY.map(day => {
+                    const on = draft.days.includes(day);
+                    const label = DAYS[day - 1];
+                    return (
+                      <button key={day} type="button" className="pwr-day" aria-pressed={on} aria-label={label}
+                        onClick={() => change(key, { days: on ? draft.days.filter(d => d !== day) : EVERY_DAY.filter(d => d === day || draft.days.includes(d)) })}>
+                        {label.slice(0, 2)}
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+            </div>
+          );
+        })}
+        <label className="pwr-name" style={{ fontSize: 18, marginTop: 4 }}>
+          <input type="checkbox" checked={showNames} onChange={e => { setShowNames(e.target.checked); setNote(""); }} />
+          <span className="ck" aria-hidden="true">{showNames && <Pattee size={13} />}</span>
+          <span>Show prayer names on my lock screen</span>
+        </label>
+        <p className="pwr-note">
+          Tick a prayer to choose its time and days, then save. Untick it and save to turn it off.
+          {android && " Android may delay reminders to save battery."}
+        </p>
+        <button type="button" className="btn" style={{ width: "100%" }} onClick={save}>{busy ? "Saving…" : "Save reminders"}</button>
+        <p role="status" className="rub" style={{ fontSize: 17, marginTop: note ? 10 : 0 }}>{note}</p>
+      </div>
     </fieldset>
   );
 }

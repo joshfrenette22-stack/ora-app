@@ -43,7 +43,7 @@ edit(welcome, /import \{ (REMINDERS|localDateISO) \} .*;\n/g, '');
 edit(welcome, 'Divider, Pattee, Plate', 'Divider, Plate');
 edit(welcome, /\/\/ The board's shorter name[\s\S]*?(?=\/\*\* The offer of the tour)/, `export function WelcomeReminders({ onNext }: { onNext: () => void }) {
   return (
-    <Framed label="Before you begin, step 3 of 3" center foot={<button className="btn" onClick={onNext}>Continue</button>}>
+    <Framed label="Before you begin, step 3 of 3" center sized foot={<button className="btn" onClick={onNext}>Continue</button>}>
       <Head step={3} />
       <h1 className="h1">Prayer reminders</h1>
       <Divider />

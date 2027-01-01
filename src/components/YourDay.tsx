@@ -61,10 +61,11 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
               >
                 <span className="ck">{on && <Pattee size={13} />}</span>
               </button>
-              <Link href={p.href} style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "baseline", gap: 8, minHeight: 44, padding: "9px 0 6px" }}>
-                <span style={{ fontSize: 20, fontWeight: 500 }}>{p.label}</span>
+              {/* A detail with no room beside its name goes whole onto the next line. */}
+              <Link href={p.href} style={{ flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "baseline", columnGap: 8, minHeight: 44, padding: "9px 0 6px" }}>
+                <span style={{ fontSize: 20, fontWeight: 500, whiteSpace: "normal" }}>{p.label}</span>
                 <span className="lead" aria-hidden="true" />
-                <span className="soft" style={{ fontStyle: "italic", fontSize: 16.5 }}>{p.sub}</span>
+                <span className="soft" style={{ fontStyle: "italic", fontSize: 16.5, flex: "1000 1 8.5em", maxWidth: "max-content", marginLeft: "auto", wordBreak: "normal", overflowWrap: "normal" }}>{p.sub}</span>
               </Link>
             </div>
           );

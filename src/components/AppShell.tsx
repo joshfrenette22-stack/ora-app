@@ -186,7 +186,10 @@ export function AppShell({ children }: { children: ReactNode }) {
   // The scroll container persists across route changes, so reset it manually.
   const scrollRef = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    scrollRef.current?.scrollTo(0, 0);
+    // A link to one part of a page (Settings to the reading speed) opens at that part.
+    const part = window.location.hash ? document.getElementById(window.location.hash.slice(1)) : null;
+    if (part) part.scrollIntoView({ block: "center" });
+    else scrollRef.current?.scrollTo(0, 0);
   }, [pathname]);
 
   // "/" or Cmd/Ctrl+K opens search anywhere (except while typing).

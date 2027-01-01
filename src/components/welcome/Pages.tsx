@@ -147,7 +147,7 @@ export function WelcomeReminders({ onNext }: { onNext: () => void }) {
   const any = REMINDERS.some(({ key }) => on[key]);
 
   return (
-    <Framed label="Before you begin, step 3 of 3" foot={
+    <Framed label="Before you begin, step 3 of 3" sized foot={
       <>
         {/* A plain link, so the phone hands the file to its calendar. */}
         <a className="btn" href={any ? `/api/reminders?${query}` : undefined} aria-disabled={!any} role={any ? undefined : "link"}
@@ -176,7 +176,7 @@ export function WelcomeReminders({ onNext }: { onNext: () => void }) {
 /** The offer of the tour. */
 export function TourOffer({ onYes, onNo }: { onYes: () => void; onNo: () => void }) {
   return (
-    <Framed label="Before you begin: a short tour" gap={14} foot={
+    <Framed label="Before you begin: a short tour" gap={14} sized foot={
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
         <button className="btn" onClick={onYes}>Show me round</button>
         <button className="btn btn2" onClick={onNo}>Not now</button>

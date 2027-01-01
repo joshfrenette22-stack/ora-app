@@ -43,6 +43,9 @@ export default function PrayPage() {
       ["The Memorare", "To Our Lady", "/devotions#memorare"],
       ["Auxilium Christianorum", "Daily", "/auxilium"],
     ]],
+    ["For the dead", [
+      ["Eternal Rest", "Passing a graveyard", "/devotions#eternal"],
+    ]],
     ["More", [
       ["Prepare for Confession", "Examination", "/confession"],
       ["My playlist", "Your own order", "/playlist"],

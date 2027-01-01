@@ -16,7 +16,7 @@ type DevotionKey = keyof typeof DEVOTIONS;
 type Block = (typeof DEVOTIONS)[DevotionKey]["blocks"][number];
 
 // The Angelus leads: it is the most prayed.
-const ORDER: DevotionKey[] = ["angelus", "michael", "memorare"];
+const ORDER: DevotionKey[] = ["angelus", "michael", "memorare", "eternal"];
 
 /** The plate at the head of each devotion, its size on the page, and the line under it. */
 const HEAD: Record<DevotionKey, { plate: PlateKey; width: number; height: number; alt?: string; caption: string; size?: number }> = {
@@ -24,6 +24,7 @@ const HEAD: Record<DevotionKey, { plate: PlateKey; width: number; height: number
   regina: { plate: "angelus", width: 170, height: 236, caption: "From Easter to Pentecost, in place of the Angelus" },
   michael: { plate: "michael", width: 170, height: 236, caption: DEVOTIONS.michael.sub },
   memorare: { plate: "motherofgod", width: 150, height: 258, caption: DEVOTIONS.memorare.sub },
+  eternal: { plate: "allsouls", width: 170, height: 223, caption: "For the dead, and when passing a graveyard" },
 };
 
 const isSpoken = (b: { type: string }) => b.type !== "rule";

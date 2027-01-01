@@ -214,7 +214,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     id: "eternal-rest",
     title: "Eternal Rest",
     sub: "For the Faithful Departed",
-    text: "Eternal rest grant unto them, O Lord, and let perpetual light shine upon them. May the souls of all the faithful departed, through the mercy of God, rest in peace. Amen.",
+    text: devotionText("eternal"),
     category: "Daily",
     lucide: "candle",
   },

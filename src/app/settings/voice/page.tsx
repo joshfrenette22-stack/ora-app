@@ -7,10 +7,20 @@ import { VOICES, VOICE_TIERS, TIER_NAME, type Voice } from "@/lib/voices";
 import { PREVIEW_TEXT, SPEEDS } from "@/lib/narration";
 import { HEAD, speedLabel, voiceWords } from "../SettingsBody";
 import "../settings.css";
+import { VoiceWave } from "@/components/player/VoiceWave";
+import { WAVE_STYLES, sampleWave, setWaveStyle, useWaveStyle, type WaveStyle } from "@/lib/waveStyle";
+
+// A sample of each wave, moving to a stand-in shaped like speech.
+const SAMPLE = sampleWave();
+const sampleFrac = () => ((performance.now() / 1000) % 22 + 1) / 24;
+function WaveSample({ style }: { style: WaveStyle }) {
+  return <VoiceWave envelope={SAMPLE} getPlayFrac={sampleFrac} playing loading={false} height={26} style={style} />;
+}
 
 /** The voice that reads, and how fast (design/boards/Voices.html). */
 export default function VoicePage() {
   const { voice, setVoice, speed, setSpeed } = useVoice();
+  const wave = useWaveStyle();
   const [cloud, setCloud] = useState(true);
   const [previewing, setPreviewing] = useState<string | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -76,6 +86,26 @@ export default function VoicePage() {
           </section>
         );
       })}
+
+      <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
+        <div className="hr"><h2 className="caps" style={{ ...HEAD, textAlign: "center" }}>The wave</h2></div>
+        <p className="rub" style={{ fontSize: 17 }}>How the voice is drawn while it reads.</p>
+        <div role="radiogroup" aria-label="The wave" style={{ borderBottom: "1px solid var(--edge)" }}>
+          {WAVE_STYLES.map((w) => {
+            const on = w.key === wave;
+            return (
+              <button key={w.key} type="button" role="radio" aria-checked={on} onClick={() => setWaveStyle(w.key)}
+                style={{ display: "flex", alignItems: "center", gap: 12, width: "100%", minHeight: 64, padding: "10px 0", border: 0, borderTop: "1px solid var(--edge)", background: "none", textAlign: "left", font: "inherit", color: "var(--ink)" }}>
+                <span className="ck" style={{ borderRadius: "50%" }} aria-hidden="true">{on && <span style={{ width: 12, height: 12, borderRadius: "50%", background: "var(--red)" }} />}</span>
+                <span style={{ flex: 1, minWidth: 0, display: "flex", flexDirection: "column", gap: 4 }}>
+                  <span style={{ fontSize: 21, fontWeight: on ? 600 : 500, lineHeight: 1.2 }}>{w.name}</span>
+                  <WaveSample style={w.key} />
+                </span>
+              </button>
+            );
+          })}
+        </div>
+      </section>
 
       <section id="speed" style={{ display: "flex", flexDirection: "column", gap: 10 }}>
         <div className="hr"><h2 className="caps" style={{ ...HEAD, textAlign: "center" }}>Reading speed</h2></div>

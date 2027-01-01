@@ -193,9 +193,10 @@ export default function TodayPage() {
         <div style={{ display: "flex", flexDirection: "column", gap: 14, minHeight: 230 }}>
           {suggestion ? (
             <>
-              <div style={{ display: "flex", gap: 14, alignItems: "center", flex: 1 }}>
+              {/* With large words on a narrow phone the words go under the plate, so no word breaks. */}
+              <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", justifyContent: "center", flex: 1 }}>
                 {plate && <Plate name={plate} width={92} height={128} />}
-                <div style={{ minWidth: 0 }}>
+                <div style={{ minWidth: 0, flex: "1 1 136px" }}>
                   <div className="rub" style={{ fontSize: 16.5 }}>{carryOn ? "Where you left off" : picked ? GOOD_FOR[picked] : "Suggested for this hour"}{here?.name && !picked ? `, ${here.name}` : ""}</div>
                   <h2 className="h2" style={{ fontSize: 26, marginTop: 2 }}>{suggestion.title}</h2>
                   <p style={{ marginTop: 4 }}>{sentence(suggestion.line)}</p>

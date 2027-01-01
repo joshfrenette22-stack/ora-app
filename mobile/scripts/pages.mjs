@@ -9,15 +9,23 @@ function page(file,title,html){
   writeFileSync(out+'/'+file+'.html',`<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>${title} · Prayer Warrior</title>
+<script>
+// Inside the app the page is told the size of words and the pages (day or night) in use.
+(function(){var q=new URLSearchParams(location.search),s=parseFloat(q.get('size')),t=q.get('theme'),r=document.documentElement;
+if(s>=1&&s<=1.5)r.style.fontSize=18*s+'px';if(t==='night'||t==='day')r.setAttribute('data-theme',t);
+addEventListener('DOMContentLoaded',function(){[].forEach.call(document.querySelectorAll('footer a'),function(a){a.href+=location.search;});});})();
+</script>
 <style>
-:root{color-scheme:light dark;--paper:#faf6ed;--ink:#30261c;--accent:#73501f;--line:#d7ccb8}
-@media(prefers-color-scheme:dark){:root{--paper:#1b1916;--ink:#f4ede1;--accent:#e6c081;--line:#564734}}
-body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.62 system-ui,sans-serif;overflow-wrap:anywhere}
-main{max-width:41rem;margin:auto;padding:clamp(24px,6vw,68px) 24px 60px}
-header,footer{font-size:.9rem;letter-spacing:.02em;color:var(--accent);border-bottom:1px solid var(--line);padding-block:16px}
-h1,h2{font-family:Georgia,serif;line-height:1.15;font-weight:500}h1{font-size:clamp(2.3rem,6vw,3.2rem);margin:32px 0 20px}
-h2{margin:32px 0 8px;font-size:1.45rem}p{margin:8px 0 16px}a{color:var(--accent);text-underline-offset:4px}footer{border-top:1px solid var(--line);border-bottom:none;margin-top:32px}
-</style></head><body><main><header>✝ &nbsp; PRAYER WARRIOR &nbsp; / &nbsp; MOBILE</header>
+:root{color-scheme:light dark;font-size:18px;--paper:#faf6ea;--ink:#1c1815;--accent:#a51d17;--line:#cbbfa6}
+@media(prefers-color-scheme:dark){:root:not([data-theme=day]){--paper:#15120f;--ink:#ede5d3;--accent:#e8705f;--line:#4a4238}}
+:root[data-theme=night]{color-scheme:dark;--paper:#15120f;--ink:#ede5d3;--accent:#e8705f;--line:#4a4238}
+:root[data-theme=day]{color-scheme:light}
+body{margin:0;background:var(--paper);color:var(--ink);font:1rem/1.55 "EB Garamond",Georgia,"Times New Roman",serif;overflow-wrap:break-word}
+main{max-width:41rem;margin:auto;padding:clamp(20px,6vw,68px) 22px 60px}
+header,footer{font-size:.8rem;letter-spacing:.14em;color:var(--accent);border-bottom:1px solid var(--line);padding-block:14px}
+h1,h2{line-height:1.15;font-weight:500}h1{font-size:clamp(1.9rem,8vw,2.8rem);margin:28px 0 18px}
+h2{margin:30px 0 8px;font-size:1.4rem}p{margin:8px 0 16px}a{color:var(--accent);text-underline-offset:4px;overflow-wrap:anywhere}footer{border-top:1px solid var(--line);border-bottom:none;margin-top:32px;letter-spacing:.02em;font-size:.95rem}
+</style></head><body><main><header>PRAYER WARRIOR &nbsp; / &nbsp; MOBILE</header>
 <h1>${title}</h1>${html}
 <footer>${by} &nbsp; · &nbsp; <a href="${file==='support'?'privacy':'support'}.html">${file==='support'?'Privacy policy':'Support'}</a></footer>
 </main></body></html>\n`);

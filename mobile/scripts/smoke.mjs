@@ -183,7 +183,7 @@ try{
     await page.getByRole('button',{name:'Carry on'}).waitFor();
     await go('/readings'); await page.waitForLoadState('networkidle'); await page.waitForTimeout(1200); await shot('04-readings');
     await page.getByRole('button',{name:'Settings',exact:true}).first().click();
-    await page.getByText('Prayer reminders',{exact:true}).waitFor();
+    await page.getByRole('group',{name:'Prayer reminders'}).waitFor();
     await page.getByText('Privacy and support').click();
     await page.getByRole('button',{name:'Full privacy policy'}).click();
     await page.frameLocator('dialog iframe').getByText('What stays on your device').waitFor();

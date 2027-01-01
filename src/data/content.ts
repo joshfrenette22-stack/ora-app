@@ -155,4 +155,13 @@ export const DEVOTIONS = {
       { type: "body" as const, text: "Inspired by this confidence, I fly unto thee, O Virgin of virgins, my Mother; to thee do I come, before thee I stand, sinful and sorrowful. O Mother of the Word Incarnate, despise not my petitions, but in thy mercy hear and answer me. Amen." },
     ],
   },
+  // Requiem aeternam: said for the dead, and by custom when passing a graveyard.
+  eternal: {
+    title: "Eternal Rest",
+    sub: "For the faithful departed",
+    blocks: [
+      { type: "lead" as const, text: "Eternal rest grant unto them, O Lord, and let perpetual light shine upon them." },
+      { type: "body" as const, text: "May their souls and the souls of all the faithful departed, through the mercy of God, rest in peace. Amen." },
+    ],
+  },
 } as const;

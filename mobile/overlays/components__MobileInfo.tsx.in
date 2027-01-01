@@ -1,23 +1,39 @@
 "use client";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
 import contact from "@/contact.json";
 export function MobileInfo() {
   const dialog = useRef<HTMLDialogElement>(null);
-  const [doc,setDoc] = useState("");
-  function open(page: string) {setDoc(page); dialog.current?.showModal();}
-  const style = {minHeight:44,color:"var(--gold-deep)",textDecoration:"underline"};
-  return <details style={{marginTop:20,lineHeight:1.6,color:"var(--ink)"}}>
-    <summary style={{fontWeight:700,paddingBlock:12}}>Privacy and support</summary>
+  const [doc, setDoc] = useState("");
+  // The document opens outside the page, so the chosen size of words does not push it off the screen.
+  const [ready, setReady] = useState(false);
+  useEffect(() => setReady(true), []);
+  function open(page: string) {
+    // The document is told the size of words and the pages (day or night) the book is using now.
+    const root = document.documentElement;
+    const size = root.style.getPropertyValue("--text-zoom") || "1";
+    const theme = root.classList.contains("ora-night") ? "night" : "day";
+    setDoc("/mobile/" + page + ".html?size=" + size + "&theme=" + theme);
+    dialog.current?.showModal();
+  }
+  const link = { minHeight: 44, padding: 0, border: 0, background: "none", font: "inherit", color: "var(--red)", textDecoration: "underline", textUnderlineOffset: 3 };
+  return <details style={{ marginTop: 20, lineHeight: 1.45, color: "var(--ink)" }}>
+    <summary style={{ fontWeight: 600, paddingBlock: 12 }}>Privacy and support</summary>
     <p>This edition of Prayer Warrior keeps your name, prayer progress, playlist, examination marks and reminder settings on this device. No sign-in is required. Removing the app and its data clears its local records.</p>
     <p>Your phone schedules reminders on the days you choose. You can hide prayer names or turn reminders off in Settings. Widgets fetch public dates and readings for today and tomorrow. They keep seven days including today, plus tomorrow when available. Your day shares four checkmarks with this app on this phone. Requests include no personal identifier or prayer progress. Widgets can show prayers and progress even with notification previews hidden.</p>
     <p>Announcements are optional and off by default. Where available, turn them on or off separately in Settings. Google’s Firebase Cloud Messaging and, on iPhone, Apple use technical identifiers to deliver them. They do not receive your name, prayer history or reminder choices from this feature. We do not use Google Analytics for announcements.</p>
     <p>Daily content and narration use the internet. Requests to our Vercel service include technical connection information, the date or reading requested, and, for cloud narration, the passage and voice. Google Cloud or ElevenLabs may process that text. Do not send private prayer or confession details in a support request.</p>
-    <p><button type="button" style={style} onClick={()=>open("privacy")}>Full privacy policy</button></p>
-    <p><button type="button" style={style} onClick={()=>open("support")}>Help and support</button></p>
-    <dialog ref={dialog} aria-label="Privacy and support" style={{margin:"auto",width:"94%",height:"85dvh",padding:0,borderRadius:14,background:"var(--bone)",color:"var(--ink)"}}>
-      <button type="button" style={{...style,width:"100%"}} onClick={()=>dialog.current?.close()}>Close document</button>
-      {doc && <iframe title="Prayer Warrior information" style={{width:"100%",height:"calc(100% - 48px)",border:0}} src={"/mobile/"+doc+".html"}/>}
-    </dialog>
-    {contact.email && <a href={"mailto:"+contact.email}>{contact.email}</a>}
+    <p><button type="button" style={link} onClick={() => open("privacy")}>Full privacy policy</button></p>
+    <p><button type="button" style={link} onClick={() => open("support")}>Help and support</button></p>
+    {ready && createPortal(
+      <dialog ref={dialog} aria-label="Privacy and support" onClose={() => setDoc("")}
+        style={{ margin: "auto", width: "min(94vw, 640px)", maxWidth: "94vw", height: "85dvh", padding: 0, border: "1px solid var(--ink)", borderRadius: 0, background: "var(--paper)", color: "var(--ink)", overflow: "hidden" }}>
+        <div style={{ display: "flex", flexDirection: "column", height: "100%" }}>
+          <button type="button" onClick={() => dialog.current?.close()}
+            style={{ ...link, flexShrink: 0, width: "100%", minHeight: 48, borderBottom: "1px solid var(--edge)", fontSize: "calc(19px * var(--text-zoom, 1))" }}>Close document</button>
+          {doc && <iframe key={doc} title="Prayer Warrior information" style={{ flex: 1, minHeight: 0, width: "100%", border: 0 }} src={doc} />}
+        </div>
+      </dialog>, document.body)}
+    {contact.email && <a href={"mailto:" + contact.email} style={{ color: "var(--red)", overflowWrap: "anywhere" }}>{contact.email}</a>}
   </details>;
 }
