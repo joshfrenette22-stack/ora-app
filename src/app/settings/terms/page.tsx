@@ -1,7 +1,6 @@
 import Link from "next/link";
 import { Divider } from "@/components/Missal";
-import { TERMS_VERSION } from "@/components/account/AccountFlow";
-import { CONTACT_EMAIL } from "../blanks";
+import { CONTACT_EMAIL, TERMS_VERSION } from "../blanks";
 import "../settings.css";
 
 const GROUP: React.CSSProperties = { display: "flex", flexDirection: "column", gap: 8 };
