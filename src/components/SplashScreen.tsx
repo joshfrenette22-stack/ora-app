@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { TitlePage, TourOffer, WelcomeName, WelcomeReminders, WelcomeSize } from "./welcome/Pages";
+import { WelcomeVoice } from "./welcome/VoiceStep";
 import { canOfferHomeScreen, HomeScreenSheet } from "./welcome/HomeScreenSheet";
 import { startTour, Tour } from "./welcome/Tour";
 import { useRestOfPageStill } from "./welcome/parts";
@@ -13,7 +14,7 @@ export { startTour };
 // app is ever opened on a phone or computer. After that the app opens straight on the day.
 const SHOWN_KEY = "pw-splash-shown";
 
-type Stage = "title" | "name" | "size" | "remind" | "offer";
+type Stage = "title" | "name" | "size" | "remind" | "voice" | "offer";
 
 export function SplashScreen() {
   const [stage, setStage] = useState<Stage | null>(null);
@@ -60,7 +61,8 @@ export function SplashScreen() {
       {stage === "title" && <TitlePage onOpen={() => setStage("name")} />}
       {stage === "name" && <WelcomeName onNext={() => setStage("size")} onSkip={() => leave(false)} />}
       {stage === "size" && <WelcomeSize onNext={() => setStage("remind")} onSkip={() => leave(false)} />}
-      {stage === "remind" && <WelcomeReminders onNext={() => setStage("offer")} />}
+      {stage === "remind" && <WelcomeReminders onNext={() => setStage("voice")} />}
+      {stage === "voice" && <WelcomeVoice onNext={() => setStage("offer")} />}
       {stage === "offer" && <TourOffer onYes={() => leave(true)} onNo={() => leave(false)} />}
       <Tour onEnd={() => { setTouring(false); offerHomeScreen(); }} />
       {sheet && <HomeScreenSheet onClose={() => setSheet(false)} />}
