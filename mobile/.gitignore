@@ -1,0 +1,17 @@
+node_modules/
+.stage/
+artifacts/
+*.keystore
+*.jks
+*.p12
+*.mobileprovision
+*.p8
+*.ipa
+*.aab
+*.apk
+*.xcarchive
+*.xcresult
+*.xcuserstate
+signing.properties
+android/app/google-services.json
+ios/App/CapApp-SPM/symlinks/

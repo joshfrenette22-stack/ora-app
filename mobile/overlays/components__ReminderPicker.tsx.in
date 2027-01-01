@@ -1,0 +1,170 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { LocalNotifications as notices, type LocalNotificationSchema, type Weekday } from "@capacitor/local-notifications";
+import { REMINDERS } from "@/lib/reminders";
+
+const STORAGE = "pw-local-reminders-v2";
+const LEGACY = "pw-local-reminders-v1";
+const DAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
+// Both UNCalendarNotificationTrigger and Android Calendar count Sunday as 1.
+const EVERY_DAY = DAYS.map((_, i) => (i + 1) as Weekday);
+const TIME = /^([01]\d|2[0-3]):[0-5]\d$/;
+type Choice = { time: string; days: Weekday[] };
+type Choices = Record<string, Choice>;
+type Preferences = { choices: Choices; showNames: boolean };
+
+// Keep the existing daily IDs, even if the prayer list is reordered. Weekly
+// alarms each have a separate ID so changing days cannot leave an old alert.
+const DAILY: Record<string, number> = { morning: 8100, angelus: 8101, mercy: 8102, rosary: 8103, night: 8104 };
+const weeklyId = (key: string, day: Weekday) => 8200 + 10 * (DAILY[key] - 8100) + day;
+const ownedIds = Object.keys(DAILY).flatMap(key => [DAILY[key], ...EVERY_DAY.map(day => weeklyId(key, day))]);
+
+function loadPreferences(): Preferences {
+  const choices: Choices = {};
+  try {
+    const saved = localStorage.getItem(STORAGE);
+    const data = JSON.parse(saved ?? localStorage.getItem(LEGACY) ?? "{}");
+    for (const { key } of REMINDERS) {
+      const choice = saved ? data?.choices?.[key] : { time: data?.[key], days: EVERY_DAY };
+      if (typeof choice?.time !== "string" || !TIME.test(choice.time) || !Array.isArray(choice.days)) continue;
+      const days = EVERY_DAY.filter(day => choice.days.includes(day));
+      if (days.length) choices[key] = { time: choice.time, days };
+    }
+    // Existing daily alerts showed prayer names. New installs use a discreet preview.
+    return { choices, showNames: saved ? data?.showNames === true : Object.keys(choices).length > 0 };
+  } catch {
+    return { choices: {}, showNames: false };
+  }
+}
+
+function alarms({ choices, showNames }: Preferences): LocalNotificationSchema[] {
+  const result: LocalNotificationSchema[] = [];
+  for (const { key, title } of REMINDERS) {
+    const choice = choices[key];
+    if (!choice) continue;
+    if (!TIME.test(choice.time)) throw Error("time");
+    if (!choice.days.length) throw Error("days");
+    const [hour, minute] = choice.time.split(":").map(Number);
+    // One calendar trigger for every day, or one per selected weekday. Never
+    // use a fixed 24-hour interval, which can drift after a clock change.
+    const weekdays = choice.days.length === 7 ? [undefined] : choice.days;
+    for (const weekday of weekdays) {
+      result.push({
+        id: weekday === undefined ? DAILY[key] : weeklyId(key, weekday),
+        title: "Prayer Warrior",
+        body: showNames ? title : "Time to pray.",
+        extra: { prayer: key },
+        isExactNotification: false,
+        schedule: { on: { hour, minute, second: 0, weekday }, repeats: true },
+      });
+    }
+  }
+  return result;
+}
+
+async function applyAlarms(notifications: LocalNotificationSchema[]) {
+  // Both native plugins replace matching IDs. Never cancel unrelated notifications.
+  if (notifications.length) await notices.schedule({ notifications });
+  const keep = new Set(notifications.map(n => n.id));
+  const removed = ownedIds.filter(id => !keep.has(id)).map(id => ({ id }));
+  if (removed.length) await notices.cancel({ notifications: removed });
+}
+
+export function ReminderPicker() {
+  const [prefs, setPrefs] = useState<Preferences>({ choices: {}, showNames: false });
+  const [note, setNote] = useState("");
+  const [busy, setBusy] = useState(false);
+  useEffect(() => { setPrefs(loadPreferences()); }, []);
+
+  function change(key: string, choice?: Choice) {
+    const choices = { ...prefs.choices };
+    if (choice) choices[key] = choice;
+    else delete choices[key];
+    setPrefs({ ...prefs, choices });
+    setNote("");
+  }
+
+  async function save() {
+    if (!Capacitor.isNativePlatform()) { setNote("Save reminders in the installed app."); return; }
+    setBusy(true);
+    const previous = loadPreferences();
+    try {
+      const notifications = alarms(prefs);
+      // Turning all reminders off must still work after permission is revoked.
+      if (notifications.length && (await notices.requestPermissions()).display !== "granted") {
+        setNote("Allow notifications in your phone settings, then save again.");
+        return;
+      }
+      try {
+        await applyAlarms(notifications);
+        localStorage.setItem(STORAGE, JSON.stringify(prefs));
+      } catch {
+        // A partially accepted batch must not leave daily and weekly copies.
+        await applyAlarms(alarms(previous)).catch(() => {});
+        setNote("Could not save reminders. Check notification settings and try again.");
+        return;
+      }
+      const weekly = notifications.some(n => n.schedule?.on?.weekday !== undefined);
+      setNote(!notifications.length ? "All daily reminders are off." : weekly ? "Reminders saved for your chosen days." : "Daily reminders saved on this phone.");
+    } catch (error) {
+      if (error instanceof Error && error.message === "time") setNote("Choose a time for each selected prayer.");
+      else if (error instanceof Error && error.message === "days") setNote("Choose at least one day for each selected prayer.");
+      else setNote("Check notification settings and save again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <fieldset disabled={busy} style={{ minWidth: 0, border: "1px solid var(--stone-200)", borderRadius: 14, padding: 12 }}>
+      <legend>Prayer reminders</legend>
+      {REMINDERS.map(({ key, title, time }) => {
+        const selected = prefs.choices[key];
+        return (
+          <div key={key} style={{ paddingBlock: 6 }}>
+            <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 8, flexWrap: "wrap" }}>
+              <label style={{ display: "flex", gap: 10, alignItems: "center", minHeight: 44 }}>
+                <input style={{ width: 22, height: 22 }} type="checkbox" checked={!!selected}
+                  onChange={e => change(key, e.target.checked ? { time, days: EVERY_DAY } : undefined)} />
+                {title}
+              </label>
+              <input style={{ minHeight: 44, fontSize: 16, maxWidth: 140 }} type="time" aria-label={"Time for " + title}
+                disabled={!selected} value={selected?.time ?? time} onChange={e => change(key, { ...selected, time: e.target.value })} />
+            </div>
+            {selected && (
+              <div role="group" aria-label={"Days for " + title} style={{ display: "flex", flexWrap: "wrap", gap: 3, marginBlock: 6 }}>
+                {[EVERY_DAY.slice(0, 4), EVERY_DAY.slice(4)].map(group => (
+                  <div key={group[0]} style={{ display: "flex", flex: group.length + " 1 auto", gap: 3 }}>
+                    {group.map(day => {
+                      const on = selected.days.includes(day);
+                      const label = DAYS[day - 1];
+                      return (
+                        <button key={day} type="button" aria-pressed={on} aria-label={label}
+                          style={{ flex: 1, minWidth: 44, minHeight: 44, borderRadius: 12, fontSize: 15, fontWeight: 700,
+                            background: on ? "var(--ink)" : "var(--paper-edge)", color: on ? "var(--bone)" : "var(--ink)" }}
+                          onClick={() => change(key, { ...selected, days: on ? selected.days.filter(d => d !== day) : [...selected.days, day] })}>
+                          {label.slice(0, 2)}
+                        </button>
+                      );
+                    })}
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        );
+      })}
+      <label style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, fontSize: 15 }}>
+        <input type="checkbox" style={{ width: 22, height: 22, flexShrink: 0 }} checked={prefs.showNames}
+          onChange={e => { setPrefs({ ...prefs, showNames: e.target.checked }); setNote(""); }} />
+        Show prayer names on my lock screen
+      </label>
+      <p style={{ fontSize: 14, marginBlock: 12 }}>Tap the days you want. Uncheck a prayer and save to turn it off. Android may delay reminders to save battery.</p>
+      <button type="button" style={{ width: "100%", borderRadius: 14, minHeight: 48, background: "var(--ink)", color: "var(--bone)", fontWeight: 700 }}
+        onClick={save}>{busy ? "Saving…" : "Save reminders"}</button>
+      <p role="status">{note}</p>
+    </fieldset>
+  );
+}

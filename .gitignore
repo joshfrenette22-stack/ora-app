@@ -40,3 +40,44 @@ yarn-error.log*
 # typescript
 *.tsbuildinfo
 next-env.d.ts
+
+# Mobile credentials and local signing configuration (also outside mobile/).
+google-services*.json
+GoogleService-Info*.plist
+*firebase-adminsdk*.json
+*service-account*.json
+*service_account*.json
+*serviceAccount*.json
+*serviceaccount*.json
+*ServiceAccount*.json
+*.p8
+*.p12
+*.pfx
+*.key
+*.mobileprovision
+*.provisionprofile
+*.keystore
+*.jks
+key.properties
+keystore.properties
+signing.properties
+local.properties
+secrets.properties
+*.secrets.json
+*credentials*.json
+*private-key*.json
+*service-role*.json
+*.pkcs8
+*.secrets.xcconfig
+
+# Generated mobile apps, native caches and dependencies.
+*.apk
+*.aab
+*.ipa
+*.zip
+*.xcarchive/
+DerivedData/
+build/
+.gradle/
+Pods/
+node_modules/

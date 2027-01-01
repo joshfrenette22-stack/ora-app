@@ -1,0 +1,28 @@
+"use client";
+
+import { useSyncExternalStore } from "react";
+import Link from "next/link";
+import { NameField } from "@/components/NameField";
+import { getStreak, onJourneyChange } from "@/lib/journey";
+import { HEAD } from "../SettingsBody";
+
+// The native edition stores progress on this device. Web account, transfer
+// and service-worker controls need a hosted origin and do not apply here.
+export default function YouPage() {
+  const streak = useSyncExternalStore<number | null>(onJourneyChange, getStreak, () => null);
+  return (
+    <div className="gut set-page">
+      <section>
+        <h2 className="caps red" style={{ ...HEAD, marginBottom: 8 }}>You</h2>
+        <NameField id="pw-name-you" hint={false} />
+        <div className="row">
+          <span>Days in a row</span>
+          <span className="lead" aria-hidden="true" />
+          <span className="sc red">{streak ?? " "}</span>
+        </div>
+        <p className="soft">Your name, streak and playlist stay on this phone.</p>
+      </section>
+      <Link className="row" href="/settings/about">About and sources</Link>
+    </div>
+  );
+}
