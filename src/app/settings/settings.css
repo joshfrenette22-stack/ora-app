@@ -42,3 +42,20 @@
 /* A page that must fit the screen (Delete my data): its box sits in the middle. */
 .set-middle { min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding-top: 22px; padding-bottom: 22px; max-width: 560px; margin: 0 auto; }
 
+
+/* Signing in and the account (the sign-in boards). */
+.acct { display: flex; flex-direction: column; align-items: center; gap: 12px; text-align: center; padding-top: 6px; }
+.acct-mid { min-height: 52vh; justify-content: center; }
+.acct-arch { width: min(150px, 46%); aspect-ratio: 15 / 19; flex-shrink: 0; border: 1px solid var(--ink); padding: 4px; border-radius: 999px 999px 0 0; overflow: hidden; }
+.acct-arch img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 25%; border-radius: 999px 999px 0 0; }
+.acct-buttons { align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
+.acct-btn { gap: 10px; }
+.acct-btn span { word-break: normal; overflow-wrap: normal; }
+.acct-apple, .acct-apple:disabled { background: var(--ink); color: var(--paper); border-color: var(--ink); }
+@media (hover: hover) { button.acct-apple:hover { color: var(--paper); border-color: var(--ink); opacity: .88; } }
+.acct-out { border: 0; background: none; padding: 0; font: inherit; color: var(--red); font-style: italic; text-decoration: underline; text-underline-offset: 3px; min-height: 44px; display: inline-flex; align-items: center; }
+.acct-note { align-self: stretch; border-left: 3px solid var(--red); padding: 2px 0 2px 12px; text-align: left; font-size: 18px; }
+.acct-note b { font-weight: 600; letter-spacing: .04em; }
+.acct-form { align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
+.acct-terms { display: flex; align-items: flex-start; gap: 12px; text-align: left; font-size: 18.5px; line-height: 1.35; min-height: 44px; padding: 6px 0; }
+.acct-terms input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--red); }

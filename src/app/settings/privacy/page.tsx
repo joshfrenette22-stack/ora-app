@@ -37,7 +37,7 @@ export default function PrivacyPage() {
       <section style={GROUP}>
         <h2 className="caps red" style={{ margin: 0, fontSize: 14 }}>Sent to our server</h2>
         <Kept what="Your first name">Only if you give one. It is kept under a random number.</Kept>
-        <Kept what="Your account">If you sign in with Apple or Google, your sign-in details and email are linked to that number. Your prayers are not sent to Apple or Google.</Kept>
+        <Kept what="Your account">If you sign in with Apple, Google or an email address, your sign-in details and email are linked to that number, with the day you accepted the terms. A password is kept only in scrambled form. Your prayers are not sent to Apple or Google.</Kept>
         <Kept what="Notes you send">We keep your note and any reply address separately from your account. Deleting your account leaves these notes in place. We use a scrambled network address to limit notes each day.</Kept>
         <Kept what="A count of prayers">Each prayer you finish is counted under that same number, with which prayer it was and how long it took, for the total of prayers offered together.</Kept>
         {/* The board leaves out that they are otherwise kept on the phone. */}

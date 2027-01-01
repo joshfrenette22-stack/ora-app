@@ -33,9 +33,11 @@ edit('src/app/layout.tsx',/          <UpdateChecker \/>[\s\S]*?<CarryOver \/>/,'
 edit('src/app/layout.tsx','import "./globals.css";','import "./globals.css";\nimport { MobileEvents } from "@/components/MobileEvents";');
 edit('src/components/AppShell.tsx','const pathname = usePathname();','const pathname = usePathname().replace(/\\/$/, "") || "/";');
 // All edits below affect only the disposable native export.
-for (const route of ['code', 'contact', 'delete', 'privacy', 'reminder']) {
+for (const route of ['code', 'contact', 'delete', 'privacy', 'reminder', 'terms']) {
   rmSync('src/app/settings/' + route, {recursive:true, force:true});
 }
+// Accounts belong to the website: the native account page is an overlay that goes back to You.
+rmSync('src/components/account', {recursive:true, force:true});
 edit('src/components/welcome/Tour.tsx','const pathname = usePathname();','const pathname = usePathname().replace(/\\/$/, "") || "/";');
 edit('src/components/SplashScreen.tsx','sheetDue.current = true;', '// The app is already installed.');
 const welcome = 'src/components/welcome/Pages.tsx';
