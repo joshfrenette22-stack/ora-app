@@ -1,7 +1,7 @@
 import { type NextRequest } from "next/server";
 import { parseDate } from "@/lib/liturgical";
 import { churchDay } from "@/lib/calendar";
-import { getDailyReadings } from "@/lib/usccb";
+import { getDailyReadings } from "@/lib/dailyReadings";
 
 export const dynamic = "force-dynamic";
 

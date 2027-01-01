@@ -6,7 +6,9 @@
  *    https://archive.org/details/manualofprayersf00cath
  *  - Litany of Humility: Little Manual of Novices (New York: Sadlier, 1880), pp. 132-134, word for word.
  *    https://archive.org/details/littlemanualofno00sylv
- *  - St. Michael, the Guardian Angel, Our Father, Hail Mary, Glory Be: the customary forms. */
+ *  - St. Michael: My Prayer-Book, F. X. Lasance (1908).
+ *    https://archive.org/details/MyPrayerBookHappinessInGoodness
+ *  - The Guardian Angel, Our Father, Hail Mary, Glory Be: as in the same old prayer books. */
 
 export type ProtBlock =
   | { type: "rule" }
@@ -68,7 +70,7 @@ const PSALM_90: string[] = [
 
 export const PROTECTION: ProtBlock[] = [
   { type: "heading", text: "Prayer to Saint Michael" },
-  { type: "lead", text: "Saint Michael, the Archangel, defend us in battle. Be our protection against the wickedness and snares of the devil. May God rebuke him, we humbly pray; and do thou, O Prince of the heavenly host, by the power of God cast into hell Satan and all the evil spirits who prowl throughout the world seeking the ruin of souls. Amen." },
+  { type: "lead", text: "Holy Michael Archangel, defend us in the day of battle; be our safeguard against the wickedness and snares of the devil. May God rebuke him, we humbly pray; and do thou, prince of the heavenly host, by the power of God, thrust down to hell Satan and all wicked spirits, who roam through the world seeking the ruin of souls. Amen." },
   { type: "heading", text: "To the Guardian Angel" },
   { type: "body", text: "Angel of God, my Guardian dear, to whom God's love commits me here, ever this day be at my side, to light and guard, to rule and guide. Amen." },
   { type: "rule" },

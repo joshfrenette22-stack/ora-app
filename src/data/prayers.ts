@@ -169,7 +169,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     id: "morning-offering",
     title: "Morning Offering",
     sub: "Apostleship of Prayer",
-    text: "O Jesus, through the Immaculate Heart of Mary, I offer thee my prayers, works, joys, and sufferings of this day for all the intentions of thy Sacred Heart, in union with the holy Sacrifice of the Mass throughout the world, in reparation for my sins, for the intentions of all our associates, and in particular for the intention recommended this month by the Holy Father. Amen.",
+    text: "O Jesus, through the Immaculate Heart of Mary, I offer thee my prayers, works, and sufferings of this day for all the intentions of thy sacred Heart, in union with the holy sacrifice of the Mass throughout the world, for the intentions of all our associates.",
     category: "Daily",
     lucide: "sunrise",
   },
@@ -198,7 +198,7 @@ export const PRAYER_CATALOG: Prayer[] = [
   {
     id: "spiritual-communion",
     title: "Spiritual Communion",
-    text: "My Jesus, I believe that thou art present in the most holy Sacrament. I love thee above all things, and I desire to receive thee into my soul. Since I cannot at this moment receive thee sacramentally, come at least spiritually into my heart. I embrace thee as if thou wert already there and unite myself wholly to thee. Never permit me to be separated from thee. Amen.",
+    text: "My Jesus, I believe that thou art present in the most Blessed Sacrament. I love thee above all things, and I desire to receive thee into my soul. Since I cannot now receive thee sacramentally, come at least spiritually into my heart. I embrace thee, as if thou wert already there, and unite myself wholly to thee. Never permit me to be separated from thee.",
     category: "Eucharistic",
     lucide: "wine",
   },

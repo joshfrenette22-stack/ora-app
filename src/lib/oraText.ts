@@ -71,7 +71,7 @@ function remember(key: string, minutes: number, make: () => Promise<Set<string>>
 
 async function readingTexts(date: Date): Promise<Set<string>> {
   // Loaded only when needed: they bring the whole Bible with them.
-  const [{ massDay }, { getDailyReadings }] = await Promise.all([import("./massReadings"), import("./usccb")]);
+  const [{ massDay }, { getDailyReadings }] = await Promise.all([import("./massReadings"), import("./dailyReadings")]);
   const iso = date.toISOString().slice(0, 10);
   const day = massDay(iso);
   // A day that isn't stored is looked up online, so only when it is today.

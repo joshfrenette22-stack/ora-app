@@ -58,12 +58,16 @@ export const ROSARY_PRAYERS = {
   our: "Our Father, who art in heaven, hallowed be thy name; thy kingdom come, thy will be done, on earth as it is in heaven. Give us this day our daily bread, and forgive us our trespasses, as we forgive those who trespass against us; and lead us not into temptation, but deliver us from evil. Amen.",
   hail: "Hail Mary, full of grace, the Lord is with thee; blessed art thou amongst women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen.",
   glory: "Glory be to the Father, and to the Son, and to the Holy Spirit: as it was in the beginning, is now, and ever shall be, world without end. Amen.",
-  fatima: "O my Jesus, forgive us our sins, save us from the fires of hell; lead all souls to heaven, especially those in most need of thy mercy.",
+  // Translated for this app from the Portuguese: "Ó meu Jesus, perdoai-nos, livrai-nos do fogo do
+  // inferno, levai as alminhas todas para o Céu, principalmente aquelas que mais precisarem."
+  fatima: "O my Jesus, forgive us, deliver us from the fire of hell; take all souls to heaven, and chiefly those who are most in need.",
   queen: "Hail, holy Queen, Mother of mercy, our life, our sweetness, and our hope. To thee do we cry, poor banished children of Eve; to thee do we send up our sighs, mourning and weeping in this valley of tears. Turn then, most gracious advocate, thine eyes of mercy toward us; and after this our exile, show unto us the blessed fruit of thy womb, Jesus. O clement, O loving, O sweet Virgin Mary. Pray for us, O holy Mother of God, that we may be made worthy of the promises of Christ. Amen.",
   offering: "O most holy Virgin Mary, we offer thee this Rosary. Present it, we pray, to thy divine Son for the needs of holy Mother Church, and for the intentions and well-being of our Holy Father, Pope Leo XIV.",
   intentions: "Let us pause, and call to mind the intentions for which we offer this Rosary.",
-  closing: "O God, whose only-begotten Son, by his life, death, and resurrection, has purchased for us the rewards of eternal life: grant, we beseech thee, that meditating upon these mysteries of the most holy Rosary, we may imitate what they contain and obtain what they promise. Through the same Christ our Lord. Amen.",
-  michael: "Saint Michael the Archangel, defend us in battle. Be our protection against the wickedness and snares of the devil. May God rebuke him, we humbly pray; and do thou, O Prince of the heavenly host, by the power of God, cast into hell Satan and all the evil spirits who prowl about the world seeking the ruin of souls. Amen.",
+  // Collect of the Feast of the Holy Rosary, as printed in the Handbook of the Apostleship of Prayer (1898): https://archive.org/details/handbookofapostl00unse
+  closing: "O God, whose only begotten Son, by his life, death and resurrection, hath purchased for us the rewards of eternal salvation: grant, we beseech thee, that, by meditating upon these mysteries in the most holy rosary of the Blessed Virgin Mary, we may both imitate what they contain, and obtain what they promise. Through the same Christ, our Lord. Amen.",
+  // St. Michael, as printed in My Prayer-Book, F. X. Lasance (New York: Benziger, 1908): https://archive.org/details/MyPrayerBookHappinessInGoodness
+  michael: "Holy Michael Archangel, defend us in the day of battle; be our safeguard against the wickedness and snares of the devil. May God rebuke him, we humbly pray; and do thou, prince of the heavenly host, by the power of God, thrust down to hell Satan and all wicked spirits, who roam through the world seeking the ruin of souls. Amen.",
 } as const;
 
 export const HOURS = [
@@ -146,8 +150,8 @@ export const DEVOTIONS = {
     title: "St. Michael",
     sub: "Prayer for protection",
     blocks: [
-      { type: "lead" as const, text: "Saint Michael the Archangel, defend us in battle. Be our protection against the wickedness and snares of the devil." },
-      { type: "body" as const, text: "May God rebuke him, we humbly pray; and do thou, O Prince of the heavenly host, by the power of God, cast into hell Satan and all the evil spirits who prowl about the world seeking the ruin of souls. Amen." },
+      { type: "lead" as const, text: "Holy Michael Archangel, defend us in the day of battle; be our safeguard against the wickedness and snares of the devil." },
+      { type: "body" as const, text: "May God rebuke him, we humbly pray; and do thou, prince of the heavenly host, by the power of God, thrust down to hell Satan and all wicked spirits, who roam through the world seeking the ruin of souls. Amen." },
     ],
   },
   // Wording: A Manual of Prayers (1888), pp. 381-382.

@@ -103,7 +103,7 @@ function resolveBook(token: string): string | null {
   return BOOK_MAP[key] ?? FULL_NAMES[key] ?? null;
 }
 
-/** Resolve a USCCB book abbreviation to a full book name (shared with the ESV layer). */
+/** Resolve a Lectionary book abbreviation to a full book name . */
 export function bookName(token: string): string | null {
   return resolveBook(token);
 }

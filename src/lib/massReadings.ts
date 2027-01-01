@@ -54,7 +54,7 @@ const TITLES: Record<Section, string> = {
   gospel: "Gospel",
 };
 
-/** A reading with its reference and frame; the text is filled in by usccb.ts. */
+/** A reading with its reference and frame; the text is filled in by dailyReadings.ts. */
 function blank(section: Section, cite: string, refrainCite?: string, title = TITLES[section]): Reading {
   return { label: title, cite, title, body: "", ...frameFor(cite, section), ...(refrainCite ? { refrainCite } : {}) };
 }
