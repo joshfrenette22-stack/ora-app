@@ -10,7 +10,9 @@ import { createHash } from "crypto";
 import { releaseAudio, reserveAudio } from "./audioBudget";
 import { serviceDb as service } from "./serviceDb";
 import { asSpoken } from "./spoken";
+import { kokoroEnabled } from "./kokoro";
 import { synthesizeVoice } from "./tts";
+import { GOOGLE_DEFAULT_VOICE, voiceProvider } from "./voices";
 
 const BUCKET = "tts-cache";
 
@@ -86,6 +88,12 @@ export async function synthesizeCached(text: string, opts: { rate?: number; voic
   const key = audioCacheKey({ text, rate: opts.rate, voice: opts.voice });
   const hit = await readCachedAudio(key);
   if (hit) return hit;
+  // Michael is read by our own server. When it isn't set up, or can't make this clip
+  // in time, the stand-in voice reads it, kept under its own name, so Michael's
+  // clip can still be made later.
+  const ours = !!opts.voice && voiceProvider(opts.voice) === "kokoro";
+  const standIn = () => synthesizeCached(text, { rate: opts.rate, voice: GOOGLE_DEFAULT_VOICE });
+  if (ours && !kokoroEnabled()) return standIn();
   let job = making.get(key);
   if (!job) {
     job = (async () => {
@@ -96,7 +104,7 @@ export async function synthesizeCached(text: string, opts: { rate?: number; voic
       // The player asks again for a clip that failed; each try mustn't use up the day.
       if (audio) await writeCachedAudio(key, audio);
       else await releaseAudio(line);
-      return audio;
+      return audio ?? (ours ? standIn() : null);
     })().finally(() => making.delete(key));
     making.set(key, job);
   }
