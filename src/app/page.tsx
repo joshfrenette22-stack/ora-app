@@ -73,8 +73,11 @@ function DayHead({ data, role }: { data: TodayData; role: string | null }) {
             <Plate name={plate} width={190} height={286} />
           </figure>
         )}
-        {!(plate && feast) && <p className="drop">{saint.line}</p>}
-        <DayRules rules={data.rules} />
+        {/* The red initial needs two lines beside it; a short line stands in the middle instead. */}
+        {!(plate && feast) && (saint.line.length >= 90
+          ? <p className="drop">{saint.line}</p>
+          : <p style={{ textAlign: "center", fontSize: 21, fontStyle: "italic" }}>{saint.line}</p>)}
+        <div style={{ textAlign: "center" }}><DayRules rules={data.rules} /></div>
         <div style={{ textAlign: "center", marginTop: -8 }}>{about}</div>
       </>
     );

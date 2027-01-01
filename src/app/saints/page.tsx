@@ -177,7 +177,7 @@ export default function SaintsPage() {
                 <h2 className="h1" style={NAME}><SpokenText as="span" text={day.name} {...spokenFor(narration, "note")} /></h2>
               </header>
               {controls}
-              <SpokenText className="drop" text={day.note} {...spokenFor(narration, "note")} wordOffset={countWords(day.name)} style={LIFE} />
+              <SpokenText className={day.note.length >= 90 ? "drop" : undefined} text={day.note} {...spokenFor(narration, "note")} wordOffset={countWords(day.name)} style={LIFE} />
             </section>
           )}
 
