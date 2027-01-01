@@ -25,7 +25,7 @@ rmSync(stage,{recursive:true,force:true});
 mkdirSync(stage);
 for(const f of ['public','postcss.config.mjs','tsconfig.json','package.json']) cpSync('../'+f,stage+'/'+f,{recursive:true});
 cpSync('../src',stage+'/src',{recursive:true});
-for(const f of ['src/app/api','src/app/icon.tsx','src/app/apple-icon.tsx','src/app/opengraph-image.tsx','src/app/manifest.ts','public/sw.js']) rmSync(stage+'/'+f,{recursive:true,force:true});
+for(const f of ['src/app/api','src/app/icon.tsx','src/app/apple-icon.tsx','src/app/opengraph-image.tsx','src/app/manifest.ts','public/sw.js','public/welcome']) rmSync(stage+'/'+f,{recursive:true,force:true});
 for(const f of readdirSync('overlays')) {
   if (f === 'lib__wordTiming.ts.in') continue;
   const dest = f.replace(/\.in$/,'').replaceAll('__','/');

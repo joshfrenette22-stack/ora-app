@@ -51,8 +51,9 @@ export default function RootLayout({
             <NowPlayingProvider>
               <AppShell>{children}</AppShell>
             </NowPlayingProvider>
+            {/* Inside the voice's keeper: the welcome asks which voice should read. */}
+            <SplashScreen />
           </VoiceProvider>
-          <SplashScreen />
           <UpdateChecker />
           <NoSignal />
           <CarryOver />

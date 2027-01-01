@@ -38,11 +38,14 @@ export function TitlePage({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function Head({ step }: { step: number }) {
+/** How many steps the welcome has: name, size, reminders, voice. */
+export const STEPS = 4;
+
+export function Head({ step }: { step: number }) {
   return (
     <>
       <div className="caps red" style={{ textAlign: "center" }}>Before you begin</div>
-      <Dots at={step} of={3} size={12} gap={10} label={`Step ${step} of 3`} />
+      <Dots at={step} of={STEPS} size={12} gap={10} label={`Step ${step} of ${STEPS}`} />
     </>
   );
 }
@@ -60,7 +63,7 @@ export function WelcomeName({ onNext, onSkip }: StepProps) {
   }
   return (
     <form onSubmit={save} style={{ display: "contents" }}>
-      <Framed label="Before you begin, step 1 of 3" foot={
+      <Framed label={`Before you begin, step 1 of ${STEPS}`} foot={
         <>
           <button type="submit" className="btn">Continue</button>
           <button type="button" className="pw-under" onClick={onSkip}>Skip for now</button>
@@ -93,7 +96,7 @@ export function WelcomeSize({ onNext, onSkip }: StepProps) {
     background: on ? "var(--ink)" : "transparent", color: on ? "var(--paper)" : "var(--ink)",
   });
   return (
-    <Framed label="Before you begin, step 2 of 3" foot={
+    <Framed label={`Before you begin, step 2 of ${STEPS}`} foot={
       <>
         <button className="btn" onClick={onNext}>Continue</button>
         <button className="pw-under" onClick={onSkip}>Skip for now</button>
@@ -147,7 +150,7 @@ export function WelcomeReminders({ onNext }: { onNext: () => void }) {
   const any = REMINDERS.some(({ key }) => on[key]);
 
   return (
-    <Framed label="Before you begin, step 3 of 3" sized foot={
+    <Framed label={`Before you begin, step 3 of ${STEPS}`} sized foot={
       <>
         {/* A plain link, so the phone hands the file to its calendar. */}
         <a className="btn" href={any ? `/api/reminders?${query}` : undefined} aria-disabled={!any} role={any ? undefined : "link"}
@@ -178,14 +181,14 @@ export function TourOffer({ onYes, onNo }: { onYes: () => void; onNo: () => void
   return (
     <Framed label="Before you begin: a short tour" gap={14} sized foot={
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <button className="btn" onClick={onYes}>Show me round</button>
+        <button className="btn" onClick={onYes}>Show me around</button>
         <button className="btn btn2" onClick={onNo}>Not now</button>
         <p className="rub" style={{ textAlign: "center", fontSize: 16.5 }}>You can take the tour later from Settings.</p>
       </div>
     }>
       <div className="caps red" style={{ textAlign: "center" }}>Before you begin</div>
       <Plate name="lectern" frame={false} width={150} height={150} alt="Engraving of an open book on a lectern before the rising sun" style={{ alignSelf: "center", marginTop: 6 }} />
-      <h1 className="h1 pw-h1-32" style={{ textAlign: "center" }}>Shall I show you round the book?</h1>
+      <h1 className="h1 pw-h1-32" style={{ textAlign: "center" }}>Shall I show you around the book?</h1>
       <p style={{ textAlign: "center" }}>Six short notes, one on each part. It takes under a minute.</p>
       <div style={{ width: 150, alignSelf: "center" }}><Divider /></div>
       <div>

@@ -49,8 +49,8 @@ export default function VoicePage() {
 
       {!cloud && (
         <p role="status" className="rub" style={{ fontSize: 17 }}>
-          These premium voices activate once the cloud voice is enabled. Until then the app uses your
-          device&rsquo;s built-in voice, and your selection here is saved for when it&rsquo;s ready.
+          These voices are heard once the cloud voice is turned on. Until then the app uses your
+          device&rsquo;s built-in voice, and your choice here is kept for when it&rsquo;s ready.
         </p>
       )}
 
