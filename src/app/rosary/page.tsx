@@ -106,7 +106,7 @@ export default function RosaryPage() {
           )}
         </>
       }
-      after={only === null && <Link className="btn btn2" href="/auxilium" style={{ flexShrink: 0 }}>Go on to the Auxilium Christianorum</Link>}
+      after={only === null && <Link className="btn btn2" href="/protection" style={{ flexShrink: 0 }}>Go on to the Prayers for Protection</Link>}
     />
   );
 }

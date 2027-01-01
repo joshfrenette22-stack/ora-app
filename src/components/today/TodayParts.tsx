@@ -18,6 +18,26 @@ const Head = ({ children }: { children: string }) => (
   <div className="hr" style={{ color: "var(--red)" }}><h2 className="caps red" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>{children}</h2></div>
 );
 
+/** A part of the page that rises into place when it is first scrolled to. */
+export function Rise({ children }: { children: React.ReactNode }) {
+  const box = useRef<HTMLDivElement>(null);
+  const [seen, setSeen] = useState(false);
+  useEffect(() => {
+    const el = box.current;
+    if (!el) return;
+    if (typeof IntersectionObserver === "undefined") {
+      const frame = requestAnimationFrame(() => setSeen(true));
+      return () => cancelAnimationFrame(frame);
+    }
+    const watch = new IntersectionObserver(([entry]) => {
+      if (entry.isIntersecting) { setSeen(true); watch.disconnect(); }
+    }, { rootMargin: "0px 0px -6% 0px", threshold: 0.05 });
+    watch.observe(el);
+    return () => watch.disconnect();
+  }, []);
+  return <div ref={box} className="td-rise" data-seen={seen ? "" : undefined}>{children}</div>;
+}
+
 /** The Mass of the day: its three readings, and the way in. */
 export function MassDoor({ readings }: { readings: TodayData["readings"] }) {
   const rows: [string, string][] = [["First reading", readings.first.cite], ["Psalm", readings.psalm.cite], ["Gospel", readings.gospel.cite]];
@@ -116,7 +136,7 @@ export function WeekBeads() {
           const full = d.done.length > 0 || d.listened;
           return (
             <button key={d.iso} type="button" className="td-bead" aria-pressed={shown === i} aria-label={`${DAYS[i]}${full ? ", prayed" : ""}`}
-              data-full={full ? "" : undefined} data-today={i === today ? "" : undefined} data-later={i > today ? "" : undefined} onClick={() => setPick(i)}>
+              style={{ "--i": i } as React.CSSProperties} data-full={full ? "" : undefined} data-today={i === today ? "" : undefined} data-later={i > today ? "" : undefined} onClick={() => setPick(i)}>
               <i>{full && <Pattee size={11} />}</i>
               {DAYS[i].slice(0, 2)}
             </button>
@@ -147,8 +167,8 @@ export function Doors() {
     <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
       <Head>Open the book</Head>
       <div className="td-doors">
-        {DOORS.map(([name, detail, href, plate]) => (
-          <Link key={href} href={href} className="td-tile">
+        {DOORS.map(([name, detail, href, plate], i) => (
+          <Link key={href} href={href} className="td-tile" style={{ "--i": i } as React.CSSProperties}>
             <div className="td-arch">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img className="eng" src={PLATES[plate].src} alt="" loading="lazy" draggable={false} />
@@ -159,6 +179,51 @@ export function Doors() {
         ))}
       </div>
       <Link className="rub" href="/pray" style={{ alignSelf: "center", minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "underline", textUnderlineOffset: 3 }}>Every prayer in the book</Link>
+    </section>
+  );
+}
+
+const CANDLE = "pw-candle";
+
+/** A candle to light for an intention. It is kept on the phone and burns for the day. */
+export function Candle() {
+  const [lit, setLit] = useState<boolean | null>(null);
+  useEffect(() => {
+    const frame = requestAnimationFrame(() => {
+      try { setLit(localStorage.getItem(CANDLE) === localDateISO(new Date())); } catch { setLit(false); }
+    });
+    return () => cancelAnimationFrame(frame);
+  }, []);
+  if (lit === null) return null;
+  const light = () => {
+    if (lit) return;
+    try { localStorage.setItem(CANDLE, localDateISO(new Date())); } catch { /* it still burns while the page is open */ }
+    navigator.vibrate?.(12);
+    setLit(true);
+  };
+  return (
+    <section className="td-candle" data-lit={lit ? "" : undefined}>
+      <Head>Light a candle</Head>
+      <button type="button" onClick={light} aria-pressed={lit} aria-label={lit ? "Your candle is lit" : "Light a candle"}>
+        <svg width="78" height="132" viewBox="0 0 60 102" aria-hidden="true">
+          <circle className="td-glow" cx="30" cy="28" r="30" fill="url(#tdGlow)" />
+          <defs>
+            <radialGradient id="tdGlow"><stop offset="0" stopColor="#C8962E" stopOpacity=".42" /><stop offset="1" stopColor="#C8962E" stopOpacity="0" /></radialGradient>
+          </defs>
+          <g className="td-flame"><g>
+            <path d="M30 10c6 9 8.5 13.5 8.5 19a8.5 8.5 0 0 1-17 0c0-5.5 2.5-10 8.5-19z" fill="#C8962E" />
+            <path d="M30 22c3 4.5 4 6.5 4 9a4 4 0 0 1-8 0c0-2.5 1-4.5 4-9z" fill="#F6E7B4" />
+          </g></g>
+          <g fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+            <path d="M30 40v7" />
+            <path d="M23 47h14v39H23z" />
+            <path d="M27 47v11M33 47v6" strokeWidth="1" />
+            <path d="M12 86h36l-5 9H17z" />
+            <path d="M22 95v4M38 95v4M16 99h28" />
+          </g>
+        </svg>
+      </button>
+      <p className="rub" aria-live="polite" style={{ fontSize: 17.5 }}>{lit ? "Your candle burns for today." : "Tap the candle to light it for an intention."}</p>
     </section>
   );
 }

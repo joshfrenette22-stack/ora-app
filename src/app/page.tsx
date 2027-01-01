@@ -6,7 +6,7 @@ import { DayRules } from "@/components/DayNav";
 import { Divider, LitMark, Pattee, Plate } from "@/components/Missal";
 import { NoSignalNotice } from "@/components/NoSignal";
 import { HourPages } from "@/components/today/HourPages";
-import { Doors, MassDoor, MysteriesDoor, Together, WeekBeads } from "@/components/today/TodayParts";
+import { Candle, Doors, MassDoor, MysteriesDoor, Rise, Together, WeekBeads } from "@/components/today/TodayParts";
 import { YourDay } from "@/components/YourDay";
 import { timeOfDay, type TimeOfDay } from "@/lib/goodForNow";
 import { reginaCaeliDay } from "@/lib/churchYear";
@@ -63,7 +63,7 @@ function DayHead({ data, role }: { data: TodayData; role: string | null }) {
           </div>
         </section>
         {plate && feast && (
-          <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
+          <figure className="td-plate-in" style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
             <Plate name={plate} width={214} height={300} />
             <figcaption className="rub" style={{ fontSize: 17, textAlign: "center" }}>{saint.line}</figcaption>
           </figure>
@@ -185,11 +185,12 @@ export default function TodayPage() {
       )}
 
       <YourDay readings={data?.readings} />
-      {data && <MassDoor readings={data.readings} />}
-      <MysteriesDoor />
-      <WeekBeads />
-      <Doors />
-      <Together />
+      {data && <Rise><MassDoor readings={data.readings} /></Rise>}
+      <Rise><MysteriesDoor /></Rise>
+      <Rise><WeekBeads /></Rise>
+      <Rise><Doors /></Rise>
+      <Rise><Candle /></Rise>
+      <Rise><Together /></Rise>
     </div>
   );
 }

@@ -6,6 +6,7 @@ import { Pattee, SectionHead } from "./Missal";
 import { currentHourName, HOURS, WEEKDAY_SET } from "@/data/content";
 import { type JourneyKey, getDay, getStreak, markPrayed, unmarkPrayed, onJourneyChange } from "@/lib/journey";
 import type { TodayData } from "@/lib/todayData";
+import "./today/today.css";
 
 /** "1 Jn 2:18-21" as the list has room for it: "1 Jn 2". */
 const shortCite = (cite: string) => cite.split(":")[0];
@@ -39,6 +40,14 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
     { key: "devotion", label: "A devotion", sub: "Your choice", href: "/pray" },
   ];
   const done = state?.done.length ?? 0;
+  // The box ticked a moment ago, so its cross is stamped and not merely shown.
+  const [fresh, setFresh] = useState<JourneyKey | null>(null);
+  const tick = (key: JourneyKey, on: boolean) => {
+    if (on) { setFresh(null); unmarkPrayed(key); return; }
+    setFresh(key);
+    navigator.vibrate?.(12);
+    markPrayed(key);
+  };
 
   return (
     <section>
@@ -47,11 +56,11 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
         {plan.map((p) => {
           const on = state?.done.includes(p.key) ?? false;
           return (
-            <div key={p.key} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 54, borderTop: "1px solid var(--edge)" }}>
+            <div key={p.key} className={`td-row${fresh === p.key ? " td-fresh" : ""}`} style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 54, borderTop: "1px solid var(--edge)" }}>
               <button
                 type="button"
                 className="ib"
-                onClick={() => (on ? unmarkPrayed(p.key) : markPrayed(p.key))}
+                onClick={() => tick(p.key, on)}
                 aria-pressed={on}
                 aria-label={`${p.label}: mark as prayed`}
                 style={{ marginLeft: -10 }}
@@ -68,10 +77,26 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
           );
         })}
       </div>
-      <p className="soft" style={{ fontStyle: "italic", fontSize: 17, marginTop: 10, minHeight: 24 }}>
-        {state && `${COUNT[done]} prayed today.`}
-        {state && state.streak > 1 && ` ${state.streak} days in a row.`}
-      </p>
+      <div className="td-progress" aria-hidden="true"><i style={{ transform: `scaleX(${done / 4})` }} /></div>
+      {done === 4 ? (
+        <div className="td-glory" data-burst={fresh ? "" : undefined}>
+          <div className="td-halo" aria-hidden="true">
+            <svg className="rays" viewBox="0 0 76 76" fill="none" stroke="currentColor" strokeWidth="1" strokeLinecap="round">
+              {Array.from({ length: 24 }, (_, i) => (
+                <path key={i} d={i % 2 ? "M38 9v9" : "M38 2v16"} transform={`rotate(${i * 15} 38 38)`} />
+              ))}
+            </svg>
+            <Pattee size={22} />
+          </div>
+          <p style={{ fontSize: 20, fontWeight: 500 }}>All four prayed today.</p>
+          <p className="rub" style={{ fontSize: 17 }}>Deo gratias.{state && state.streak > 1 && ` ${state.streak} days in a row.`}</p>
+        </div>
+      ) : (
+        <p className="soft" style={{ fontStyle: "italic", fontSize: 17, marginTop: 10, minHeight: 24 }}>
+          {state && `${COUNT[done]} prayed today.`}
+          {state && state.streak > 1 && ` ${state.streak} days in a row.`}
+        </p>
+      )}
     </section>
   );
 }
