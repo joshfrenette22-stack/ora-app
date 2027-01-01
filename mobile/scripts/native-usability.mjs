@@ -132,7 +132,7 @@ export function Versicle(`);
       audioRef.current?.pause();
     };`);
   edit(voice, 'if (!a || !cloud) return;', 'if (!a || !cloud || !navigator.onLine) return;');
-  edit(voice, /          These premium voices activate[^\n]+\n          device[^\n]+/, `          {availability === "checking" ? "Checking voice previews…"
+  edit(voice, /          These voices are heard[^\n]+\n          device[^\n]+/, `          {availability === "checking" ? "Checking voice previews…"
             : availability === "offline" ? "Connect to the internet to hear a preview. You can still choose a voice and reading speed."
             : "Voice previews are unavailable right now. Your voice and speed choices will still be saved."}`);
 
