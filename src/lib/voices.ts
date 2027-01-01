@@ -21,11 +21,14 @@ export interface Voice {
   provider?: VoiceProvider;
 }
 
-// Michael, read by the open Kokoro model on our own voice server (see kokoro.ts).
-export const DEFAULT_VOICE = "kokoro-am_michael";
-
-/** The Google voice that reads when no other is named, or when Michael's server can't be reached. */
+/** The Google voice that reads when no other is named, or when our own voice server can't be reached. */
 export const GOOGLE_DEFAULT_VOICE = "en-US-Neural2-D";
+
+// Gabriel (Google) reads by default. Our own voices (Kokoro, see kokoro.ts) are set
+// aside for now: the voice server is too slow to make a long passage the first time
+// it is asked for. To bring them back, name "kokoro-am_michael" here and add "Own"
+// to VOICE_TIERS below.
+export const DEFAULT_VOICE = GOOGLE_DEFAULT_VOICE;
 
 export const VOICES: Voice[] = [
   // Our own voices: no charge per character, so they count as free. Chosen by ear
@@ -54,9 +57,9 @@ export const VOICES: Voice[] = [
   { id: "en-US-Studio-O", short: "O", name: "Monica", gender: "Female", tier: "Studio", desc: "Studio narration", free: false },
 ];
 
-/** The groups the pickers offer: only our own voices, which cost nothing. The Google
- *  voices stay in the list above as stand-ins, and so an old saved choice still reads. */
-export const VOICE_TIERS: VoiceTier[] = ["Own"];
+/** The groups the pickers offer: the Google voices. Our own voices stay in the list
+ *  above but aren't offered, so a saved choice of one gives way to the default voice. */
+export const VOICE_TIERS: VoiceTier[] = ["Neural2", "Chirp3-HD", "Studio"];
 
 /** True for a voice the pickers offer. */
 export function isOfferedVoice(id: string): boolean {

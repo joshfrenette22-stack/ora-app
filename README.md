@@ -64,7 +64,7 @@ degrades gracefully. See [`.env.example`](./.env.example).
 | --- | --- |
 | `ESV_API_KEY` | Crossway ESV API key. Renders the protocanon in the ESV. Non-commercial free tier; a public app needs a Crossway licence. |
 | `GOOGLE_TTS_API_KEY` | Google Cloud TTS key (enable "Cloud Text-to-Speech API"). Switches narration to a human voice. |
-| `KOKORO_TTS_URL` | Address of the Kokoro voice server (`scripts/kokoro-server.py`) that reads as Michael, the default voice. Without it, Gabriel (Google) reads in his place. |
+| `KOKORO_TTS_URL` | Address of the Kokoro voice server (`scripts/kokoro-server.py`) that reads our own voices (Michael and the others). These are set aside for now (see `src/lib/voices.ts`), so it is only used if they are offered again. Without it, a Google voice reads in their place. |
 | `KOKORO_TTS_KEY` | The key the voice server expects, if it was started with one. |
 | `GOOGLE_TTS_VOICE` | Optional default voice, e.g. `en-US-Neural2-D`. Users can override it in Settings. |
 
