@@ -38,11 +38,14 @@ export function TitlePage({ onOpen }: { onOpen: () => void }) {
   );
 }
 
-function Head({ step }: { step: number }) {
+/** How many steps the welcome has: name, size, reminders, voice. */
+export const STEPS = 4;
+
+export function Head({ step }: { step: number }) {
   return (
     <>
       <div className="caps red" style={{ textAlign: "center" }}>Before you begin</div>
-      <Dots at={step} of={3} size={12} gap={10} label={`Step ${step} of 3`} />
+      <Dots at={step} of={STEPS} size={12} gap={10} label={`Step ${step} of ${STEPS}`} />
     </>
   );
 }
@@ -60,7 +63,7 @@ export function WelcomeName({ onNext, onSkip }: StepProps) {
   }
   return (
     <form onSubmit={save} style={{ display: "contents" }}>
-      <Framed label="Before you begin, step 1 of 3" foot={
+      <Framed label={`Before you begin, step 1 of ${STEPS}`} foot={
         <>
           <button type="submit" className="btn">Continue</button>
           <button type="button" className="pw-under" onClick={onSkip}>Skip for now</button>
@@ -93,7 +96,7 @@ export function WelcomeSize({ onNext, onSkip }: StepProps) {
     background: on ? "var(--ink)" : "transparent", color: on ? "var(--paper)" : "var(--ink)",
   });
   return (
-    <Framed label="Before you begin, step 2 of 3" foot={
+    <Framed label={`Before you begin, step 2 of ${STEPS}`} foot={
       <>
         <button className="btn" onClick={onNext}>Continue</button>
         <button className="pw-under" onClick={onSkip}>Skip for now</button>
@@ -147,7 +150,7 @@ export function WelcomeReminders({ onNext }: { onNext: () => void }) {
   const any = REMINDERS.some(({ key }) => on[key]);
 
   return (
-    <Framed label="Before you begin, step 3 of 3" sized foot={
+    <Framed label={`Before you begin, step 3 of ${STEPS}`} sized foot={
       <>
         {/* A plain link, so the phone hands the file to its calendar. */}
         <a className="btn" href={any ? `/api/reminders?${query}` : undefined} aria-disabled={!any} role={any ? undefined : "link"}
