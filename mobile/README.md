@@ -6,6 +6,8 @@ This is an isolated packaging branch for [ora-app](https://github.com/joshfrenet
 
 On the local mobile branch, fetch the final changes with `git fetch origin main` and review `git diff HEAD origin/main -- src public`. Merge the approved web revision into this branch, resolving any conflicts. Keep current user work intact. The mobile package is inside the same repository, so the next export picks up the merged screens. Recheck any edits to settings, data access, reminders, server routes or player code. Mobile-specific overlays in this directory replace those portions of the web app during staging.
 
+Before building, put the public client key for the Prayer Warrior Supabase project in `mobile/.env.local` as `NEXT_PUBLIC_SUPABASE_ANON_KEY`. Copy the publishable key or legacy anon key from the project’s API Keys page. This ignored file is local to the builder. Never use an admin key. Only the public client key is compiled into the app. The server owns privileged operations. Firebase client configuration and signing files stay local as described below.
+
 From the repository root with Node 24, npm and Chrome installed, run
 
 ```sh
@@ -14,13 +16,24 @@ npm --prefix mobile ci
 npm --prefix mobile run build
 npm --prefix mobile run check
 npm --prefix mobile test
+npm --prefix mobile run test:account
 ```
 
 The build regenerates the two public HTML files, creates a temporary Next.js static export, type-checks it and syncs Capacitor for both platforms. The smoke test launches local Chrome, reads the production content API through a test adapter, exercises two phone sizes and writes draft screenshots under `artifacts/previews`. It makes no store calls. Run `npm --prefix mobile run assets` again if the crucifix artwork changes. Run `npm run build` separately to check the standard Vercel web build. Keep generated native web bundles, secrets, provisioning profiles, keystores and device screenshots out of Git.
 
+## Optional phone accounts
+
+Open Settings → Your account, streak and sources → Your account. Signing in or creating an account is optional. Read the Terms and Privacy Policy. Confirm eligibility and choose Apple or Google. Use the same provider on the website. The app opens an iOS authentication session or Android browser. The provider returns to Supabase, then to the exact allowed address `com.joshfrenette.prayerwarrior://auth/callback`. Keep the website return address `https://ora-app-theta.vercel.app/settings/you` as well. Never use wildcard callbacks.
+
+Each phone creates a fresh S256 PKCE challenge using platform cryptography. Only an active request can consume the callback. The app exchanges the code with the existing Supabase Auth client. Session and verifier use the device Keychain or Keystore-backed private storage. Provider tokens are stripped before saving. Bridge logging is disabled. If the system quits the app during a handoff, restart sign-in. No unsolicited return opens a page. App sign-in records the terms version and acceptance time. It does not upload prayer history or names entered on this phone.
+
+Sign out affects this phone. Account deletion requires another confirmation and a verified identity. It calls the existing production account deletion endpoint, with redirects off. Account deletion removes the website login and online history. Local prayer records remain. No Apple credentials are kept for later revocation. Users who linked Apple get instructions to disconnect it in Apple Account settings after deletion.
+
+The account tests intercept all Auth traffic, simulate the secure store and deletion endpoint, and preserve the local journey. Use a disposable, authorized test account for a real provider round trip before distribution. Confirm cancellation, provider return, relaunch, sign-out, account removal and offline prayer. Never test deletion with a real member’s account. Recheck the privacy labels and public policy before release.
+
 ## What the mobile candidate includes
 
-- The iPhone and Android projects bundle 15 top-level screens, fonts, prayers and illustrations. The installed app loads local code. Daily content and audio rely on the existing HTTPS service. The mobile request adapter allows only the named public content and voice routes. Native messaging uses the providers described below. The PWA updater and service worker are excluded. New code requires another signed release.
+- The iPhone and Android projects bundle 16 top-level screens, fonts, prayers and illustrations. The installed app loads local code. Daily content and audio rely on the existing HTTPS service. The mobile request adapter allows only the named public content and voice routes. Native messaging uses the providers described below. The PWA updater and service worker are excluded. New code requires another signed release.
 - Name, prayer progress and playlist stay local. Mobile omits anonymous account creation, community counts, remote prayer logs and cross-device codes. Web behavior is unchanged. Revisit consent, account deletion, retention and labels before restoring any of those services.
 - Five local prayer reminders each support a time and a choice of weekdays. All seven days use a single daily trigger. Older daily settings keep their times and preview preference. New installs hide prayer names in alerts by default. Saving requests notification permission only when a prayer is enabled. Tapping an alert opens that prayer. There is no calendar or exact-alarm permission. The web-only fast-day calendar export and automatic week-ahead cache are excluded.
 - iPhone Home Screen widgets include **Today** (small), **Prayer for this hour** and **Your day** (medium), and **Today’s Gospel** (large). **Feast line** is an inline Lock Screen widget and **Next prayer** is circular. Android offers **Today**, **Prayer for this hour** and **Your day**. Tap the checkboxes directly on Android or iOS 17 and newer. On iOS 16 the checklist opens Today.

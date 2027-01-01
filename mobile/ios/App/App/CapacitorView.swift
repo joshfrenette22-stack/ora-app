@@ -5,6 +5,7 @@ private final class PrayerBridge: CAPBridgeViewController {
     override func capacitorDidLoad() {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(PrayerAnnouncements())
+        bridge?.registerPluginInstance(PrayerAccount())
         bridge?.registerPluginInstance(MissalWidgetsPlugin())
     }
 }

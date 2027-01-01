@@ -21,6 +21,7 @@
     "build": "node scripts/pages.mjs && node scripts/build.mjs && cap sync",
     "assets": "node scripts/assets.mjs",
     "test": "node scripts/smoke.mjs",
+    "test:account": "node scripts/test-account.mjs",
     "check": "node scripts/check.mjs",
     "preflight": "node scripts/check.mjs --release",
     "ios": "cap open ios",

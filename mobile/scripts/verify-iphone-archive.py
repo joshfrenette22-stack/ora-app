@@ -58,12 +58,23 @@ def verify(archive):
     manifests = [plist(f) for f in app.rglob('PrivacyInfo.xcprivacy')]
     check((app / 'PrivacyInfo.xcprivacy').is_file() and all(not m.get('NSPrivacyTracking') for m in manifests),
           f'{len(manifests)} privacy manifests with no tracking declared')
+    declarations = plist(app / 'PrivacyInfo.xcprivacy').get('NSPrivacyCollectedDataTypes', [])
+    account_types = {item['NSPrivacyCollectedDataType'] for item in declarations
+                     if item.get('NSPrivacyCollectedDataTypeLinked') and not item.get('NSPrivacyCollectedDataTypeTracking')
+                     and 'NSPrivacyCollectedDataTypePurposeAppFunctionality' in item.get('NSPrivacyCollectedDataTypePurposes', [])}
+    check(all('NSPrivacyCollectedDataType' + field in account_types for field in ('EmailAddress', 'UserID', 'Name')),
+          'Account disclosures for app functionality')
     check(not any(f.name.startswith('.env') or f.suffix in {'.p8','.pem','.p12','.jks','.keystore'}
                   or f.name == 'google-services.json' for f in app.rglob('*')), 'No unexpected credential files')
     for document in ['privacy.html', 'support.html']:
         check((app / 'public/mobile' / document).read_bytes() ==
               (Path(__file__).resolve().parents[2] / 'public/mobile' / document).read_bytes(), document)
     scripts = '\n'.join(f.read_text() for f in (app / 'public/_next/static/chunks').rglob('*.js'))
+    check(all(marker in scripts for marker in ['com.joshfrenette.prayerwarrior://auth/callback',
+              'Continue with Apple', 'Continue with Google', 'Permanently delete account', 'PrayerAccount'])
+          and (app / 'public/settings/account/index.html').is_file()
+          and 'Optional account' in (app / 'public/mobile/privacy.html').read_text(),
+          'Optional phone sign-in, privacy and account deletion')
     check('Read from this word.' in scripts, 'Tap-to-read player present')
     check(all(marker in scripts for marker in ['pw-hour-change', 'pw-resume', 'td-pages',
                                               '/readings?section=', 'Eternal Rest', 'The wave']),

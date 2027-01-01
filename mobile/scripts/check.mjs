@@ -10,6 +10,7 @@ const check=(pass,message)=>{if(!pass)blockers.push(message);};
 const config=json('capacitor.config.json'), listing=json('store/listing.json'), contact=json('store/contact.json');
 const ios='ios/App/App', android='android/app/src/main';
 const project=read(ios+'.xcodeproj/project.pbxproj'), gradle=read('android/app/build.gradle');
+check(config.loggingBehavior === 'none', 'Disable native bridge logging before sign-in');
 check(!config.server && !config.android.allowMixedContent,'Remove development server or insecure networking');
 check(project.includes('PRODUCT_BUNDLE_IDENTIFIER = '+config.appId+';') && gradle.includes('applicationId "'+config.appId+'"'),'Align native identifiers with Capacitor');
 const version=gradle.match(/versionName "([^"]+)"/)?.[1], build=gradle.match(/versionCode (\d+)/)?.[1];
@@ -40,6 +41,7 @@ const production='https://ora-app-theta.vercel.app';
 const targets=[ios,android+'/assets'];
 for (const target of targets) {
   const native=json(target+'/capacitor.config.json');
+  check(native.loggingBehavior === 'none', 'Disable bridge logs in '+target);
   check(!native.server && native.appId===config.appId,'Check installed app settings for '+target);
 }
 let adapterFound=false;
@@ -53,7 +55,11 @@ for(const file of readdirSync(out+'/_next/static/chunks',{recursive:true}).filte
     const asset=target+'/public'+path;
     check(existsSync(asset) && hash(asset)===hash(out+path),'Resync '+asset);
   }
-  check(!/SUPABASE_SERVICE_ROLE_KEY|GOOGLE_TTS_API_KEY|ELEVENLABS_API_KEY|signInAnonymously|prayer_logs|\/api\/carry/.test(s),'Check bundled data access in '+file);
+  check(!/SUPABASE_SERVICE_ROLE_KEY|GOOGLE_TTS_API_KEY|ELEVENLABS_API_KEY|\.signInAnonymously\s*\(|prayer_logs|\/api\/carry/.test(s),'Check bundled data access in '+file);
+}
+check(!/\.signInAnonymously\s*\(/.test(read('overlays/lib__phoneAccount.ts.in')), 'No remote guest logins');
+for (const path of ['settings/account/index.html','settings/terms/index.html','settings/privacy/index.html']) {
+  check(existsSync(out+'/'+path), 'Missing account page '+path);
 }
 check(adapterFound,'Missing production content adapter');
 if(!blockers.length)console.log('Local checks passed · '+(1+routeFiles.length)+' top-level screens, production API, synced native assets, privacy and support pages, icons, version '+version+' ('+build+'), listing lengths and bundle scan.');

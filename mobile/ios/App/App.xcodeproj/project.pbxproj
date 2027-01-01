@@ -43,6 +43,8 @@
 		481863C102DF4E3D841AD101 /* FirebaseCore in Frameworks */ = {isa = PBXBuildFile; productRef = 481863C102DF4E3D841AD111 /* FirebaseCore */; };
 		481863C102DF4E3D841AD102 /* FirebaseMessaging in Frameworks */ = {isa = PBXBuildFile; productRef = 481863C102DF4E3D841AD112 /* FirebaseMessaging */; };
 		481863C102DF4E3D841AD103 /* PrayerAnnouncements.swift in Sources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD104 /* PrayerAnnouncements.swift */; };
+		A31C70314A95B6123F100100 /* PrayerAccount.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31C70314A95B6123F100101 /* PrayerAccount.swift */; };
+		A31C70314A95B6123F100102 /* AccountLinks.swift in Sources */ = {isa = PBXBuildFile; fileRef = A31C70314A95B6123F100103 /* AccountLinks.swift */; };
 		481863C102DF4E3D841AD105 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD106 /* PrivacyInfo.xcprivacy */; };
 /* End PBXBuildFile section */
 
@@ -105,6 +107,8 @@
 		481863C102DF4E3D841AD014 /* PrayerWidget.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = PrayerWidget.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 		481863C102DF4E3D841AD015 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		481863C102DF4E3D841AD104 /* PrayerAnnouncements.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerAnnouncements.swift; sourceTree = "<group>"; };
+		A31C70314A95B6123F100101 /* PrayerAccount.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerAccount.swift; sourceTree = "<group>"; };
+		A31C70314A95B6123F100103 /* AccountLinks.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AccountLinks.swift; sourceTree = "<group>"; };
 		481863C102DF4E3D841AD106 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		481863C102DF4E3D841AD107 /* App.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = App.entitlements; sourceTree = "<group>"; };
 /* End PBXFileReference section */
@@ -165,6 +169,8 @@
 				9575E844302683A6004C1ED7 /* App.swift */,
 				50379B222058CBB4000EE86E /* capacitor.config.json */,
 				481863C102DF4E3D841AD104 /* PrayerAnnouncements.swift */,
+				A31C70314A95B6123F100101 /* PrayerAccount.swift */,
+				A31C70314A95B6123F100103 /* AccountLinks.swift */,
 				481863C102DF4E3D841A03FC /* MissalWidgetsPlugin.swift */,
 				481863C102DF4E3D841AD106 /* PrivacyInfo.xcprivacy */,
 				481863C102DF4E3D841AD107 /* App.entitlements */,
@@ -350,6 +356,8 @@
 			files = (
 				9575E845302683A8004C1ED7 /* App.swift in Sources */,
 				481863C102DF4E3D841AD103 /* PrayerAnnouncements.swift in Sources */,
+				A31C70314A95B6123F100100 /* PrayerAccount.swift in Sources */,
+				A31C70314A95B6123F100102 /* AccountLinks.swift in Sources */,
 				481863C102DF4E3D841A0456 /* Day.swift in Sources */,
 				481863C102DF4E3D841A0457 /* Ticks.swift in Sources */,
 				481863C102DF4E3D841A0458 /* WidgetStore.swift in Sources */,
