@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Divider, Plate, Tick } from "@/components/Missal";
 import { DayNav, LitDot } from "@/components/DayNav";
-import { SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
+import { SpokenText, useNarration, useRegisterNarration, wordHandler, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
 import { hourPartSpeech } from "@/lib/narration";
 import { HOUR_KEYS, type HourBlock, type HourOfDay, type HourPart } from "@/lib/hoursTypes";
@@ -167,7 +167,7 @@ export default function HoursPage() {
                 part={p}
                 speaking={i === activePart && narration.status !== "idle"}
                 wordIndex={narration.wordIndex}
-                onClick={() => narration.seek(i)}
+                onWord={wordHandler(narration, i)}
               />
             ))}
           </article>
@@ -247,7 +247,7 @@ function gather(blocks: Placed[], rubricLead: boolean): Placed[][] {
 
 const DROP = new Set(["Examination of Conscience", "Reading", "First Reading", "Second Reading"]);
 
-function HourPartView({ part, speaking, wordIndex, onClick }: { part: HourPart; speaking: boolean; wordIndex: number; onClick: () => void }) {
+function HourPartView({ part, speaking, wordIndex, onWord }: { part: HourPart; speaking: boolean; wordIndex: number; onWord?: (word: number) => void }) {
   // "Psalm 23" says it all; "Canticle of Mary" needs its reference beside it.
   const heading = part.label === "Psalm" && part.ref ? part.ref : part.label;
   const sub = part.label === "Psalm" ? undefined : part.ref;
@@ -260,22 +260,31 @@ function HourPartView({ part, speaking, wordIndex, onClick }: { part: HourPart; 
   const groups = gather(placed, rubricLead);
   // The red initial stands at the head of a reading, on its first paragraph only.
   const initial = DROP.has(part.label) ? placed.find((b) => b.style === "prose") : undefined;
-  const spokenFor = (b: Placed) => ({ text: b.text, active: speaking && !b.silent, wordIndex, wordOffset: b.at });
+  const spokenFor = (b: Placed) => ({
+    text: b.text, active: speaking && !b.silent, wordIndex, wordOffset: b.at,
+    onWord: b.silent ? undefined : onWord,
+  });
 
   return (
     <div
-      onClick={onClick}
-      role="button"
-      tabIndex={0}
-      aria-label={`Play ${heading}`}
+      role="group"
+      aria-label={heading}
       aria-current={speaking ? "true" : undefined}
-      onKeyDown={(e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); onClick(); } }}
       // The red rule in the margin marks the part being read.
-      style={{ display: "flex", flexDirection: "column", gap: 10, cursor: "pointer", marginLeft: -12, paddingLeft: 10, borderLeft: `2px solid ${speaking ? "var(--red)" : "transparent"}` }}
+      style={{ display: "flex", flexDirection: "column", gap: 10, marginLeft: -12, paddingLeft: 10, borderLeft: `2px solid ${speaking ? "var(--red)" : "transparent"}` }}
     >
       {!plain && (
         <>
-          <div className="hr"><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>{heading}</h2></div>
+          <div className="hr">
+            <h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>
+              {onWord ? (
+                <button type="button" aria-label={`Play ${heading}`} onClick={() => onWord(0)}
+                  style={{ font: "inherit", textTransform: "inherit", letterSpacing: "inherit", background: "none", border: 0, padding: "10px 0", margin: "-10px 0" }}>
+                  {heading}
+                </button>
+              ) : heading}
+            </h2>
+          </div>
           {sub && <p className="rub" style={{ textAlign: "center", marginTop: -6 }}>{sub}</p>}
           {part.note && <p className="soft" style={{ fontSize: 16, fontStyle: "italic", lineHeight: 1.3 }}>{part.note}</p>}
         </>
@@ -310,7 +319,7 @@ function HourPartView({ part, speaking, wordIndex, onClick }: { part: HourPart; 
         const starts = lines.reduce<number[]>((acc, line, v) => [...acc, v ? acc[v - 1] + countWords(lines[v - 1]) : b.at], []);
         return (
           <div key={n} style={{ display: "grid", gap: 8 }}>
-            {lines.map((line, v) => <SpokenText key={v} text={line} active={speaking && !b.silent} wordIndex={wordIndex} wordOffset={starts[v]} />)}
+            {lines.map((line, v) => <SpokenText key={v} {...spokenFor(b)} text={line} wordOffset={starts[v]} />)}
           </div>
         );
       })}

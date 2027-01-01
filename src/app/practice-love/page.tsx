@@ -5,6 +5,7 @@ import {
   SpokenText,
   useNarration,
   useRegisterNarration,
+  wordHandler,
   type NarrationSegment,
 } from "@/components/PrayerPlayer";
 import { PRACTICE_LOVE, blockSpeech, chapterSegments, type ReadingChapter } from "@/data/practiceLove";
@@ -64,7 +65,7 @@ export default function PracticeLovePage() {
             <div className="rub" style={{ fontSize: 16.5 }}>{chapter.number}</div>
             {chapter.title && <h2 className="h2" style={{ fontSize: 25 }}>{chapter.title}</h2>}
             {thesis && (
-              <SpokenText as="p" text={thesis.text} active={speaking && narration.index === 0} wordIndex={narration.wordIndex} style={{ fontStyle: "italic" }} />
+              <SpokenText as="p" text={thesis.text} active={speaking && narration.index === 0} wordIndex={narration.wordIndex} onWord={wordHandler(narration, 0)} style={{ fontStyle: "italic" }} />
             )}
           </div>
           {entry.parts.length > 1 && (
@@ -91,7 +92,7 @@ export default function PracticeLovePage() {
           if (b.type === "heading") return <RuleHead key={i} as="h3">{b.text}</RuleHead>;
           const active = speaking && narration.index === si;
           return (
-            <SpokenText key={i} as="p" className={i === firstBodyIdx ? "drop" : undefined} text={b.text} active={active} wordIndex={narration.wordIndex}
+            <SpokenText key={i} as="p" className={i === firstBodyIdx ? "drop" : undefined} text={b.text} active={active} wordIndex={narration.wordIndex} onWord={wordHandler(narration, si)}
               style={b.type === "lead" ? { fontStyle: "italic" } : { fontSize: 20.5, textAlign: "justify", hyphens: "auto" }} />
           );
         })}

@@ -5,7 +5,7 @@ import Link from "next/link";
 import { Divider, Ic, LitMark, Pattee } from "@/components/Missal";
 import { DayRules } from "@/components/DayNav";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
-import { ListenButton, SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
+import { ListenButton, SpokenText, useNarration, useRegisterNarration, wordHandler, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
 import { saintSpeeches } from "@/lib/narration";
 import type { SaintDay, SaintEntry } from "@/lib/dayTypes";
@@ -19,8 +19,18 @@ const NAME: React.CSSProperties = { fontSize: 34 };
 // Every prayer line in the lives begins with these two words; the box's label says them.
 const PRAY_TODAY = "Pray today ";
 
+function spokenFor(narration: Narration, id: string) {
+  return {
+    active: narration.status !== "idle" && narration.current?.id === id,
+    wordIndex: narration.wordIndex,
+    onWord: wordHandler(narration, id),
+  };
+}
+
 /** One saint or feast: who it was, the life, a line of Scripture, and today's prayer. */
-function Entry({ entry, i, activeId, wordIndex, over, controls }: { entry: SaintEntry; i: number; activeId?: string; wordIndex: number; over?: React.ReactNode; controls?: React.ReactNode }) {
+function Entry({ entry, i, narration, over, controls }: { entry: SaintEntry; i: number; narration: Narration; over?: React.ReactNode; controls?: React.ReactNode }) {
+  const life = spokenFor(narration, `life-${i}`);
+  const prayer = spokenFor(narration, `pray-${i}`);
   const about = [entry.role, entry.dates].filter(Boolean).join(" · ");
   const labelled = entry.pray.startsWith(PRAY_TODAY);
   const pray = labelled ? entry.pray.slice(PRAY_TODAY.length) : entry.pray;
@@ -29,7 +39,7 @@ function Entry({ entry, i, activeId, wordIndex, over, controls }: { entry: Saint
       <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
         {over}
         {i > 0 && <div className="rub" style={{ fontSize: 16.5 }}>You may also remember</div>}
-        <h2 className="h1" style={NAME}>{entry.name}</h2>
+        <h2 className="h1" style={NAME}><SpokenText as="span" text={entry.name} {...life} /></h2>
         {about && <div className="caps soft">{about}</div>}
       </header>
 
@@ -37,20 +47,22 @@ function Entry({ entry, i, activeId, wordIndex, over, controls }: { entry: Saint
 
       <p style={{ fontStyle: "italic", fontSize: 21, textAlign: "center" }}>{entry.line}</p>
 
-      <SpokenText className="drop" text={entry.life} active={activeId === `life-${i}`} wordIndex={wordIndex} wordOffset={countWords(entry.name)} style={LIFE} />
+      <SpokenText className="drop" text={entry.life} {...life} wordOffset={countWords(entry.name)} style={LIFE} />
 
       {entry.verse && (
         <figure style={{ margin: 0 }}>
-          <SpokenText as="blockquote" text={entry.verse.text} active={activeId === `verse-${i}`} wordIndex={wordIndex} style={{ fontStyle: "italic", fontSize: 21, margin: 0 }} />
+          <SpokenText as="blockquote" text={entry.verse.text} {...spokenFor(narration, `verse-${i}`)} style={{ fontStyle: "italic", fontSize: 21, margin: 0 }} />
           <figcaption className="rub" style={{ textAlign: "right", fontSize: 17 }}>{entry.verse.cite}</figcaption>
         </figure>
       )}
 
       <div className="box">
         <div>
-          <div className="caps red" style={{ textAlign: "center" }}>Pray today</div>
+          <div className="caps red" style={{ textAlign: "center" }}>
+            {labelled ? <SpokenText as="span" text={PRAY_TODAY.trim()} {...prayer} /> : "Pray today"}
+          </div>
           <SpokenText
-            text={pray.charAt(0).toUpperCase() + pray.slice(1)} active={activeId === `pray-${i}`} wordIndex={wordIndex} wordOffset={labelled ? 2 : 0}
+            text={pray.charAt(0).toUpperCase() + pray.slice(1)} {...prayer} wordOffset={labelled ? countWords(PRAY_TODAY) : 0}
             style={{ textAlign: "center", marginTop: 6 }}
           />
         </div>
@@ -111,7 +123,6 @@ export default function SaintsPage() {
   const segments = useMemo(() => (day ? saintSpeeches(day) : NOTHING), [day]);
   const narration = useNarration({ segments });
   useRegisterNarration(narration, day ? day.name : "About This Day", false, "splash-altar");
-  const activeId = narration.status !== "idle" ? narration.current?.id : undefined;
 
   function go(days: number) {
     if (!date) return;
@@ -156,17 +167,17 @@ export default function SaintsPage() {
             day.entries.map((e, i) => (
               <div key={e.name} style={{ display: "flex", flexDirection: "column", gap: 18 }}>
                 {i > 0 && <Divider />}
-                <Entry entry={e} i={i} activeId={activeId} wordIndex={narration.wordIndex} over={i === 0 ? over : undefined} controls={i === 0 ? controls : undefined} />
+                <Entry entry={e} i={i} narration={narration} over={i === 0 ? over : undefined} controls={i === 0 ? controls : undefined} />
               </div>
             ))
           ) : (
             <section style={{ display: "flex", flexDirection: "column", gap: 18 }}>
               <header style={{ textAlign: "center", display: "flex", flexDirection: "column", gap: 4 }}>
                 {over}
-                <h2 className="h1" style={NAME}>{day.name}</h2>
+                <h2 className="h1" style={NAME}><SpokenText as="span" text={day.name} {...spokenFor(narration, "note")} /></h2>
               </header>
               {controls}
-              <SpokenText className="drop" text={day.note} active={activeId === "note"} wordIndex={narration.wordIndex} wordOffset={countWords(day.name)} style={LIFE} />
+              <SpokenText className="drop" text={day.note} {...spokenFor(narration, "note")} wordOffset={countWords(day.name)} style={LIFE} />
             </section>
           )}
 
