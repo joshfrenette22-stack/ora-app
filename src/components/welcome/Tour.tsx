@@ -23,7 +23,7 @@ interface Note {
 }
 
 const NOTES: Note[] = [
-  { path: "/", mark: "hour", title: "The prayer for this hour", text: "Each time you open the book it offers the prayer that fits the hour. Press Begin and it leads you through.", key: "a.btn" },
+  { path: "/", mark: "hour", title: "The prayer for this hour", text: "Each time you open the book it offers the prayer that fits the hour. Press Begin and it leads you through.", key: "[data-on] a.btn" },
   { path: "/", mark: "day", title: "Your day", text: "Four things to pray. Tick each one as you finish.", key: "div" },
   { path: "/pray", mark: "nav-cross", title: "Every prayer", text: "The Rosary, the Hours, the chaplets and the devotions are all here, like the contents of a missal.", off: [-3, 3] },
   { path: "/readings", mark: "listen", title: "The book reads aloud", text: "Press Listen and a voice reads the page. Each word lights as it is spoken." },

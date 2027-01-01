@@ -1,0 +1,72 @@
+/* The Today page: the hours as pages to turn, the doors into the book, the week, the count. */
+
+/* The hours, one page each. Swipe sideways to turn; the page in the middle is the one on show. */
+.td-pages {
+  display: flex; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 12px 8% 2px;
+  scrollbar-width: none; overscroll-behavior-x: contain;
+}
+.td-pages::-webkit-scrollbar { display: none; }
+.td-page {
+  position: relative; flex: 0 0 100%; min-width: 0; scroll-snap-align: center;
+  border: 1px solid var(--ink); padding: 3px; background: var(--paper); display: flex;
+  transition: opacity .3s ease, transform .3s ease;
+}
+.td-page:not([data-on]) { opacity: .45; transform: scale(.97); }
+.td-page > div {
+  flex: 1; min-width: 0; border: 1px solid var(--ink); padding: 14px 12px;
+  display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center;
+}
+.td-page p { word-break: normal; overflow-wrap: normal; }
+.td-page .btn { align-self: stretch; margin-top: auto; }
+/* The engraving stands under an arch, as a window does in the plates of a missal. */
+.td-arch {
+  width: min(150px, 100%); aspect-ratio: 15 / 19; flex-shrink: 0; margin-bottom: 4px;
+  border: 1px solid var(--ink); padding: 4px; border-radius: 999px 999px 0 0; overflow: hidden;
+}
+.td-arch img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: center 30%; border-radius: 999px 999px 0 0; }
+/* The red ribbon on the hour it is now. */
+.td-ribbon {
+  position: absolute; top: -9px; right: 14px; z-index: 1; background: var(--red); color: #FAF6EA;
+  font-size: 11.5px; font-weight: 600; letter-spacing: .14em; text-transform: uppercase;
+  padding: 7px 7px 13px; clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 82%, 0 100%);
+}
+.td-tabs { display: flex; justify-content: space-between; margin-top: -8px; }
+
+/* A door: a ruled card that opens another part of the book. */
+.td-door { display: flex; gap: 14px; align-items: center; }
+.td-rows { display: flex; flex-direction: column; }
+.td-rows > * + * { border-top: 1px solid var(--edge); }
+
+/* The mysteries of the day: tap a name for its line. */
+.td-myst { display: flex; align-items: baseline; gap: 10px; width: 100%; min-height: 44px; padding: 8px 0; border: 0; background: none; text-align: left; font: inherit; color: var(--ink); }
+.td-myst .n { color: var(--red); font-family: var(--font-initial); font-size: 17px; width: 18px; flex-shrink: 0; text-align: center; }
+.td-myst-line { overflow: hidden; max-height: 0; opacity: 0; transition: max-height .3s ease, opacity .3s ease; font-style: italic; color: var(--soft); font-size: 17px; padding-left: 28px; }
+.td-myst-line[data-open] { max-height: 140px; opacity: 1; padding-bottom: 8px; }
+
+/* The week as seven beads. */
+.td-week { display: flex; justify-content: space-between; gap: 2px; }
+.td-bead { flex: 1; min-width: 0; min-height: 58px; display: flex; flex-direction: column; align-items: center; gap: 5px; padding: 6px 0 2px; border: 0; background: none; font: inherit; color: var(--soft); font-size: 12.5px; letter-spacing: .08em; text-transform: uppercase; }
+.td-bead i { width: 24px; height: 24px; border-radius: 50%; border: 1.5px solid var(--ink); display: grid; place-items: center; color: #FAF6EA; transition: transform .2s ease; }
+.td-bead[data-full] i { background: var(--red); border-color: var(--red); }
+.td-bead[data-later] i { border-color: var(--edge); }
+.td-bead[data-today] i { box-shadow: 0 0 0 3px var(--paper), 0 0 0 4.5px var(--red); }
+.td-bead[aria-pressed="true"] { color: var(--red); font-weight: 600; }
+.td-bead[aria-pressed="true"] i { transform: scale(1.15); }
+
+/* The doors into the book: small engravings, two across. */
+.td-doors { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 560px) { .td-doors { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.td-tile { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 12px 8px 10px; border: 1px solid var(--ink); text-align: center; transition: transform .15s ease; }
+.td-tile:active { transform: scale(.97); }
+.td-tile .td-arch { width: min(84px, 100%); margin: 0; padding: 3px; }
+.td-tile b { font-weight: 600; font-variant-caps: small-caps; letter-spacing: .04em; font-size: 18px; line-height: 1.15; word-break: normal; overflow-wrap: normal; }
+.td-tile span { font-style: italic; color: var(--soft); font-size: 15.5px; line-height: 1.2; word-break: normal; overflow-wrap: normal; }
+
+/* The count at the foot of the page. */
+.td-count { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 4px; }
+.td-count .num { font-family: var(--font-initial); color: var(--red); font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; word-break: normal; overflow-wrap: normal; }
+
+@media (prefers-reduced-motion: reduce) {
+  .td-page, .td-bead i, .td-tile, .td-myst-line { transition: none; }
+  .td-page:not([data-on]) { transform: none; }
+}

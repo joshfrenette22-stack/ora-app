@@ -5,7 +5,6 @@ import Link from "next/link";
 import { Pattee, SectionHead } from "./Missal";
 import { currentHourName, HOURS, WEEKDAY_SET } from "@/data/content";
 import { type JourneyKey, getDay, getStreak, markPrayed, unmarkPrayed, onJourneyChange } from "@/lib/journey";
-import { getCommunityStats } from "@/lib/prayers";
 import type { TodayData } from "@/lib/todayData";
 
 /** "1 Jn 2:18-21" as the list has room for it: "1 Jn 2". */
@@ -18,7 +17,6 @@ const COUNT = ["None of four", "One of four", "Two of four", "Three of four", "A
 export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
   // Kept on the phone, so read once the page is there.
   const [state, setState] = useState<{ done: JourneyKey[]; streak: number; mysteries: string; hour: string } | null>(null);
-  const [together, setTogether] = useState<number | null>(null);
 
   useEffect(() => {
     const read = () => setState({
@@ -31,7 +29,6 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
     const off = onJourneyChange(read);
     const onVisible = () => { if (!document.hidden) read(); };
     document.addEventListener("visibilitychange", onVisible);
-    getCommunityStats().then((s) => setTogether(s.prayers || null)).catch(() => {});
     return () => { off(); document.removeEventListener("visibilitychange", onVisible); };
   }, []);
 
@@ -74,7 +71,6 @@ export function YourDay({ readings }: { readings?: TodayData["readings"] }) {
       <p className="soft" style={{ fontStyle: "italic", fontSize: 17, marginTop: 10, minHeight: 24 }}>
         {state && `${COUNT[done]} prayed today.`}
         {state && state.streak > 1 && ` ${state.streak} days in a row.`}
-        {together && ` ${together.toLocaleString("en-US")} prayers offered together.`}
       </p>
     </section>
   );

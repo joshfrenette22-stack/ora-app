@@ -5,13 +5,14 @@ import Link from "next/link";
 import { DayRules } from "@/components/DayNav";
 import { Divider, LitMark, Pattee, Plate } from "@/components/Missal";
 import { NoSignalNotice } from "@/components/NoSignal";
+import { HourPages } from "@/components/today/HourPages";
+import { Doors, MassDoor, MysteriesDoor, Together, WeekBeads } from "@/components/today/TodayParts";
 import { YourDay } from "@/components/YourDay";
-import { goodFor, TIMES, timeOfDay, type Suggestion, type TimeOfDay } from "@/lib/goodForNow";
+import { timeOfDay, type TimeOfDay } from "@/lib/goodForNow";
 import { reginaCaeliDay } from "@/lib/churchYear";
 import { fromISO, localDateISO } from "@/lib/clientDate";
 import type { SaintDay } from "@/lib/dayTypes";
 import { keptThrough } from "@/lib/noSignal";
-import type { PlateKey } from "@/lib/plates";
 import { unfinishedRosary } from "@/lib/rosaryPlace";
 import { fetchToday, type TodayData } from "@/lib/todayData";
 import { getCachedName } from "@/lib/user";
@@ -35,18 +36,6 @@ function readHere(): Here {
     weekKept: !!kept && kept >= today,
   };
 }
-
-const GOOD_FOR: Record<TimeOfDay, string> = {
-  Morning: "Good for the morning", Noon: "Good for noon", "3 PM": "Good for 3 PM", Evening: "Good for the evening", Night: "Good for the night",
-};
-
-/** The engraving beside each prayer the page puts forward. */
-const PLATE_FOR: Record<string, PlateKey> = {
-  "Morning Prayer": "lectern", "Evening Prayer": "lectern", "Night Prayer": "compline",
-  "The Angelus": "angelus", "The Regina Caeli": "angelus", "Divine Mercy Chaplet": "mercy", "The Rosary": "rosary",
-};
-
-const sentence = (s: string) => (/[.!?…]$/.test(s) ? s : `${s}.`);
 
 /** The day in the Church. A feast with its own engraving, or a saint's memorial, is set
  *  in the middle under its plate (boards FeastToday and SaintCommon); any other day
@@ -127,8 +116,6 @@ export default function TodayPage() {
   const [here, setHere] = useState<Here | null>(null);
   // On a saint's memorial: what kind of saint, for the plate that stands in.
   const [role, setRole] = useState<string | null>(null);
-  // Another time of day, once someone taps it.
-  const [picked, setPicked] = useState<TimeOfDay | null>(null);
 
   useEffect(() => {
     let alive = true;
@@ -177,56 +164,29 @@ export default function TodayPage() {
     );
   }
 
-  const time = picked ?? here?.time;
-  const carryOn = !picked && here?.rosary;
-  const suggestion: Suggestion | null = !here || !time ? null
-    : carryOn ? { title: "The Rosary", line: `You stopped at ${here.rosary}`, href: "/rosary" }
-    : goodFor(time, here.reginaCaeli);
-  const plate = suggestion ? PLATE_FOR[suggestion.title] : undefined;
-
   return (
     <div className="gut" style={PAGE}>
       {data ? <DayHead data={data} role={role} /> : <DayOpening />}
 
-      {/* One prayer that fits the hour */}
-      <section className="box" data-tour="hour" aria-live="polite">
-        <div style={{ display: "flex", flexDirection: "column", gap: 14, minHeight: 230 }}>
-          {suggestion ? (
-            <>
-              {/* With large words on a narrow phone the words go under the plate, so no word breaks. */}
-              <div style={{ display: "flex", flexWrap: "wrap", gap: 14, alignItems: "center", justifyContent: "center", flex: 1 }}>
-                {plate && <Plate name={plate} width={92} height={128} />}
-                <div style={{ minWidth: 0, flex: "1 1 136px" }}>
-                  <div className="rub" style={{ fontSize: 16.5 }}>{carryOn ? "Where you left off" : picked ? GOOD_FOR[picked] : "Suggested for this hour"}{here?.name && !picked ? `, ${here.name}` : ""}</div>
-                  <h2 className="h2" style={{ fontSize: 26, marginTop: 2 }}>{suggestion.title}</h2>
-                  <p style={{ marginTop: 4 }}>{sentence(suggestion.line)}</p>
-                </div>
-              </div>
-              <Link className="btn" href={suggestion.href}>{carryOn ? "Carry on" : "Begin"}</Link>
-            </>
-          ) : (
-            <div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-              <div className="fr" style={{ width: 92, height: 128, flexShrink: 0, display: "grid", placeItems: "center" }}>
-                <span className="ldc"><Pattee size={26} /></span>
-              </div>
-              <div style={{ flex: 1, display: "flex", flexDirection: "column", gap: 10 }}>
-                <div className="ldr" style={{ width: "50%", height: 10, animationDelay: ".2s" }} />
-                <div className="ldr" style={{ width: "86%", height: 22, animationDelay: ".3s" }} />
-                <div className="ldr" style={{ width: "70%", height: 12, animationDelay: ".4s" }} />
-              </div>
-            </div>
-          )}
-        </div>
-      </section>
-
-      <div role="group" aria-label="Another time of day" style={{ display: "flex", justifyContent: "space-between", marginTop: -10 }}>
-        {TIMES.map((t) => {
-          const on = t === time && !carryOn;
-          return <button key={t} type="button" className={`tab sc${on ? " on" : ""}`} style={{ minWidth: 44, justifyContent: "center" }} aria-pressed={on} onClick={() => setPicked(t)}>{t}</button>;
-        })}
-      </div>
+      {/* The hours of the day, as pages to turn */}
+      {here ? (
+        <HourPages time={here.time} reginaCaeli={here.reginaCaeli} name={here.name} rosary={here.rosary} />
+      ) : (
+        <section className="box" aria-busy="true">
+          <div style={{ display: "flex", flexDirection: "column", alignItems: "center", gap: 12, minHeight: 380, justifyContent: "center" }}>
+            <span className="ldc"><Pattee size={26} /></span>
+            <div className="ldr" style={{ width: "50%", height: 10, animationDelay: ".2s" }} />
+            <div className="ldr" style={{ width: "76%", height: 22, animationDelay: ".3s" }} />
+          </div>
+        </section>
+      )}
 
       <YourDay readings={data?.readings} />
+      {data && <MassDoor readings={data.readings} />}
+      <MysteriesDoor />
+      <WeekBeads />
+      <Doors />
+      <Together />
     </div>
   );
 }
