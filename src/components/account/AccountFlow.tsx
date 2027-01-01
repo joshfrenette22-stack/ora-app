@@ -14,14 +14,13 @@ import { PLATES, type PlateKey } from "@/lib/plates";
 import { sendWaitingPrayers } from "@/lib/prayers";
 import { supabase } from "@/lib/supabase";
 import { cacheName, getCachedName } from "@/lib/user";
+import { TERMS_VERSION } from "@/app/settings/blanks";
 
 const PROVIDERS = { apple: "Apple", google: "Google" } as const;
 type Provider = keyof typeof PROVIDERS;
 type Trouble = "exists" | "failed" | "signal" | "waiting" | "signout" | "wrong" | "taken" | "weak" | "mail";
 type Way = Provider | "email";
 
-/** The terms someone accepts when they create an account. Change the date when the terms change. */
-export const TERMS_VERSION = "2027-01-01";
 const TERMS_KEY = "pw-terms";
 const accepted = () => ({ terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() });
 

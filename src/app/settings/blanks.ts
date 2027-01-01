@@ -12,3 +12,6 @@ export const VERSION = "";
 
 /** Who made the engravings ([CREDIT]). */
 export const ENGRAVINGS_CREDIT = "";
+
+/** The day the terms last changed. Someone who creates an account accepts the terms of this day. */
+export const TERMS_VERSION = "2027-01-01";
