@@ -51,13 +51,18 @@ export function HourPages({ time, reginaCaeli, name, rosary }: { time: TimeOfDay
         const mid = el.scrollLeft + el.clientWidth / 2;
         let best = 0, gap = Infinity;
         Array.from(el.children).forEach((c, i) => {
-          const page = c as HTMLElement, g = Math.abs(page.offsetLeft + page.offsetWidth / 2 - mid);
+          const page = c as HTMLElement, off = page.offsetLeft + page.offsetWidth / 2 - mid, g = Math.abs(off);
           if (g < gap) { gap = g; best = i; }
+          // How far the page is from the middle, for the lean as it turns (today.css).
+          const d = Math.max(-1, Math.min(1, off / (page.offsetWidth || 1)));
+          page.style.setProperty("--d", d.toFixed(3));
+          page.style.setProperty("--a", Math.abs(d).toFixed(3));
         });
         setOn(best);
       });
     };
     el.addEventListener("scroll", follow, { passive: true });
+    follow();
     return () => { el.removeEventListener("scroll", follow); cancelAnimationFrame(frame); };
   }, [first]);
 

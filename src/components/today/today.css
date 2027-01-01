@@ -66,7 +66,70 @@
 .td-count { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 0 4px; }
 .td-count .num { font-family: var(--font-initial); color: var(--red); font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; word-break: normal; overflow-wrap: normal; }
 
+/* Your Day: a rule that fills as the four are prayed, and the close when all are. */
+.td-row { position: relative; }
+.td-progress { height: 2px; margin-top: -1.5px; }
+.td-progress i { display: block; height: 100%; background: var(--red); transform-origin: left; transition: transform .5s cubic-bezier(.2, .7, .2, 1); }
+.td-glory { display: flex; flex-direction: column; align-items: center; gap: 2px; margin-top: 14px; text-align: center; }
+.td-halo { position: relative; width: 76px; height: 76px; display: grid; place-items: center; color: var(--red); }
+.td-halo .rays { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* A candle to light for an intention. It burns until the day is over. */
+.td-candle { display: flex; flex-direction: column; align-items: center; gap: 6px; text-align: center; }
+.td-candle button { border: 0; background: none; padding: 6px 28px 0; color: var(--ink); min-height: 44px; }
+.td-candle svg { display: block; overflow: visible; }
+.td-flame { transform-origin: 30px 40px; transform: scale(0); opacity: 0; transition: transform .6s cubic-bezier(.3, 1.5, .5, 1), opacity .3s ease; }
+.td-glow { opacity: 0; transition: opacity 1s ease; }
+.td-candle[data-lit] .td-flame { transform: none; opacity: 1; }
+.td-candle[data-lit] .td-glow { opacity: 1; }
+
+.td-tile .td-arch img { transition: transform .35s ease; }
+.td-tile:active .td-arch img { transform: scale(1.12); }
+@media (hover: hover) { .td-tile:hover .td-arch img { transform: scale(1.08); } }
+.td-myst .n { transition: transform .25s ease; }
+.td-myst[aria-expanded="true"] .n { transform: scale(1.3); }
+.td-rise:empty { display: none; }
+
+/* Movement, for those who have not asked the phone for less of it. */
+@media (prefers-reduced-motion: no-preference) {
+  /* Each part of the page rises into place as it is reached. */
+  .td-rise { opacity: 0; transform: translateY(18px); transition: opacity .6s ease, transform .6s cubic-bezier(.2, .7, .2, 1); }
+  .td-rise[data-seen] { opacity: 1; transform: none; }
+  .td-rise[data-seen] .td-tile { animation: tdUp .5s cubic-bezier(.2, .7, .2, 1) backwards; animation-delay: calc(var(--i, 0) * 60ms + 80ms); }
+  .td-rise[data-seen] .td-bead i { animation: tdBead .45s cubic-bezier(.3, 1.5, .5, 1) backwards; animation-delay: calc(var(--i, 0) * 55ms + 120ms); }
+
+  /* The pages turn: each leans away as it leaves the middle. */
+  .td-page, .td-page:not([data-on]) {
+    transition: none; opacity: calc(1 - var(--a, 0) * .55);
+    transform: perspective(1100px) rotateY(calc(var(--d, 0) * -16deg)) scale(calc(1 - var(--a, 0) * .05));
+  }
+  .td-page[data-on] .td-arch img { animation: tdBreathe 16s ease-in-out infinite alternate; }
+  .td-ribbon { transform-origin: 50% 0; animation: tdDrop .7s cubic-bezier(.3, 1.4, .5, 1) .35s backwards, tdSway 5s ease-in-out 1.2s infinite; }
+  .td-plate-in { animation: tdPlate .9s ease both; }
+
+  /* A tick is stamped, and a red rule runs under its line. */
+  .td-fresh .ck svg { animation: tdStamp .45s cubic-bezier(.3, 1.5, .5, 1) both; }
+  .td-fresh::after { content: ""; position: absolute; left: 0; right: 0; bottom: -1px; height: 1.5px; background: var(--red); transform-origin: left; animation: tdSweep .8s ease-out both; }
+  .td-halo .rays { animation: tdTurn 40s linear infinite; }
+  .td-glory[data-burst] .td-halo { animation: tdBurst .9s cubic-bezier(.3, 1.4, .5, 1) both; }
+
+  .td-candle[data-lit] .td-flame > g { transform-origin: 30px 40px; animation: tdFlicker 2.6s ease-in-out infinite; }
+  .td-candle[data-lit] .td-glow { animation: tdGlow 3.2s ease-in-out infinite; }
+}
+@keyframes tdUp { from { opacity: 0; transform: translateY(14px); } }
+@keyframes tdBead { from { transform: scale(0); } }
+@keyframes tdBreathe { to { transform: scale(1.07); } }
+@keyframes tdDrop { from { transform: translateY(-130%); } }
+@keyframes tdSway { 0%, 100% { transform: rotate(0); } 25% { transform: rotate(2.2deg); } 75% { transform: rotate(-2.2deg); } }
+@keyframes tdPlate { from { opacity: 0; transform: scale(1.04); } }
+@keyframes tdStamp { 0% { transform: scale(2.6) rotate(-20deg); opacity: 0; } 60% { transform: scale(.88); opacity: 1; } 100% { transform: none; } }
+@keyframes tdSweep { 0% { transform: scaleX(0); opacity: 1; } 70% { transform: scaleX(1); opacity: 1; } 100% { transform: scaleX(1); opacity: 0; } }
+@keyframes tdTurn { to { transform: rotate(360deg); } }
+@keyframes tdBurst { from { transform: scale(.3); opacity: 0; } }
+@keyframes tdFlicker { 0%, 100% { transform: none; } 20% { transform: scale(1.04, .96) skewX(2deg); } 45% { transform: scale(.97, 1.05) skewX(-3deg); } 70% { transform: scale(1.03, .98) skewX(1.5deg); } }
+@keyframes tdGlow { 0%, 100% { opacity: 1; } 50% { opacity: .7; } }
+
 @media (prefers-reduced-motion: reduce) {
-  .td-page, .td-bead i, .td-tile, .td-myst-line { transition: none; }
+  .td-page, .td-bead i, .td-tile, .td-myst-line, .td-progress i, .td-flame, .td-glow, .td-tile .td-arch img, .td-myst .n { transition: none; }
   .td-page:not([data-on]) { transform: none; }
 }
