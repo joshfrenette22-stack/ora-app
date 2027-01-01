@@ -108,7 +108,7 @@ export function speak(text: string, opts: SpeakOptions = {}): boolean {
     };
     u.onboundary = (e: SpeechSynthesisEvent) => {
       // Highlight on word boundaries (some engines also fire sentence ones).
-      if (mine === talk && (e.name === "word" || e.name === undefined)) opts.onBoundary?.(parts[n].at + e.charIndex);
+      if (mine === talk && saying === u && (e.name === "word" || !e.name) && Number.isFinite(e.charIndex)) opts.onBoundary?.(parts[n].at + e.charIndex);
     };
     synth.speak(u);
     if (synth.paused) synth.resume();

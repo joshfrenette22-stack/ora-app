@@ -89,9 +89,6 @@ export interface Narration {
   playFromWord?: (i: number, word: number) => void;
 }
 
-/** lib/waveform.ts takes anything under this (of the peak, as drawn) for silence. */
-const QUIET = 0.12 ** 1.5;
-
 const SILENT: ReaderState = { status: "idle", index: 0, frac: 0, word: -1, loading: false, notice: null, envelope: null };
 
 /**
@@ -287,36 +284,14 @@ export function useNarration({
     reader.play(start, kept?.i === start ? kept.t : 0);
   }, []);
 
-  // A tap on a word. The voice's sound can be entered anywhere, so the place of the word
-  // in it is worked out the way the reader marks the word being said, turned about. The
-  // phone's own voice can only begin a passage again from its first word.
+  // Use the same clip clock as the moving word, including on a cold tap.
   const playFromWord = useCallback((i: number, word: number) => {
     const reader = readerRef.current;
-    const passage = setupRef.current.passages[i];
-    if (!reader || !passage) return;
-    const words = countWords(passage.text);
-    let seconds = 0;
-    if (word > 0 && words > 0) {
-      const now = reader.state;
-      const same = now.index === i && now.status !== "idle";
-      const frac = same ? reader.fracNow() : 0;
-      // Its true length once some of it has been heard; a fair guess before that.
-      const length = frac > 0.02 ? reader.placeNow() / frac : passage.text.length / (15 * setupRef.current.rate);
-      let from = 0, to = 1;
-      const wave = same ? now.envelope : null;
-      if (wave?.length) {
-        let s = 0, e = wave.length - 1;
-        while (s < e && wave[s] < QUIET) s++;
-        while (e > s && wave[e] < QUIET) e--;
-        from = s / wave.length;
-        to = (e + 1) / wave.length;
-      }
-      seconds = Math.max(0, (from + (Math.min(word, words - 1) / words) * (to - from)) * length - 0.16);
-    }
+    if (!reader || !setupRef.current.passages[i]) return;
     prayerCountedRef.current = false;
     finishedRef.current = false;
     keptRef.current = null;
-    reader.play(i, seconds);
+    reader.playWord(i, word);
   }, []);
 
   const pause = useCallback(() => readerRef.current?.pause(), []);

@@ -15,6 +15,7 @@ import { rest } from "./mp3";
 import { asSpoken } from "./spoken";
 import { allowSpeech, isSpeaking, isSpeechPaused, pauseSpeaking, resumeSpeaking, speak, stopSpeaking } from "./speech";
 import { waveOf, type Wave } from "./waveform";
+import { timings, type Timing } from "./wordTiming";
 import { wordIndexAtChar, wordStarts } from "./words";
 
 export interface Passage {
@@ -64,7 +65,7 @@ export interface ReaderEvents {
 interface Run { first: number; clips: Clip[]; starts: number[]; seconds: number; url: string }
 
 /** A passage being read by the device's own voice. */
-interface OwnVoice { since: number; heard: boolean; quiet: number; starts: number[]; exact: boolean }
+interface OwnVoice { since: number; pausedAt?: number; heard: boolean; quiet: number; starts: number[]; exact: boolean }
 
 const TICK_MS = 250;
 const REST = 0.5; // seconds between one passage and the next
@@ -107,7 +108,11 @@ export class Reader {
 
   private audio = new Audio();
   private clips = new Clips();
-  private waves = new Map<string, Wave | null>();
+  // Cache by clip identity. The same text can have different speeds or voices.
+  private maps = new WeakMap<Clip, Timing>();
+  private waves = new WeakMap<Clip, Promise<Wave | null>>();
+  private frame: number | undefined;
+  private lastPaint = 0;
   /** Goes up with every new start, so that what an earlier one left running is ignored. */
   private turn = 0;
   private run: Run | null = null;
@@ -147,6 +152,12 @@ export class Reader {
     this.begin(index, seconds);
   }
 
+  playWord(index: number, word: number) {
+    if (!this.setup.passages[index]) return;
+    this.afresh();
+    this.begin(index, 0, Math.max(0, word));
+  }
+
   pause() {
     if (this.state.status !== "playing") return;
     const waiting = this.state.loading;
@@ -156,7 +167,10 @@ export class Reader {
     if (waiting) this.turn++; // what was on the way starts again on resume
     this.unwatch();
     this.audio.pause();
-    if (this.own) pauseSpeaking();
+    if (this.own) {
+      this.own.pausedAt = Date.now();
+      pauseSpeaking();
+    }
   }
 
   resume() {
@@ -169,6 +183,10 @@ export class Reader {
       return;
     }
     if (this.own?.heard) {
+      if (this.own.pausedAt !== undefined) {
+        this.own.since += Date.now() - this.own.pausedAt;
+        this.own.pausedAt = undefined;
+      }
       resumeSpeaking();
       if (!isSpeechPaused() && isSpeaking()) {
         this.own.quiet = 0;
@@ -211,7 +229,6 @@ export class Reader {
     const upTo = this.run ? this.run.first + this.run.clips.length : index + 1;
     if (sameVoice && Array.from({ length: upTo - index }, (_, k) => index + k).every(same)) { this.fetchAhead(); return; }
 
-    if (!sameVoice) this.waves.clear();
     const seconds = sameVoice && same(index) ? this.placeNow() : 0;
     if (status === "playing") { this.begin(this.clamp(index), seconds); return; }
     this.silence();
@@ -247,7 +264,7 @@ export class Reader {
 
   // ── Getting a passage to sound ────────────────────────────────────────────
 
-  private begin(index: number, seconds: number) {
+  private begin(index: number, seconds: number, targetWord = 0) {
     const passage = this.setup.passages[index];
     const turn = this.silence();
     this.offset = seconds;
@@ -257,7 +274,17 @@ export class Reader {
 
     if (!this.setup.clipUrl) { this.useOwnVoice(index, turn); return; }
     const url = this.setup.clipUrl(passage.text);
-    if (this.clips.ready(url)) { this.join(index, turn); return; }
+    const playReady = (clip: Clip) => {
+      if (this.turn !== turn) return;
+      if (targetWord) {
+        const { starts } = this.map(clip, passage.text);
+        this.offset = Math.max(0, (starts[Math.min(targetWord, starts.length - 1)] ?? 0) - 0.035);
+        this.events.place(index, this.offset, true);
+      }
+      this.join(index, turn);
+    };
+    const ready = this.clips.ready(url);
+    if (ready && (!targetWord || this.maps.has(ready))) { playReady(ready); return; }
 
     // Nothing to play yet. Silence holds the phone's permission until there is.
     this.audio.loop = true;
@@ -270,7 +297,10 @@ export class Reader {
       (got) => {
         if (turn !== this.turn) return;
         if (got === "late") this.useOwnVoice(index, turn, "unreachable");
-        else this.join(index, turn);
+        else if (targetWord) {
+          // For an uncached passage resolve the tap against actual clip length.
+          void Promise.race([this.analyze(got, passage.text), later(1300)]).then(() => playReady(got));
+        } else playReady(got);
       },
       (error) => { if (turn === this.turn) this.useOwnVoice(index, turn, (error as ClipError).why); },
     );
@@ -296,7 +326,7 @@ export class Reader {
     this.run = { first, clips, starts, seconds, url };
     this.audio.loop = false;
     this.audio.src = url;
-    if (this.offset > 0 && this.offset < clips[0].seconds - 1) {
+    if (this.offset > 0 && this.offset < clips[0].seconds) {
       const to = this.offset;
       this.audio.addEventListener("loadedmetadata", () => { if (this.run?.url === url) this.audio.currentTime = to; }, { once: true });
     }
@@ -351,16 +381,15 @@ export class Reader {
       this.draw();
     }
     this.offset = at - run.starts[k];
-    this.keepPlace(false);
 
     const { text } = this.setup.passages[this.state.index] ?? { text: "" };
     const frac = Math.min(1, this.offset / run.clips[k].seconds);
-    // Clips open and close with a little silence: the words fill what's between. A short
-    // lead puts the mark on the word being said, not on the one before.
-    const { from = 0, to = 1 } = this.waves.get(text) ?? {};
-    const words = wordStarts(text).length;
-    const spoken = (frac + 0.18 / run.clips[k].seconds - from) / Math.max(0.02, to - from);
-    const word = Math.min(words - 1, Math.floor(Math.min(1, Math.max(0, spoken)) * words));
+    const timing = this.map(run.clips[k], text);
+    const word = this.offset >= timing.end ? -1 : wordIndexAtChar(timing.starts, this.offset);
+    // Paint immediately at a word boundary. Keep ordinary progress updates cheap.
+    if (!this.state.loading && this.state.word === word && Date.now() - this.lastPaint < 200) return;
+    this.lastPaint = Date.now();
+    this.keepPlace(false);
     if (this.offset > 12) this.passedOver = null;
     this.set({ frac, word, loading: false, notice: this.passedOver });
   }
@@ -429,7 +458,7 @@ export class Reader {
       onEnd: () => { if (mine()) this.goOn(index + 1); },
       onError: refused,
       onBoundary: (char) => {
-        if (!mine()) return;
+        if (!mine() || this.state.status !== "playing") return;
         began();
         own.exact = true;
         const word = wordIndexAtChar(own.starts, char);
@@ -480,9 +509,22 @@ export class Reader {
 
   private watch() {
     this.ticking ??= setInterval(() => this.tick(), TICK_MS);
+    // Media timeupdate can be 250 ms apart and skip short words. Sample
+    // currentTime while visible, keeping the background watchdog separate.
+    if (this.run && this.frame === undefined && typeof requestAnimationFrame === "function") {
+      let last = -Infinity;
+      const paint = (now: number) => {
+        if (this.frame === undefined) return;
+        this.frame = requestAnimationFrame(paint);
+        if (now - last >= 30) { last = now; this.follow(); }
+      };
+      this.frame = requestAnimationFrame(paint);
+    }
   }
 
   private unwatch() {
+    if (this.frame !== undefined) cancelAnimationFrame(this.frame);
+    this.frame = undefined;
     clearInterval(this.ticking);
     this.ticking = undefined;
     clearTimeout(this.slow);
@@ -571,7 +613,28 @@ export class Reader {
     return Math.max(0, Math.min(this.setup.passages.length - 1, index));
   }
 
-  /** Draw the passage's sound. Only for the eye, so it never holds anything up. */
+  private map(clip: Clip, text: string) {
+    let map = this.maps.get(clip);
+    if (!map) {
+      map = timings(asSpoken(text), clip.seconds);
+      this.maps.set(clip, map);
+    }
+    return map;
+  }
+
+  private analyze(clip: Clip, text: string) {
+    let job = this.waves.get(clip);
+    if (!job) {
+      job = waveOf(clip).then(wave => {
+        this.maps.set(clip, timings(asSpoken(text), clip.seconds, wave?.bounds));
+        return wave;
+      });
+      this.waves.set(clip, job);
+    }
+    return job;
+  }
+
+  /** Start playback without waiting for the waveform. */
   private draw() {
     const run = this.run, { index } = this.state;
     const text = this.setup.passages[index]?.text;
@@ -579,9 +642,7 @@ export class Reader {
     const show = (wave: Wave | null) => {
       if (this.run === run && this.state.index === index) this.set({ envelope: wave?.points ?? null });
     };
-    const drawn = this.waves.get(text);
-    if (drawn !== undefined) { show(drawn); return; }
-    void waveOf(run.clips[index - run.first]).then((wave) => { this.waves.set(text, wave); show(wave); });
+    void this.analyze(run.clips[index - run.first], text).then(show);
   }
 
   private set(change: Partial<ReaderState>) {

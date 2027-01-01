@@ -1,8 +1,10 @@
 // The shape of a clip's sound, for the moving wave and for keeping the marked word in step.
 
+import { speechBounds } from "./wordTiming";
 import type { Clip } from "./clips";
 
 export interface Wave {
+  bounds: ReturnType<typeof speechBounds>;
   /** Loudness, 0 to 1, about 30 times a second. */
   points: number[];
   /** Where the speaking starts and ends, as fractions of the clip. */
@@ -48,7 +50,7 @@ export async function waveOf(clip: Clip): Promise<Wave | null> {
     while (e > s && loud[e] / max < SILENT) e--;
     // Expand the range so syllables spike and pauses drop near zero: a lively,
     // speech-shaped wave rather than a flat band.
-    return { points: loud.map((v) => Math.max(0.03, Math.min(1, (v / max) ** 1.5))), from: s / n, to: (e + 1) / n };
+    return { bounds: speechBounds(audio, clip.seconds), points: loud.map((v) => Math.max(0.03, Math.min(1, (v / max) ** 1.5))), from: s / n, to: (e + 1) / n };
   } catch {
     return null;
   }
