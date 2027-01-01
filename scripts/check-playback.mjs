@@ -77,11 +77,13 @@ const {Reader}=await import('../src/lib/reader.ts');
 const words='One two three four five six seven eight nine ten. One two three four five six seven eight nine ten.';
 const count=words.split(/\s+/).length;
 const noop=()=>{};
+const syntheticFetch=globalThis.fetch;
 let live;
 function make(cloud=false,rate=1,text=words) {
   live?.close();
-  const setup={passages:[{id:'passage',text}],rate,loop:false,ahead:1,
-    clipUrl:cloud ? (()=>'/synthetic?speed='+rate) : null};
+  const passages=[text].flat().map((text,i)=>({id:String(i),text}));
+  const setup={passages,rate,loop:false,ahead:1,
+    clipUrl:cloud ? (t=>'/synthetic?speed='+rate+'&text='+encodeURIComponent(t)) : null};
   live=new Reader(setup,{change:noop,place:noop,passage:noop,finished:noop});
   return live;
 }
@@ -89,7 +91,7 @@ let failures=0, passed=0;
 async function test(name,f) {
   try{await f();console.log('PASS',name);passed++;}
   catch(e){console.error('FAIL',name,'—',e.message);failures++;}
-  finally{live?.close();live=null;intervals.clear();}
+  finally{live?.close();live=null;intervals.clear();globalThis.fetch=syntheticFetch;}
 }
 function boundary(u,idx){
   const b=[...u.text.matchAll(/\S+/g)][idx];
@@ -118,7 +120,114 @@ await test('real boundaries override estimates, preserve offsets, ignore old utt
   assert.equal(r.state.word,0);
   boundary(utterance,2);assert.equal(r.state.word,2);
 });
+await test('device jumps while idle, speaking and paused, then continues into the next passage',()=>{
+  const r=make(false,1,['A shew o’er the chapel. All kneel here.','The next prayer.']);
+  r.playWord(0,2);
+  assert.equal(utterance.text,'over the chapel. All kneel here.');
+  assert.equal(r.state.word,2);
+  boundary(utterance,1);assert.equal(r.state.word,3);
+  const old=utterance;
+  r.playWord(1,2);assert.equal(utterance.text,'prayer.');
+  boundary(old,3);old.onend();
+  assert.deepEqual([r.state.index,r.state.word],[1,2]);
+  r.pause();r.playWord(0,1);
+  assert.equal(utterance.text,'show over the chapel. All kneel here.');
+  assert.equal(r.state.status,'playing');
+  boundary(utterance,4);assert.equal(r.state.word,5);
+  r.playWord(0,1);assert.equal(r.state.word,1);
+  utterance.onend();
+  assert.equal(utterance.text,'The next prayer.');
+  assert.deepEqual([r.state.index,r.state.word],[1,0]);
+});
+await test('device estimates from the tapped word and excludes paused time',()=>{
+  const r=make();
+  r.playWord(0,13);step(750);
+  assert.equal(r.state.word,15);
+  r.pause();step(10000);r.resume();step(750);
+  assert.equal(r.state.word,17);
+  r.playWord(0,2);step(750);assert.equal(r.state.word,4);
+});
+await test('device keeps one offset across a long prayer split into several utterances',()=>{
+  const r=make(false,1,words.repeat(4).replaceAll('ten.One','ten. One'));
+  r.playWord(0,8);
+  const first=utterance;
+  const spoken=first.text.trim().split(/\s+/).length;
+  first.onend();
+  assert.notEqual(utterance,first);
+  boundary(utterance,2);
+  assert.equal(r.state.word,8+spoken+2);
+});
+await test('cloud refusal falls back to device speech at the chosen word',async()=>{
+  const r=make(true);
+  globalThis.fetch=async url=>{
+    assert.equal(new URL(url,'https://example.invalid').searchParams.get('text'),words);
+    return new Response(null,{status:429});
+  };
+  r.playWord(0,17);await drain();
+  assert.equal(utterance.text,'eight nine ten.');
+  boundary(utterance,1);assert.equal(r.state.word,18);
+});
+await test('a late clip cannot replace a newer tap or start playback while paused',async()=>{
+  const r=make(true,1,[words,words+' Amen.']);
+  const pending=Promise.withResolvers();
+  globalThis.fetch=url=>url.includes('Amen') ? syntheticFetch(url) : pending.promise;
+  r.playWord(0,17);
+  assert.equal(r.state.word,17);
+  r.playWord(1,2);await drain();
+  const source=Audio.current.src;
+  pending.resolve(await syntheticFetch('/synthetic?speed=1'));await drain();
+  assert.equal(Audio.current.src,source);
+  assert.deepEqual([r.state.index,r.state.word],[1,2]);
+  r.playWord(0,14);r.pause();await drain();
+  assert.equal(r.state.status,'paused');assert(Audio.current.paused);
+  r.resume();await drain();
+  assert(Audio.current.currentTime>7);
+  assert.deepEqual([r.state.index,r.state.word],[0,14]);
+});
+await test('a late voice probe keeps the tapped word when switching to device narration',async()=>{
+  const r=make(true);
+  r.playWord(0,16);
+  r.change({passages:[{id:'0',text:words}],clipUrl:null,rate:1,loop:false,ahead:1});
+  await drain();
+  assert.equal(utterance.text,'seven eight nine ten.');
+  assert.equal(r.state.word,16);
+  assert(Audio.current.paused);
+});
+await test('rapid taps on a single uncached passage reuse the full clip and only the latest plays',async()=>{
+  const r=make(true);
+  const urls=[];
+  globalThis.fetch=url=>{urls.push(url);return syntheticFetch(url);};
+  r.playWord(0,1);r.playWord(0,7);r.playWord(0,17);await drain();
+  assert.equal(urls.length,1);
+  assert.equal(new URL(urls[0],'https://example.invalid').searchParams.get('text'),words);
+  assert.equal(r.state.word,17);assert(Audio.current.currentTime>8);
+  const src=Audio.current.src;
+  Audio.current.dispatchEvent(new Event('ended'));
+  Audio.current.dispatchEvent(new Event('error'));
+  assert.equal(Audio.current.src,src);
+  assert.equal(r.state.status,'playing');
+});
 for(const rate of [1,1.5]){
+  await test(`cloud ${rate}× seeks forward, backward and across passages while playing or paused`,async()=>{
+    const r=make(true,rate,[words,words+' Amen.']);
+    const seek=async (index,word)=>{
+      r.playWord(index,word);
+      assert.deepEqual([r.state.status,r.state.index,r.state.word],['playing',index,word]);
+      await drain();
+      const t=Audio.current.currentTime;
+      Audio.current.at(t+.01);assert.equal(r.state.word,word);
+      Audio.current.at(t+.05);assert.equal(r.state.word,word);
+      return t;
+    };
+    const start=await seek(0,3);
+    const later=await seek(0,15);
+    assert(later>start);
+    r.pause();assert.equal(await seek(0,3),start);
+    await seek(1,8);
+    assert.equal(await seek(0,15),later);
+    assert.equal(await seek(0,15),later);
+    assert.equal(await seek(0,0),0);
+  });
   await test(`cloud ${rate}×, highlight holds or clears during internal silence and resumes`,async()=>{
     const r=make(true,rate); r.play(0);await drain();
     const duration=seconds(rate);

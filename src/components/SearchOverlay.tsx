@@ -5,7 +5,7 @@ import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { Ic, Pattee } from "./Missal";
 import { ContentsRow } from "@/app/pray/ContentsRow";
-import { ListenButton, useNarration, useRegisterNarration, type NarrationSegment } from "./PrayerPlayer";
+import { ListenButton, SpokenText, useNarration, useRegisterNarration, wordHandler, type NarrationSegment } from "./PrayerPlayer";
 import { PRAYER_CATALOG, type Prayer } from "@/data/prayers";
 import { markPrayed } from "@/lib/journey";
 
@@ -107,7 +107,9 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
             <div className="rule2" style={{ margin: "6px 22px 0", flexShrink: 0 }} />
             <div className="pw-scroll gut" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "22px 22px 28px" }}>
               <div style={{ display: "flex", flexDirection: "column", gap: 18 }}>
-                <p className="drop" style={{ fontSize: 20.5, whiteSpace: "pre-line" }}>{reading.text}</p>
+                <SpokenText className="drop" text={reading.text} active={narration.status !== "idle"}
+                  wordIndex={narration.wordIndex} onWord={wordHandler(narration, 0)}
+                  style={{ fontSize: 20.5, whiteSpace: "pre-line" }} />
                 <ListenButton narration={narration} label={`Pray ${reading.title} aloud`} />
               </div>
             </div>

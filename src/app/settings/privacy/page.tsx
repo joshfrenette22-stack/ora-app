@@ -46,7 +46,7 @@ export default function PrivacyPage() {
 
       <section style={GROUP}>
         <h2 className="caps red" style={{ margin: 0, fontSize: 14 }}>Sent to others</h2>
-        <Kept what="Words to be read aloud">When you tap Listen, the text of the prayer or reading goes to the voice service. Nothing about you goes with it.</Kept>
+        <Kept what="Words to be read aloud">When you tap Listen or a word to start reading aloud, the text of the prayer or reading goes to the voice service. Nothing about you goes with it.</Kept>
         <Kept what="Reminders">These are made in your phone&rsquo;s own calendar. The app does not see it.</Kept>
       </section>
 

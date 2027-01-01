@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Divider, Ic } from "@/components/Missal";
-import { SpokenText, useNarration, useRegisterNarration, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
+import { SpokenText, useNarration, useRegisterNarration, wordHandler, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
 import { readingSpeech } from "@/lib/narration";
 import type { DailyReadings, MassPart } from "@/lib/readings";
@@ -46,7 +46,7 @@ function ReadingText({ part, narration, reflect }: { part: MassPart; narration: 
   // Word bookkeeping: the spoken segment reads
   // "<title>. <greeting> <intro> <refrain> <body> <acclamation>", so each block
   // starts where the blocks above it end. Keep these in step with `segments`.
-  const speaking = narration.status !== "idle";
+  const speaking = narration.status !== "idle" && narration.current?.id === part.id;
   const titleWords = countWords(reading.title);
   const greetingWords = reading.greeting ? countWords(reading.greeting.say) : 0;
   const introWords = reading.intro ? countWords(reading.intro) : 0;
@@ -57,12 +57,12 @@ function ReadingText({ part, narration, reflect }: { part: MassPart; narration: 
   const refrainOffset = introOffset + introWords;
   const bodyOffset = refrainOffset + refrainWords;
   const acclamationOffset = bodyOffset + countWords(reading.body);
-  const spoken = { active: speaking, wordIndex: narration.wordIndex };
+  const spoken = { active: speaking, wordIndex: narration.wordIndex, onWord: wordHandler(narration, part.id) };
 
   return (
     <article aria-label={reading.title} style={{ display: "flex", flexDirection: "column", gap: isPsalm ? 12 : 10 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 10 }}>
-        <h2 className="h2">{reading.title}</h2>
+        <h2 className="h2"><SpokenText as="span" text={reading.title} {...spoken} /></h2>
         <span className="red" style={{ fontWeight: 600 }}>{dashed(reading.cite)}</span>
       </div>
 

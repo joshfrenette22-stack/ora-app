@@ -65,7 +65,7 @@ export interface ReaderEvents {
 interface Run { first: number; clips: Clip[]; starts: number[]; seconds: number; url: string }
 
 /** A passage being read by the device's own voice. */
-interface OwnVoice { since: number; pausedAt?: number; heard: boolean; quiet: number; starts: number[]; exact: boolean }
+interface OwnVoice { since: number; pausedAt?: number; heard: boolean; quiet: number; starts: number[]; first: number; exact: boolean }
 
 const TICK_MS = 250;
 const REST = 0.5; // seconds between one passage and the next
@@ -136,8 +136,9 @@ export class Reader {
   constructor(private setup: ReaderSetup, private events: ReaderEvents) {
     const a = this.audio;
     a.preload = "auto";
-    a.addEventListener("ended", () => this.runEnded());
-    a.addEventListener("error", () => { if (this.run && this.state.status === "playing") this.runFailed(); });
+    // A rapid tap can replace the audio source before its last event is delivered.
+    a.addEventListener("ended", () => { if (a.ended) this.runEnded(); });
+    a.addEventListener("error", () => { if (a.error && this.run && this.state.status === "playing") this.runFailed(); });
     a.addEventListener("timeupdate", () => this.follow());
     a.addEventListener("pause", () => this.stoppedByDevice());
     a.addEventListener("playing", () => this.startedByDevice());
@@ -153,9 +154,10 @@ export class Reader {
   }
 
   playWord(index: number, word: number) {
-    if (!this.setup.passages[index]) return;
+    const passage = this.setup.passages[index];
+    if (!passage || !Number.isInteger(word) || word < 0 || word >= wordStarts(passage.text).length) return;
     this.afresh();
-    this.begin(index, 0, Math.max(0, word));
+    this.begin(index, 0, word);
   }
 
   pause() {
@@ -195,7 +197,9 @@ export class Reader {
         return;
       }
     }
-    this.begin(this.state.index, this.offset);
+    // The listener may have paused while the selected clip was loading, or
+    // the device may have discarded its paused utterance.
+    this.begin(this.state.index, this.offset, this.state.word);
   }
 
   private afresh() {
@@ -230,10 +234,12 @@ export class Reader {
     if (sameVoice && Array.from({ length: upTo - index }, (_, k) => index + k).every(same)) { this.fetchAhead(); return; }
 
     const seconds = sameVoice && same(index) ? this.placeNow() : 0;
-    if (status === "playing") { this.begin(this.clamp(index), seconds); return; }
+    // The initial voice probe can resolve after a listener taps a word.
+    const word = same(index) ? this.state.word : -1;
+    if (status === "playing") { this.begin(this.clamp(index), seconds, word); return; }
     this.silence();
     this.offset = seconds;
-    this.set({ index: this.clamp(index), envelope: null });
+    this.set({ index: this.clamp(index), word, envelope: null });
   }
 
   /** The app is in sight again. */
@@ -264,27 +270,19 @@ export class Reader {
 
   // ── Getting a passage to sound ────────────────────────────────────────────
 
-  private begin(index: number, seconds: number, targetWord = 0) {
+  private begin(index: number, seconds: number, targetWord = -1) {
     const passage = this.setup.passages[index];
     const turn = this.silence();
     this.offset = seconds;
-    this.set({ status: "playing", loading: true, envelope: null, frac: 0, word: -1 });
-    this.arrive(index);
+    // Mark the tapped word immediately, including during a cold download.
+    this.set({ status: "playing", index, loading: true, envelope: null, frac: 0, word: targetWord });
+    this.events.passage(index);
     this.events.place(index, seconds, true);
 
     if (!this.setup.clipUrl) { this.useOwnVoice(index, turn); return; }
     const url = this.setup.clipUrl(passage.text);
-    const playReady = (clip: Clip) => {
-      if (this.turn !== turn) return;
-      if (targetWord) {
-        const { starts } = this.map(clip, passage.text);
-        this.offset = Math.max(0, (starts[Math.min(targetWord, starts.length - 1)] ?? 0) - 0.035);
-        this.events.place(index, this.offset, true);
-      }
-      this.join(index, turn);
-    };
     const ready = this.clips.ready(url);
-    if (ready && (!targetWord || this.maps.has(ready))) { playReady(ready); return; }
+    if (ready && (targetWord <= 0 || this.maps.has(ready))) { this.playReady(index, turn, ready); return; }
 
     // Nothing to play yet. Silence holds the phone's permission until there is.
     this.audio.loop = true;
@@ -297,13 +295,27 @@ export class Reader {
       (got) => {
         if (turn !== this.turn) return;
         if (got === "late") this.useOwnVoice(index, turn, "unreachable");
-        else if (targetWord) {
-          // For an uncached passage resolve the tap against actual clip length.
-          void Promise.race([this.analyze(got, passage.text), later(1300)]).then(() => playReady(got));
-        } else playReady(got);
+        else this.playReady(index, turn, got);
       },
       (error) => { if (turn === this.turn) this.useOwnVoice(index, turn, (error as ClipError).why); },
     );
+  }
+
+  /** Always request the original passage. Seek within it locally, including after a retry. */
+  private playReady(index: number, turn: number, clip: Clip) {
+    if (turn !== this.turn) return;
+    const target = this.state.word;
+    if (target <= 0) { this.join(index, turn); return; }
+    const text = this.setup.passages[index].text;
+    const seek = () => {
+      if (turn !== this.turn) return;
+      const { starts } = this.map(clip, text);
+      this.offset = Math.max(0, (starts[target] ?? 0) - 0.035);
+      this.events.place(index, this.offset, true);
+      this.join(index, turn);
+    };
+    if (this.maps.has(clip)) seek();
+    else void Promise.race([this.analyze(clip, text), later(1300)]).then(seek);
   }
 
   /** Join the clips that are ready from here on, and play them as one sound. */
@@ -386,6 +398,8 @@ export class Reader {
     const frac = Math.min(1, this.offset / run.clips[k].seconds);
     const timing = this.map(run.clips[k], text);
     const word = this.offset >= timing.end ? -1 : wordIndexAtChar(timing.starts, this.offset);
+    // Don't flash the preceding word during the 35 ms lead-in to a tapped word.
+    if (this.state.loading && this.state.word >= 0 && this.offset < timing.starts[this.state.word]) return;
     // Paint immediately at a word boundary. Keep ordinary progress updates cheap.
     if (!this.state.loading && this.state.word === word && Date.now() - this.lastPaint < 200) return;
     this.lastPaint = Date.now();
@@ -416,7 +430,7 @@ export class Reader {
     const { index } = this.state;
     if (run.clips.length > 1) {
       this.alone = true;
-      this.begin(index, this.offset);
+      this.begin(index, this.offset, this.state.word);
     } else {
       this.failedAt = index;
       this.useOwnVoice(index, this.silence(), "broken");
@@ -439,7 +453,12 @@ export class Reader {
     this.audio.pause();
     this.audio.loop = false;
     const text = asSpoken(this.setup.passages[index].text);
-    const own: OwnVoice = { since: Date.now(), heard: false, quiet: 0, starts: wordStarts(text), exact: false };
+    // Device voices cannot seek. Speak the suffix, keeping boundary indices
+    // relative to the original passage even when asSpoken changed a spelling.
+    const starts = wordStarts(text);
+    const first = Math.max(0, this.state.word);
+    const startChar = starts[first] ?? 0;
+    const own: OwnVoice = { since: Date.now(), heard: false, quiet: 0, starts, first, exact: false };
     this.own = own;
     this.set({ notice: !why ? null : why === "limit" ? NOTICE.limit : NOTICE.own });
     const mine = () => turn === this.turn && this.own === own;
@@ -448,11 +467,11 @@ export class Reader {
       own.heard = true;
       own.since = Date.now();
       this.missed = 0;
-      this.set({ loading: false });
+      this.set({ loading: false, word: first, frac: first / Math.max(1, starts.length) });
     };
     const refused = () => { if (mine()) void this.neitherVoice(index, turn, why); };
     this.watch();
-    const speaking = speak(text, {
+    const speaking = speak(text.slice(startChar), {
       rate: this.setup.rate,
       onStart: () => { if (mine()) began(); },
       onEnd: () => { if (mine()) this.goOn(index + 1); },
@@ -461,7 +480,7 @@ export class Reader {
         if (!mine() || this.state.status !== "playing") return;
         began();
         own.exact = true;
-        const word = wordIndexAtChar(own.starts, char);
+        const word = wordIndexAtChar(own.starts, startChar + char);
         this.set({ word, frac: Math.min(1, (word + 1) / own.starts.length) });
       },
     });
@@ -483,7 +502,7 @@ export class Reader {
       do {
         const got = await Promise.race([this.clips.get(url).catch(() => null), later(end - Date.now())]);
         if (turn !== this.turn) return;
-        if (got && got !== "late") { this.join(index, turn); return; }
+        if (got && got !== "late") { this.playReady(index, turn, got); return; }
         if (!got) await later(1000);
         if (turn !== this.turn) return;
         // A lost connection may come back. A voice that failed this often won't.
@@ -557,8 +576,8 @@ export class Reader {
     if (own.exact) return;
     // No word from the device on where it is: about 160 words a minute.
     const words = own.starts.length;
-    const frac = Math.min(0.98, ((Date.now() - own.since) / 60_000) * 160 * this.setup.rate / Math.max(1, words));
-    this.set({ frac, word: Math.min(words - 1, Math.floor(frac * words)) });
+    const position = own.first + ((Date.now() - own.since) / 60_000) * 160 * this.setup.rate;
+    this.set({ frac: Math.min(1, position / Math.max(1, words)), word: Math.min(words - 1, Math.floor(position)) });
   }
 
   /** The device stopped the sound itself: a call, another app, headphones pulled out. */
