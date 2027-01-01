@@ -124,6 +124,28 @@ try{
     assert.deepEqual(await page.evaluate(()=>window.newsChoices),[]);
     assert.equal(await page.evaluate(()=>window.scheduled.length),0);
     await shot('01-today');
+    // Exercise the same clearance on a flush screen, an inset screen and
+    // a phone with a three-button system bar. Never leave a test override.
+    for (const inset of [0,20,48]) {
+      const layout=await page.evaluate(bottom=>{
+        const root=document.documentElement;
+        root.style.setProperty('--pw-tab-inset',bottom+'px');
+        try {
+          const nav=document.querySelector('.pw-bottomnav');
+          const bar=nav.getBoundingClientRect();
+          const tabs=Array.from(nav.querySelectorAll('a'),tab=>{
+            const rect=tab.getBoundingClientRect();
+            const label=tab.querySelector('.pw-navlabel').getBoundingClientRect();
+            return rect.height>=44 && rect.width>=44 && label.right<=rect.right &&
+              label.left>=rect.left && Math.abs(innerHeight-label.bottom-bottom-5)<1 &&
+              tab.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
+          });
+          return {tabs,flush:bar.bottom===innerHeight,
+            clear:Math.abs(parseFloat(getComputedStyle(document.querySelector('.pw-scroll')).paddingBottom)-bar.height)<1};
+        } finally {root.style.removeProperty('--pw-tab-inset');}
+      },inset);
+      assert.deepEqual(layout,{tabs:[true,true,true,true],flush:true,clear:true},name+' bottom menu at '+inset+'px');
+    }
     await page.waitForFunction(()=>window.book.days.length===2);
     const book=await page.evaluate(()=>window.book);
     assert.equal(book.requests.length,4);

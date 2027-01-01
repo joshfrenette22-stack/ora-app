@@ -7,6 +7,26 @@ export function adaptMobileUI(edit) {
   const readings = 'src/app/readings/parts.tsx';
   const player = 'src/components/PrayerPlayer.tsx';
 
+  // Keep the tab row, the end of the page and the collapsed player aligned
+  // from the first paint. Only the iOS WebView has the extra home-indicator
+  // margin. Android needs its entire inset for three-button navigation.
+  const shell = 'src/components/AppShell.tsx';
+  const css = 'src/app/globals.css';
+  edit(css, '.pw-bottomnav { display: none; }', `.pw-bottomnav { display: none; }
+:root {
+  --pw-tab-row: 65px;
+  --pw-tab-inset: env(safe-area-inset-bottom, 0px);
+  --pw-tab-height: calc(var(--pw-tab-row) + 1px + var(--pw-tab-inset));
+}
+@supports (-webkit-touch-callout: none) {
+  :root { --pw-tab-inset: min(20px, env(safe-area-inset-bottom, 0px)); }
+}`);
+  edit(shell, 'paddingBottom: "env(safe-area-inset-bottom, 0px)"', 'paddingBottom: "var(--pw-tab-inset)"');
+  edit(shell, 'height: 69, display: "flex"', 'height: "var(--pw-tab-row)", display: "flex"');
+  edit(shell, 'paddingBottom: 9, color: on', 'paddingBottom: 5, color: on');
+  edit(css, 'calc(70px + env(safe-area-inset-bottom, 0px))', 'var(--pw-tab-height)');
+  edit(player, 'calc(80px + env(safe-area-inset-bottom, 0px))', 'calc(var(--pw-tab-height) + 10px)');
+
   // Some Android fonts have neither liturgical glyph. Keep the marks
   // readable everywhere, and give screen readers the full words.
   edit(missal, 'export function Versicle(', `export function PrayerMark({ response = false }: { response?: boolean }) {
