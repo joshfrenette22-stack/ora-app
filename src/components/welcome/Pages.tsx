@@ -178,14 +178,14 @@ export function TourOffer({ onYes, onNo }: { onYes: () => void; onNo: () => void
   return (
     <Framed label="Before you begin: a short tour" gap={14} sized foot={
       <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
-        <button className="btn" onClick={onYes}>Show me round</button>
+        <button className="btn" onClick={onYes}>Show me around</button>
         <button className="btn btn2" onClick={onNo}>Not now</button>
         <p className="rub" style={{ textAlign: "center", fontSize: 16.5 }}>You can take the tour later from Settings.</p>
       </div>
     }>
       <div className="caps red" style={{ textAlign: "center" }}>Before you begin</div>
       <Plate name="lectern" frame={false} width={150} height={150} alt="Engraving of an open book on a lectern before the rising sun" style={{ alignSelf: "center", marginTop: 6 }} />
-      <h1 className="h1 pw-h1-32" style={{ textAlign: "center" }}>Shall I show you round the book?</h1>
+      <h1 className="h1 pw-h1-32" style={{ textAlign: "center" }}>Shall I show you around the book?</h1>
       <p style={{ textAlign: "center" }}>Six short notes, one on each part. It takes under a minute.</p>
       <div style={{ width: 150, alignSelf: "center" }}><Divider /></div>
       <div>
