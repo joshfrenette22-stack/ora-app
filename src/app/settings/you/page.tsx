@@ -1,11 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
-import type { User } from "@supabase/supabase-js";
-import { stopCarrying } from "@/lib/carry";
-import { sendWaitingPrayers } from "@/lib/prayers";
-import { supabase } from "@/lib/supabase";
-import { cacheName, getCachedName } from "@/lib/user";
+import { AccountFlow, AccountRow, cameBack } from "@/components/account/AccountFlow";
 import Link from "next/link";
 import { AnotherPhone } from "@/components/CarryCode";
 import { NameField } from "@/components/NameField";
@@ -28,149 +24,14 @@ function PageRow({ href, name, detail }: { href: string; name: string; detail: s
   );
 }
 
-const PROVIDERS = { google: "Google", apple: "Apple" } as const;
-type Provider = keyof typeof PROVIDERS;
-
-// Supabase advertises enabled providers publicly. Don't send someone to a
-// provider that isn't configured, or block the rest of Settings while offline.
-async function availableProviders(): Promise<Provider[]> {
-  const response = await fetch(new URL("/auth/v1/settings", process.env.NEXT_PUBLIC_SUPABASE_URL!), {
-    headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY! },
-    cache: "no-store",
-  });
-  if (!response.ok) return [];
-  const { external } = await response.json();
-  return (Object.keys(PROVIDERS) as Provider[]).filter((key) => external?.[key] === true);
-}
-
-function Account({ refreshName }: { refreshName: () => void }) {
-  const [enabled, setEnabled] = useState<Provider[]>([]);
-  const [user, setUser] = useState<User | null | undefined>(undefined);
-  const [existing, setExisting] = useState(false);
-  const [busy, setBusy] = useState(false);
-  const [message, setMessage] = useState("");
-
-  useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
-    let active = true;
-    const check = () => { void availableProviders().then((list) => { if (active) setEnabled(list); }).catch(() => {}); };
-    check();
-    window.addEventListener("online", check);
-    const { data } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (active) setUser(session?.user ?? null);
-    });
-    // The browser client exchanges the one-use PKCE code on initialization.
-    void supabase.auth.initialize().then(({ error }) => {
-      if (!active || !error) return;
-      const details = "details" in error ? error.details : null;
-      const taken = details && typeof details === "object" && "code" in details && details.code === "identity_already_exists";
-      setExisting(Boolean(taken));
-      setMessage(taken ? "That account already exists. Sign in below." : "Sign-in did not finish. Please try again.");
-      window.history.replaceState(window.history.state, "", "/settings/you");
-    });
-    return () => {
-      active = false;
-      window.removeEventListener("online", check);
-      data.subscription.unsubscribe();
-    };
-  }, []);
-
-  const accountId = user && !user.is_anonymous ? user.id : null;
-  useEffect(() => {
-    if (!accountId) return;
-    let active = true;
-    const before = getCachedName();
-    void supabase.from("profiles").select("display_name").eq("id", accountId).maybeSingle()
-      .then(({ data, error }) => {
-        if (!active || error || before !== getCachedName()) return;
-        const name = data?.display_name ?? null;
-        if (name === before) return;
-        cacheName(name);
-        refreshName();
-      });
-    return () => { active = false; };
-  }, [accountId, refreshName]);
-
-  async function synced() {
-    if (await sendWaitingPrayers()) return true;
-    setBusy(false);
-    setMessage("Some prayers are waiting for a signal. Please try again in a moment.");
-    return false;
-  }
-
-  async function enter(provider: Provider) {
-    setBusy(true);
-    setMessage("");
-    try {
-      if (!await synced()) return;
-      const { data, error } = await supabase.auth.getSession();
-      if (error || !navigator.onLine) throw new Error("offline");
-      const options = { redirectTo: new URL("/settings/you", window.location.origin).href };
-      // New accounts keep the guest's UUID, profile and prayer count.
-      const result = data.session?.user.is_anonymous && !existing
-        ? await supabase.auth.linkIdentity({ provider, options })
-        : await supabase.auth.signInWithOAuth({ provider, options });
-      if (result.error || !result.data.url) throw new Error("sign-in");
-    } catch {
-      setBusy(false);
-      setMessage(navigator.onLine ? "Sign-in did not finish. Please try again." : "That needs a signal. Try again in a moment.");
-    }
-  }
-
-  async function leave() {
-    setBusy(true);
-    try {
-      if (!await synced()) return;
-      const { error } = await supabase.auth.signOut({ scope: "local" });
-      if (error) throw error;
-      await stopCarrying(false);
-      cacheName(null);
-      refreshName();
-      setExisting(false);
-      setMessage("Signed out on this phone.");
-    } catch {
-      setMessage("Could not sign out. Please try again.");
-    } finally {
-      setBusy(false);
-    }
-  }
-
-  if (user === undefined || (!accountId && !enabled.length && !message)) return null;
-  return (
-    <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <div className="hr"><h2 className="caps" style={HEAD}>Your account</h2></div>
-      {accountId ? (
-        <>
-          <p className="soft">Signed in{user?.email ? ` as ${user.email}` : ""}. Signing out disconnects this phone from your code. Your streak, playlist and Confession marks stay on this phone.</p>
-          <button type="button" className="btn btn2" onClick={leave} disabled={busy}>Sign out</button>
-        </>
-      ) : (
-        <>
-          {user?.is_anonymous ? (
-            <>
-              <p className="soft">{existing ? "Guest prayers won’t move to an existing account. Your marks, streak and playlist stay on this phone." : "Create an account to keep your name and prayer count."}</p>
-              <button type="button" className="row" disabled={busy} onClick={() => { setExisting(!existing); setMessage(""); }}>
-                {existing ? "Create a new account instead" : "I already have an account"}
-              </button>
-            </>
-          ) : <p className="soft">Sign in or create an account. You can also keep praying without one.</p>}
-          {enabled.map((provider) => (
-            <button key={provider} type="button" className="btn btn2" disabled={busy} onClick={() => enter(provider)}>
-              Continue with {PROVIDERS[provider]}
-            </button>
-          ))}
-        </>
-      )}
-      {message && <p role="status" className="rub">{message}</p>}
-    </section>
-  );
-}
-
 /** Your streak, other phone and data (design/boards/YourPrayer.html). */
 export default function YouPage() {
   const [nameVersion, setNameVersion] = useState(0);
   const refreshName = useCallback(() => setNameVersion((v) => v + 1), []);
   const [refreshing, setRefreshing] = useState(false);
+  const [arrived, setArrived] = useState(false);
+  // eslint-disable-next-line react-hooks/set-state-in-effect
+  useEffect(() => { if (cameBack()) setArrived(true); }, []);
   const through = useSyncExternalStore(onKeptChange, keptThrough, () => null);
   // Counted in the browser: the days prayed are kept on the phone.
   const streak = useSyncExternalStore<number | null>(onJourneyChange, getStreak, () => null);
@@ -185,6 +46,16 @@ export default function YouPage() {
     window.location.replace(`/?_r=${Date.now()}`);
   }
 
+  // Apple or Google sends the phone back to this page: the sign-in screens take it from there.
+  if (arrived) {
+    return (
+      <div className="gut set-page">
+        <AccountFlow onName={refreshName} />
+        <button type="button" className="btn btn2" onClick={() => setArrived(false)}>Back to You</button>
+      </div>
+    );
+  }
+
   return (
     <div className="gut set-page">
       <section style={{ display: "flex", flexDirection: "column" }}>
@@ -197,12 +68,13 @@ export default function YouPage() {
         </div>
       </section>
 
-      <Account refreshName={refreshName} />
+      <AccountRow onName={refreshName} />
       <AnotherPhone />
 
       <section>
         <div className="hr"><h2 className="caps" style={{ ...HEAD, textAlign: "center" }}>About the book</h2></div>
         <PageRow href="/settings/privacy" name="Privacy" detail="What is kept, and where" />
+        <PageRow href="/settings/terms" name="Terms" detail="For an account" />
         <PageRow href="/settings/about" name="About and sources" detail="The texts" />
         <PageRow href="/settings/contact" name="Write to us" detail="A wrong text, an idea" />
       </section>

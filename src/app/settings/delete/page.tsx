@@ -112,7 +112,7 @@ export default function DeletePage() {
               <h1 className="h1" role="status" style={{ textAlign: "center" }}>
                 {state === "account" ? "It is deleted." : state === "guest" ? "Your guest data is deleted." : "Your app data is cleared on this phone."}
               </h1>
-              {state !== "account" && <Link className="btn btn2" href="/settings/you">Sign in to delete an account</Link>}
+              {state !== "account" && <Link className="btn btn2" href="/settings/account">Sign in to delete an account</Link>}
               <Link className="btn btn2" href="/">Today</Link>
             </>
           ) : (
@@ -127,7 +127,7 @@ export default function DeletePage() {
                 {mark}<span>Your streak, playlist and Confession marks, on this phone</span>
               </div>
               <button type="button" className="btn" onClick={deleteEverything} style={{ width: "100%" }}>{action}</button>
-              {!account && <Link className="btn btn2" href="/settings/you">Sign in to delete an account</Link>}
+              {!account && <Link className="btn btn2" href="/settings/account">Sign in to delete an account</Link>}
               <Link className="btn btn2" href="/settings/you">Keep it</Link>
               {said && <p role="alert" className="rub" style={{ fontSize: 17, textAlign: "center" }}>{said}</p>}
             </>
