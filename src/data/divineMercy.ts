@@ -2,13 +2,21 @@
 // Hail Mary and the Creed; five decades of one large bead and ten small ones; and the
 // closing prayer three times. The order is the one the shrine gives (thedivinemercy.org).
 // Its optional opening and closing prayers are left out.
+//
+// The words of the chaplet are translated for this app from the Polish of Saint Faustina:
+//   "Ojcze Przedwieczny, ofiaruję Ci Ciało i Krew, Duszę i Bóstwo najmilszego Syna Twojego,
+//    a Pana naszego Jezusa Chrystusa, na przebłaganie za grzechy nasze i całego świata."
+//   "Dla Jego bolesnej męki miej miłosierdzie dla nas i całego świata."
+//   "Święty Boże, Święty Mocny, Święty Nieśmiertelny, zmiłuj się nad nami i nad całym światem."
+//   "Jezu, ufam Tobie."
+// They are not taken from the English edition of the Diary.
 
 import { ROSARY_PRAYERS } from "./content";
 import { beadStep, type BeadStep } from "@/lib/beads";
 
-const ETERNAL_FATHER = "Eternal Father, I offer thee the Body and Blood, Soul and Divinity of thy dearly beloved Son, our Lord Jesus Christ, in atonement for our sins and those of the whole world.";
-const PASSION = "For the sake of his sorrowful Passion, have mercy on us and on the whole world.";
-const HOLY_GOD = "Holy God, Holy Mighty One, Holy Immortal One, have mercy on us and on the whole world.";
+const ETERNAL_FATHER = "Eternal Father, I offer thee the Body and Blood, the Soul and Godhead of thy most beloved Son, our Lord Jesus Christ, in propitiation for our sins and for those of all the world.";
+const PASSION = "For the sake of his painful Passion, have mercy on us and on all the world.";
+const HOLY_GOD = "Holy God, Holy Strong One, Holy Immortal One, have mercy on us and on all the world.";
 const ORDINALS = ["First", "Second", "Third", "Fourth", "Fifth"];
 
 export const DIVINE_MERCY_STEPS: BeadStep[] = [
@@ -21,5 +29,5 @@ export const DIVINE_MERCY_STEPS: BeadStep[] = [
     ...Array.from({ length: 10 }, (_, n) => beadStep(`Decade ${i + 1} of 5`, `Bead ${n + 1} of 10`, PASSION)),
   ]),
   ...[1, 2, 3].map((n) => beadStep("Closing prayer", `${n} of 3`, HOLY_GOD)),
-  beadStep("Closing prayer", "To end", "Jesus, I trust in you."),
+  beadStep("Closing prayer", "To end", "Jesus, I trust in thee."),
 ];

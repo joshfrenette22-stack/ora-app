@@ -22,7 +22,7 @@ const SECTIONS: { label: string; sub: string; href: string; terms?: string }[] =
   { label: "Devotions", sub: "Chaplets & prayers", href: "/devotions", terms: "angelus divine mercy michael memorare" },
   { label: "Divine Mercy Chaplet", sub: "Five decades, in silence or read aloud", href: "/divine-mercy", terms: "faustina three o'clock" },
   { label: "Chaplet of the Holy Face", sub: "Bead by bead, silent or read aloud", href: "/holy-face", terms: "chaplet reparation" },
-  { label: "Prayers for Protection", sub: "St. Michael · two litanies", href: "/protection", terms: "protection spiritual warfare precious blood humility guardian angel" },
+  { label: "Prayers for Protection", sub: "St. Michael · Psalm 90", href: "/protection", terms: "protection spiritual warfare psalm 90 humility guardian angel" },
   { label: "The Practice of the Love of Jesus Christ", sub: "St. Alphonsus · audiobook", href: "/practice-love", terms: "liguori audiobook book" },
   { label: "Confession", sub: "Examination of conscience", href: "/confession", terms: "examen sins penance reconciliation" },
   { label: "Settings", sub: "Voice, speed & display", href: "/settings", terms: "voice night mode speed" },

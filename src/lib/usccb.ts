@@ -116,7 +116,7 @@ export function parseUsccbHtml(html: string, date: string): DailyReadings | null
     const body = htmlToText(bodyEl.innerHTML);
     if (!body) continue;
 
-    // …plus the Order of Mass frame ("A reading from …" / "The word of the Lord.").
+    // …plus the Order of Mass frame ("The Lesson from …" / "Thanks be to God.").
     const reading: Reading = {
       label: TITLES[section],
       cite,

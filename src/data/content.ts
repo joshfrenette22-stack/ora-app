@@ -53,7 +53,8 @@ export const MYSTERY_SETS = {
 
 export const ROSARY_PRAYERS = {
   signCross: "In the name of the Father, and of the Son, and of the Holy Spirit. Amen.",
-  creed: "I believe in God, the Father almighty, Creator of heaven and earth; and in Jesus Christ, his only Son, our Lord, who was conceived by the Holy Spirit, born of the Virgin Mary, suffered under Pontius Pilate, was crucified, died, and was buried. He descended into hell; on the third day he rose again from the dead; he ascended into heaven, and is seated at the right hand of God the Father almighty; from thence he shall come to judge the living and the dead. I believe in the Holy Spirit, the holy catholic Church, the communion of saints, the forgiveness of sins, the resurrection of the body, and life everlasting. Amen.",
+  // The Creed as printed in A Manual of Prayers for the Use of the Catholic Laity (1888), pp. 34-35.
+  creed: "I believe in God, the Father Almighty, Creator of heaven and earth; and in Jesus Christ, his only Son, our Lord: who was conceived by the Holy Ghost, born of the Virgin Mary, suffered under Pontius Pilate, was crucified; died, and was buried. He descended into hell; the third day he arose again from the dead; he ascended into heaven, sitteth at the right hand of God the Father Almighty; from thence he shall come to judge the living and the dead. I believe in the Holy Ghost, the Holy Catholic Church, the communion of Saints, the forgiveness of sins, the resurrection of the body, and the life everlasting. Amen.",
   our: "Our Father, who art in heaven, hallowed be thy name; thy kingdom come, thy will be done, on earth as it is in heaven. Give us this day our daily bread, and forgive us our trespasses, as we forgive those who trespass against us; and lead us not into temptation, but deliver us from evil. Amen.",
   hail: "Hail Mary, full of grace, the Lord is with thee; blessed art thou amongst women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen.",
   glory: "Glory be to the Father, and to the Son, and to the Holy Spirit: as it was in the beginning, is now, and ever shall be, world without end. Amen.",
@@ -101,42 +102,44 @@ const V = "\u2123.", R = "\u211F.";
 const versicle = (a: string, text: string) => ({ type: "versicle" as const, a, text });
 
 export const DEVOTIONS = {
-  // Morning, noon and evening. The three verses, the last one and the prayer are as
-  // the U.S. bishops give them (usccb.org); a Hail Mary follows each of the three.
+  // Morning, noon and evening; a Hail Mary follows each of the three verses. The verses
+  // and the prayer are as printed in A Manual of Prayers for the Use of the Catholic
+  // Laity (1888), pp. 55-56: https://archive.org/details/manualofprayersf00cath
   angelus: {
     title: "The Angelus",
     sub: "Morning, noon and evening",
     blocks: [
-      versicle(V, "The Angel of the Lord declared unto Mary,"),
-      versicle(R, "And she conceived of the Holy Spirit."),
+      versicle(V, "The Angel of the Lord declared unto Mary."),
+      versicle(R, "And she conceived by the Holy Ghost."),
       { type: "body" as const, text: ROSARY_PRAYERS.hail },
       { type: "rule" as const },
       versicle(V, "Behold the handmaid of the Lord."),
       versicle(R, "Be it done unto me according to thy word."),
       { type: "body" as const, text: ROSARY_PRAYERS.hail },
       { type: "rule" as const },
-      versicle(V, "And the Word was made flesh,"),
+      versicle(V, "And the Word was made Flesh."),
       versicle(R, "And dwelt among us."),
       { type: "body" as const, text: ROSARY_PRAYERS.hail },
       { type: "rule" as const },
       versicle(V, "Pray for us, O holy Mother of God,"),
       versicle(R, "That we may be made worthy of the promises of Christ."),
-      { type: "body" as const, text: "Pour forth, we beseech thee, O Lord, thy grace into our hearts; that we, to whom the Incarnation of Christ thy Son was made known by the message of an Angel, may by his Passion and Cross be brought to the glory of his Resurrection. Through the same Christ our Lord. Amen." },
+      { type: "body" as const, text: "Pour forth, we beseech thee, O Lord, thy grace into our hearts; that as we have known the Incarnation of Christ thy Son by the message of an Angel, so, by his Passion and Cross, we may be brought to the glory of his resurrection; through the same Christ our Lord. Amen." },
     ],
   },
   // Takes the place of the Angelus from Easter Sunday to Pentecost (churchYear.ts).
+  // Wording: A Manual of Prayers (1888), pp. 78-79.
   regina: {
     title: "Regina Caeli",
     sub: "In place of the Angelus until Pentecost",
     blocks: [
-      versicle(V, "Queen of Heaven, rejoice, alleluia."),
-      versicle(R, "For he whom thou didst merit to bear, alleluia,"),
-      versicle(V, "Hath risen, as he said, alleluia."),
-      versicle(R, "Pray for us to God, alleluia."),
+      versicle(V, "O Queen of heaven, rejoice! Alleluia."),
+      versicle(R, "For he whom thou didst merit to bear, Alleluia,"),
+      versicle(V, "Hath arisen, as he said, Alleluia."),
+      versicle(R, "Pray for us to God. Alleluia."),
       { type: "rule" as const },
-      versicle(V, "Rejoice and be glad, O Virgin Mary, alleluia."),
-      versicle(R, "For the Lord hath truly risen, alleluia."),
-      { type: "body" as const, text: "O God, who through the resurrection of thy Son, our Lord Jesus Christ, didst vouchsafe to give joy to the world: grant, we beseech thee, that through his Mother, the Virgin Mary, we may obtain the joys of everlasting life. Through the same Christ our Lord. Amen." },
+      versicle(V, "Rejoice and be glad, O Virgin Mary. Alleluia."),
+      versicle(R, "For the Lord hath risen indeed. Alleluia."),
+      { type: "body" as const, text: "O God, who, through the Resurrection of thy Son our Lord Jesus Christ, didst vouchsafe to fill the world with joy; grant, we beseech thee, that, through his Virgin Mother, Mary, we may lay hold on the joys of everlasting life. Through the same Christ our Lord. Amen." },
     ],
   },
   michael: {
@@ -147,12 +150,13 @@ export const DEVOTIONS = {
       { type: "body" as const, text: "May God rebuke him, we humbly pray; and do thou, O Prince of the heavenly host, by the power of God, cast into hell Satan and all the evil spirits who prowl about the world seeking the ruin of souls. Amen." },
     ],
   },
+  // Wording: A Manual of Prayers (1888), pp. 381-382.
   memorare: {
     title: "The Memorare",
     sub: "To Our Lady",
     blocks: [
-      { type: "lead" as const, text: "Remember, O most gracious Virgin Mary, that never was it known that anyone who fled to thy protection, implored thy help, or sought thy intercession was left unaided." },
-      { type: "body" as const, text: "Inspired by this confidence, I fly unto thee, O Virgin of virgins, my Mother; to thee do I come, before thee I stand, sinful and sorrowful. O Mother of the Word Incarnate, despise not my petitions, but in thy mercy hear and answer me. Amen." },
+      { type: "lead" as const, text: "Remember, O most loving Virgin Mary, that never was it known that any one who fled to thy protection, implored thy help, and sought thine intercession, was left forsaken." },
+      { type: "body" as const, text: "Inspired with this confidence, I fly unto thee, O Virgin of virgins, my Mother. To thee I come; before thee I stand, sinful and sorrowful. O Mother of the Word, despise not my words, but graciously hear and grant my prayer. Amen." },
     ],
   },
   // Requiem aeternam: said for the dead, and by custom when passing a graveyard.

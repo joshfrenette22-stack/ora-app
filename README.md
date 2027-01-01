@@ -16,7 +16,7 @@ Built with Next.js 16 (App Router), React 19, and TypeScript.
 - **Devotions** — the Angelus (the Regina Caeli from Easter to Pentecost), St. Michael prayer, Memorare, and more.
 - **Divine Mercy Chaplet** — all five decades bead by bead, in silence or read aloud, keeping your place.
 - **Chaplet of the Holy Face** — bead by bead, in silence or read aloud, keeping your place.
-- **Prayers for Protection** — the St. Michael prayer, the Guardian Angel prayer, the Litany of the Most Precious Blood, the Litany of Humility and August Queen of the Heavens.
+- **Prayers for Protection** — the St. Michael prayer, the Guardian Angel prayer, Psalm 90, We Fly to Thy Patronage and the Litany of Humility.
 - **The Practice of the Love of Jesus Christ** — St. Alphonsus Liguori, as a narrated audiobook.
 - **Confession** — how to prepare, plus a checkable examination of conscience.
 - **My Playlist** — build a personal prayer sequence and pray through it in one session.

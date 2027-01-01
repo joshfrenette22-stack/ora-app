@@ -1,5 +1,12 @@
-/** Prayers for protection: common prayers of the Church, gathered to be said together.
- *  Every text here is a traditional prayer in its customary English form. */
+/** Prayers for protection: common prayers of the Church, chosen and ordered for this app.
+ *
+ *  Where each text comes from:
+ *  - Psalm 90 (Qui habitat): Douay-Rheims, 1899 American Edition (Psalm 91 in dra.json's numbering).
+ *  - We fly to thy patronage: A Manual of Prayers for the Use of the Catholic Laity (1888), p. 56.
+ *    https://archive.org/details/manualofprayersf00cath
+ *  - Litany of Humility: Little Manual of Novices (New York: Sadlier, 1880), pp. 132-134, word for word.
+ *    https://archive.org/details/littlemanualofno00sylv
+ *  - St. Michael, the Guardian Angel, Our Father, Hail Mary, Glory Be: the customary forms. */
 
 export type ProtBlock =
   | { type: "rule" }
@@ -9,107 +16,77 @@ export type ProtBlock =
   | { type: "lead"; text: string }
   | { type: "body"; text: string };
 
-// Litany of the Most Precious Blood: the "save us" invocations.
-const BLOOD_OF_CHRIST: string[] = [
-  "Blood of Christ, only-begotten Son of the Eternal Father,",
-  "Blood of Christ, Incarnate Word of God,",
-  "Blood of Christ, of the New and Eternal Testament,",
-  "Blood of Christ, falling upon the earth in the Agony,",
-  "Blood of Christ, shed profusely in the Scourging,",
-  "Blood of Christ, flowing forth in the Crowning with Thorns,",
-  "Blood of Christ, poured out on the Cross,",
-  "Blood of Christ, price of our salvation,",
-  "Blood of Christ, without which there is no forgiveness,",
-  "Blood of Christ, Eucharistic drink and refreshment of souls,",
-  "Blood of Christ, stream of mercy,",
-  "Blood of Christ, victor over demons,",
-  "Blood of Christ, courage of Martyrs,",
-  "Blood of Christ, strength of Confessors,",
-  "Blood of Christ, bringing forth Virgins,",
-  "Blood of Christ, help of those in peril,",
-  "Blood of Christ, relief of the burdened,",
-  "Blood of Christ, solace in sorrow,",
-  "Blood of Christ, hope of the penitent,",
-  "Blood of Christ, consolation of the dying,",
-  "Blood of Christ, peace and tenderness of hearts,",
-  "Blood of Christ, pledge of eternal life,",
-  "Blood of Christ, freeing souls from purgatory,",
-  "Blood of Christ, most worthy of all glory and honour,",
-];
-
-// Litany of Humility: the two groups of petitions.
+// Litany of Humility (1880): the three groups of petitions.
 const HUMILITY_DELIVER: string[] = [
   "From the desire of being esteemed,",
   "From the desire of being loved,",
-  "From the desire of being extolled,",
+  "From the desire of being sought,",
   "From the desire of being honored,",
   "From the desire of being praised,",
-  "From the desire of being preferred to others,",
+  "From the desire of being preferred,",
   "From the desire of being consulted,",
   "From the desire of being approved,",
-  "From the fear of being humiliated,",
+  "From the desire of being considered,",
+  "From the fear of being humbled,",
   "From the fear of being despised,",
-  "From the fear of suffering rebukes,",
+  "From the fear of being rebuffed,",
   "From the fear of being calumniated,",
   "From the fear of being forgotten,",
   "From the fear of being ridiculed,",
   "From the fear of being wronged,",
   "From the fear of being suspected,",
 ];
-const HUMILITY_DESIRE: string[] = [
+const HUMILITY_WISH: string[] = [
   "That others may be loved more than I,",
   "That others may be esteemed more than I,",
-  "That in the opinion of the world, others may increase and I may decrease,",
-  "That others may be chosen and I set aside,",
-  "That others may be praised and I unnoticed,",
-  "That others may be preferred to me in everything,",
-  "That others may become holier than I, provided that I become as holy as I should,",
+  "That others may grow in the opinion of the world and I diminish,",
+  "That others may be employed and I set aside,",
+  "That others may be praised and I forgotten,",
+  "That others may be preferred before me in everything,",
+  "That others may be more holy than I, provided I am as holy as I can be,",
+];
+
+// Psalm 90, "He that dwelleth in the aid of the most High", verse by verse.
+const PSALM_90: string[] = [
+  "The praise of a canticle for David. He that dwelleth in the aid of the most High, shall abide under the protection of the God of Jacob.",
+  "He shall say to the Lord: Thou art my protector, and my refuge: my God, in him will I trust.",
+  "For he hath delivered me from the snare of the hunters: and from the sharp word.",
+  "He will overshadow thee with his shoulders: and under his wings thou shalt trust.",
+  "His truth shall compass thee with a shield: thou shalt not be afraid of the terror of the night.",
+  "Of the arrow that flieth in the day, of the business that walketh about in the dark: of invasion, or of the noonday devil.",
+  "A thousand shall fall at thy side, and ten thousand at thy right hand: but it shall not come nigh thee.",
+  "But thou shalt consider with thy eyes: and shalt see the reward of the wicked.",
+  "Because thou, O Lord, art my hope: thou hast made the most High thy refuge.",
+  "There shall no evil come to thee: nor shall the scourge come near thy dwelling.",
+  "For he hath given his angels charge over thee; to keep thee in all thy ways.",
+  "In their hands they shall bear thee up: lest thou dash thy foot against a stone.",
+  "Thou shalt walk upon the asp and the basilisk: and thou shalt trample under foot the lion and the dragon.",
+  "Because he hoped in me I will deliver him: I will protect him because he hath known my name.",
+  "He shall cry to me, and I will hear him: I am with him in tribulation, I will deliver him, and I will glorify him.",
+  "I will fill him with length of days; and I will shew him my salvation.",
 ];
 
 export const PROTECTION: ProtBlock[] = [
-  { type: "versicle", a: "℣.", text: "Our help is in the name of the Lord." },
-  { type: "versicle", a: "℟.", text: "Who made heaven and earth." },
-  { type: "rule" },
   { type: "heading", text: "Prayer to Saint Michael" },
   { type: "lead", text: "Saint Michael, the Archangel, defend us in battle. Be our protection against the wickedness and snares of the devil. May God rebuke him, we humbly pray; and do thou, O Prince of the heavenly host, by the power of God cast into hell Satan and all the evil spirits who prowl throughout the world seeking the ruin of souls. Amen." },
   { type: "heading", text: "To the Guardian Angel" },
   { type: "body", text: "Angel of God, my Guardian dear, to whom God's love commits me here, ever this day be at my side, to light and guard, to rule and guide. Amen." },
   { type: "rule" },
-  { type: "body", text: "Our Father, who art in heaven, hallowed be thy name; thy kingdom come; thy will be done on earth as it is in heaven. Give us this day our daily bread; and forgive us our trespasses as we forgive those who trespass against us; and lead us not into temptation, but deliver us from evil. Amen." },
-  { type: "body", text: "Hail Mary, full of grace. The Lord is with thee. Blessed art thou amongst women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen." },
+  { type: "heading", text: "Psalm 90" },
+  ...PSALM_90.map((text): ProtBlock => ({ type: "body", text })),
   { type: "body", text: "Glory be to the Father, and to the Son, and to the Holy Spirit, as it was in the beginning, is now, and ever shall be, world without end. Amen." },
   { type: "rule" },
-  { type: "heading", text: "Litany of the Most Precious Blood" },
-  { type: "petition", text: "Lord have mercy.", r: "Lord have mercy." },
-  { type: "petition", text: "Christ have mercy.", r: "Christ have mercy." },
-  { type: "petition", text: "Lord have mercy.", r: "Lord have mercy." },
-  { type: "petition", text: "Christ hear us.", r: "Christ graciously hear us." },
-  { type: "petition", text: "God the Father of Heaven,", r: "have mercy on us." },
-  { type: "petition", text: "God the Son, Redeemer of the World,", r: "have mercy on us." },
-  { type: "petition", text: "God the Holy Spirit,", r: "have mercy on us." },
-  { type: "petition", text: "Holy Trinity, One God,", r: "have mercy on us." },
-  ...BLOOD_OF_CHRIST.map((text): ProtBlock => ({ type: "petition", text, r: "save us." })),
-  { type: "petition", text: "Lamb of God, who takest away the sins of the world,", r: "spare us, O Lord." },
-  { type: "petition", text: "Lamb of God, who takest away the sins of the world,", r: "graciously hear us, O Lord." },
-  { type: "petition", text: "Lamb of God, who takest away the sins of the world,", r: "have mercy on us." },
-  { type: "versicle", a: "℣.", text: "Thou hast redeemed us with thy Blood, O Lord." },
-  { type: "versicle", a: "℟.", text: "And made of us a kingdom for our God." },
-  { type: "body", text: "Let us pray. Almighty, and everlasting God, who hast appointed thine only-begotten Son to be the Redeemer of the world, and hast been pleased to be reconciled unto us by his Blood, grant us, we beseech thee, so to venerate with solemn worship the price of our salvation, that the power thereof may here on earth keep us from all things hurtful, and the fruit of the same may gladden us for ever hereafter in heaven. Through the same Christ our Lord. Amen." },
+  { type: "heading", text: "We Fly to Thy Patronage" },
+  { type: "lead", text: "We fly to thy patronage, O holy Mother of God. Despise not our petitions in our necessities: but deliver us from all dangers, O ever glorious and blessed Virgin." },
   { type: "rule" },
   { type: "heading", text: "Litany of Humility" },
-  { type: "lead", text: "O Jesus, meek and humble of heart, hear me." },
-  ...HUMILITY_DELIVER.map((text): ProtBlock => ({ type: "petition", text, r: "deliver me, Jesus." })),
-  ...HUMILITY_DESIRE.map((text): ProtBlock => ({ type: "petition", text, r: "Jesus, grant me the grace to desire it." })),
+  { type: "lead", text: "O Jesus meek and humble of heart! Jesus, hear me." },
+  ...HUMILITY_DELIVER.map((text): ProtBlock => ({ type: "petition", text, r: "Deliver me, Jesus." })),
+  ...HUMILITY_WISH.map((text): ProtBlock => ({ type: "petition", text, r: "Jesus, grant me the grace to wish." })),
   { type: "rule" },
-  { type: "heading", text: "August Queen of the Heavens" },
-  { type: "lead", text: "August Queen of the Heavens, heavenly Sovereign of the Angels, thou who from the beginning hast received from God the power and the mission to crush the head of Satan, we humbly beseech thee to send thy holy legions, so that under thy command and through thy power, they may pursue the demons and combat them everywhere, suppress their boldness, and drive them back into the abyss. O good and tender Mother, thou wilt always be our love and hope! O Divine Mother, send thy Holy Angels to defend us and to drive far away from us the cruel enemy. Holy Angels and Archangels, defend us, guard us. Amen." },
-  { type: "petition", text: "Most Sacred Heart of Jesus,", r: "have mercy on us." },
-  { type: "petition", text: "Mary, Help of Christians,", r: "pray for us." },
-  { type: "petition", text: "Virgin Most Powerful,", r: "pray for us." },
-  { type: "petition", text: "Saint Joseph,", r: "pray for us." },
-  { type: "petition", text: "Saint Michael the Archangel,", r: "pray for us." },
-  { type: "petition", text: "All You Holy Angels,", r: "pray for us." },
-  { type: "body", text: "In the name of the Father, the Son and the Holy Spirit. Amen." },
+  { type: "body", text: "Our Father, who art in heaven, hallowed be thy name; thy kingdom come; thy will be done on earth as it is in heaven. Give us this day our daily bread; and forgive us our trespasses as we forgive those who trespass against us; and lead us not into temptation, but deliver us from evil. Amen." },
+  { type: "body", text: "Hail Mary, full of grace. The Lord is with thee. Blessed art thou amongst women, and blessed is the fruit of thy womb, Jesus. Holy Mary, Mother of God, pray for us sinners, now and at the hour of our death. Amen." },
+  { type: "body", text: "In the name of the Father, and of the Son, and of the Holy Spirit. Amen." },
 ];
 
 /** The spoken form of a block, or null for a rule or a heading. */

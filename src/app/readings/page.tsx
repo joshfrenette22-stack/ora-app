@@ -103,7 +103,7 @@ function ReadingText({ part, narration, reflect }: { part: MassPart; narration: 
       {/* Closing acclamation: again, none after the psalm. */}
       {reading.acclamation && (
         <p style={{ marginTop: 6 }}>
-          <Mark /> <SpokenText as="span" text={reading.acclamation.say} {...spoken} wordOffset={acclamationOffset} /><br />
+          {reading.acclamation.say && <><Mark /> <SpokenText as="span" text={reading.acclamation.say} {...spoken} wordOffset={acclamationOffset} /><br /></>}
           <Mark r /> <strong style={{ fontWeight: 600 }}>{reading.acclamation.reply}</strong>
         </p>
       )}

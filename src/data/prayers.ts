@@ -122,7 +122,7 @@ export const PRAYER_CATALOG: Prayer[] = [
   {
     id: "prayers-for-protection",
     title: "Prayers for Protection",
-    sub: "St. Michael · two litanies",
+    sub: "St. Michael · Psalm 90",
     text: protectionText(),
     category: "Devotion",
     lucide: "shield",
@@ -133,7 +133,7 @@ export const PRAYER_CATALOG: Prayer[] = [
   {
     id: "act-contrition",
     title: "Act of Contrition",
-    text: "O my God, I am heartily sorry for having offended thee, and I detest all my sins because of thy just punishments, but most of all because they offend thee, my God, who art all-good and deserving of all my love. I firmly resolve, with the help of thy grace, to sin no more and to avoid the near occasions of sin. Amen.",
+    text: "O my God! I am heartily sorry for having offended thee, and I detest all my sins, because I dread the loss of heaven and the pains of hell, but most of all because they offend thee, my God, who art all-good and deserving of all my love. I firmly resolve, with the help of thy grace, to confess my sins, to do penance, and to amend my life. Amen.",
     category: "Acts",
     lucide: "heart",
   },
@@ -230,7 +230,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     id: "sub-tuum",
     title: "Sub Tuum Praesidium",
     sub: "We fly to thy patronage",
-    text: "We fly to thy patronage, O holy Mother of God. Despise not our petitions in our necessities, but deliver us always from all dangers, O glorious and blessed Virgin. Amen.",
+    text: "We fly to thy patronage, O holy Mother of God. Despise not our petitions in our necessities: but deliver us from all dangers, O ever glorious and blessed Virgin.",
     category: "Marian",
     lucide: "flower",
   },
