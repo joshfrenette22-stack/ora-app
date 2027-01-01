@@ -17,7 +17,11 @@ span.pw-spoken-on { position: static; }
 .pw-spoken-read { color: var(--soft); }
 
 /* A word can be tapped to read from there. */
-.pw-spoken-tap > span { cursor: pointer; }
+.pw-spoken-tap > [data-w] { cursor: pointer; touch-action: manipulation; }
+.pw-spoken-tap > [data-w]:active { background: color-mix(in srgb, var(--red) 12%, transparent); }
+@media (hover: hover) {
+  .pw-spoken-tap > [data-w]:hover { color: var(--red); text-decoration: underline; text-underline-offset: 4px; }
+}
 
 /* ── The players ── */
 

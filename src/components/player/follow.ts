@@ -29,9 +29,29 @@ function sightOf(el: Element, sc: Element): { top: number; floor: number } {
 const smooth = (): ScrollBehavior => (window.matchMedia?.(REDUCE).matches ? "auto" : "smooth");
 
 let lastMove = 0;
+let exploringUntil = 0;
+
+// Give the listener time to find another line. Programmatic scrolling does
+// not fire wheel/touchmove events, so automatic following won't disable itself.
+export function watchForScrolling() {
+  const hold = () => { exploringUntil = Date.now() + 4000; };
+  document.addEventListener("wheel", hold, { passive: true });
+  document.addEventListener("touchmove", hold, { passive: true });
+  return () => {
+    document.removeEventListener("wheel", hold);
+    document.removeEventListener("touchmove", hold);
+    exploringUntil = 0;
+  };
+}
+
+export function resumeFollowing() {
+  exploringUntil = 0;
+  lastMove = 0;
+}
 
 /** Call when the spoken word changes. Most times it does nothing. */
 export function followWord(el: HTMLElement) {
+  if (Date.now() < exploringUntil || document.getSelection()?.isCollapsed === false) return;
   const sc = scrollerOf(el);
   const { top, floor } = sightOf(el, sc);
   const r = el.getBoundingClientRect();
@@ -53,6 +73,7 @@ export function followWord(el: HTMLElement) {
 
 /** Bring the head of a paragraph into sight if it isn't. `now` moves without sliding. */
 export function followBlock(el: HTMLElement, now = false) {
+  if (!now && Date.now() < exploringUntil) return;
   const sc = scrollerOf(el);
   const { top, floor } = sightOf(el, sc);
   const r = el.getBoundingClientRect();

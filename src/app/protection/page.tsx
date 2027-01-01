@@ -3,12 +3,11 @@
 import { useMemo } from "react";
 import { Plate } from "@/components/Missal";
 import { useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
-import { PROTECTION, protBlockSpeech, type ProtBlock } from "@/data/protection";
+import { PROTECTION, protBlockSpeech } from "@/data/protection";
 import { markPrayed } from "@/lib/journey";
 import { Page, PrayerBlocks, Tools } from "../devotions/parts";
 
 const TITLE = "Prayers for Protection";
-const isSpoken = (b: ProtBlock) => protBlockSpeech(b) !== null;
 
 /** Common prayers of the Church for protection, said one after another. */
 export default function ProtectionPage() {
@@ -36,7 +35,7 @@ export default function ProtectionPage() {
       </p>
 
       <Tools narration={narration} label="Pray aloud" />
-      <PrayerBlocks blocks={PROTECTION} narration={narration} spoken={isSpoken} />
+      <PrayerBlocks blocks={PROTECTION} narration={narration} />
     </Page>
   );
 }

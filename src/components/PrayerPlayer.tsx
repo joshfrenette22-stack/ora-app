@@ -5,7 +5,7 @@ import { Ic } from "./Missal";
 import { useVoice } from "./VoiceProvider";
 import { useNowPlaying, useNowPlayingLive } from "./NowPlayingProvider";
 import { VoiceWave } from "./player/VoiceWave";
-import { followBlock, followWord } from "./player/follow";
+import { followBlock, followWord, resumeFollowing, watchForScrolling } from "./player/follow";
 import "./player/player.css";
 import type { IllustrationKey } from "@/lib/illustrations";
 import { TIER_NAME, VOICE_TIERS, VOICES, voiceName } from "@/lib/voices";
@@ -89,10 +89,16 @@ export interface Narration {
   playFromWord?: (i: number, word: number) => void;
 }
 
-/** lib/waveform.ts takes anything under this (of the peak, as drawn) for silence. */
-const QUIET = 0.12 ** 1.5;
-
 const SILENT: ReaderState = { status: "idle", index: 0, frac: 0, word: -1, loading: false, notice: null, envelope: null };
+
+/** Bind each block to its own passage, even when another one is playing. */
+export function wordHandler(narration: Narration, segment: string | number) {
+  const { playFromWord, segments, supported } = narration;
+  if (!supported || !playFromWord || !segments) return;
+  const index = typeof segment === "number" ? segment : segments.findIndex((s) => s.id === segment);
+  if (!segments[index]) return;
+  return (word: number) => playFromWord(index, word);
+}
 
 /**
  * Plays a linear list of segments aloud, from the first to the last. The playing
@@ -163,8 +169,7 @@ export function useNarration({
   // which is why returning to the app always started from the beginning.
   //
   // Segment index alone is too coarse for a long reading, so the offset within
-  // the segment is stored too. The device voice can't seek, so it restarts the
-  // segment — the closest it can get.
+  // the segment is stored too. Only recorded voices have a media clock.
   const keptRef = useRef<{ i: number; t: number } | null>(null); // where the next play picks up
   const lastSaveRef = useRef(0); // throttle for the during-playback save
   const finishedRef = useRef(false); // last run reached the end → next play starts over
@@ -287,36 +292,16 @@ export function useNarration({
     reader.play(start, kept?.i === start ? kept.t : 0);
   }, []);
 
-  // A tap on a word. The voice's sound can be entered anywhere, so the place of the word
-  // in it is worked out the way the reader marks the word being said, turned about. The
-  // phone's own voice can only begin a passage again from its first word.
+  // Use the same clip clock as the moving word, including on a cold tap.
   const playFromWord = useCallback((i: number, word: number) => {
     const reader = readerRef.current;
-    const passage = setupRef.current.passages[i];
-    if (!reader || !passage) return;
-    const words = countWords(passage.text);
-    let seconds = 0;
-    if (word > 0 && words > 0) {
-      const now = reader.state;
-      const same = now.index === i && now.status !== "idle";
-      const frac = same ? reader.fracNow() : 0;
-      // Its true length once some of it has been heard; a fair guess before that.
-      const length = frac > 0.02 ? reader.placeNow() / frac : passage.text.length / (15 * setupRef.current.rate);
-      let from = 0, to = 1;
-      const wave = same ? now.envelope : null;
-      if (wave?.length) {
-        let s = 0, e = wave.length - 1;
-        while (s < e && wave[s] < QUIET) s++;
-        while (e > s && wave[e] < QUIET) e--;
-        from = s / wave.length;
-        to = (e + 1) / wave.length;
-      }
-      seconds = Math.max(0, (from + (Math.min(word, words - 1) / words) * (to - from)) * length - 0.16);
-    }
-    prayerCountedRef.current = false;
+    if (!reader || !setupRef.current.passages[i]) return;
+    // A seek within the current sitting must not count as another prayer.
+    if (reader.state.status === "idle") prayerCountedRef.current = false;
     finishedRef.current = false;
     keptRef.current = null;
-    reader.play(i, seconds);
+    resumeFollowing();
+    reader.playWord(i, word);
   }, []);
 
   const pause = useCallback(() => readerRef.current?.pause(), []);
@@ -584,13 +569,13 @@ export function SpokenText({
   read?: boolean;
   /** The red rule in the margin while this is read. Never drawn on a `span` or inside a `.box`. */
   rule?: boolean;
-  /** A word was tapped (its place in the segment). Without it, a tap in the paragraph being read reads from that word. */
+  /** The word's place in this passage, including wordOffset. Omit for silent text. */
   onWord?: (word: number) => void;
 }) {
   const tokens = useMemo(() => text.split(/(\s+)/), [text]);
   const activeRef = useRef<HTMLSpanElement | null>(null);
   const local = active ? wordIndex - wordOffset : -1;
-  const { get } = useNowPlaying();
+  const [cursor, setCursor] = useState(0);
 
   useEffect(() => {
     if (!active || local < 0 || !autoScroll) return;
@@ -598,17 +583,49 @@ export function SpokenText({
   }, [local, active, autoScroll]);
 
   const tap = (e: React.MouseEvent<HTMLElement>) => {
-    const w = (e.target as HTMLElement).dataset?.w;
-    if (w === undefined) return;
-    const word = wordOffset + Number(w);
-    if (onWord) { onWord(word); return; }
-    // The paragraph being read belongs to whatever is playing now.
-    const n = get().narration;
-    if (!active || !n || n.status === "idle" || n.wordIndex !== wordIndex) return;
-    n.playFromWord?.(n.index, word);
+    // Dragging to copy a passage or long-pressing a word should stay silent.
+    if (!onWord || e.defaultPrevented || e.button !== 0 || window.getSelection()?.isCollapsed === false) return;
+    const target = (e.target as HTMLElement).closest<HTMLElement>("[data-w]");
+    let index = target?.dataset.w;
+    if (index === undefined) {
+      // A finger can land in a space between words. Stay on this line and
+      // ignore taps well out in the margin.
+      let best = 14;
+      for (const word of e.currentTarget.querySelectorAll<HTMLElement>(":scope > [data-w]")) {
+        for (const rect of word.getClientRects()) {
+          if (e.clientY < rect.top || e.clientY > rect.bottom) continue;
+          const distance = Math.max(rect.left - e.clientX, e.clientX - rect.right, 0);
+          if (distance < best) { best = distance; index = word.dataset.w; }
+        }
+      }
+    }
+    if (index !== undefined) onWord(wordOffset + Number(index));
   };
 
-  const tappable = !!onWord || active;
+  // One tab stop per passage. The arrow keys move without starting audio.
+  const navigate = (e: React.KeyboardEvent<HTMLElement>) => {
+    if (!onWord || e.altKey || e.metaKey || e.ctrlKey || e.shiftKey) return;
+    const word = e.target as HTMLElement;
+    if (word.dataset.w === undefined) return;
+    const index = Number(word.dataset.w);
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      if (!e.repeat) onWord(wordOffset + index);
+      return;
+    }
+    const dest = e.key === "ArrowLeft" ? word.previousElementSibling
+      : e.key === "ArrowRight" ? word.nextElementSibling
+      : e.key === "Home" ? e.currentTarget.firstElementChild
+      : e.key === "End" ? e.currentTarget.lastElementChild : null;
+    if (!(dest instanceof HTMLElement) || dest.dataset.w === undefined) return;
+    e.preventDefault();
+    setCursor(Number(dest.dataset.w));
+    dest.focus();
+  };
+
+  const tappable = !!onWord;
+  const wordCount = useMemo(() => countWords(text), [text]);
+  const focusWord = cursor < wordCount ? cursor : 0;
   const classes = [
     className,
     active && "pw-spoken-on",
@@ -619,12 +636,20 @@ export function SpokenText({
 
   let wi = -1;
   return (
-    <Tag className={classes} style={style} onClick={tappable ? tap : undefined}>
+    <Tag className={classes} style={style} onClick={tappable ? tap : undefined} onKeyDown={tappable ? navigate : undefined}>
       {tokens.map((tok, i) => {
         if (tok === "" || /^\s+$/.test(tok)) return tok;
         wi++;
         const on = wi === local;
-        return <span key={i} data-w={wi} ref={on ? activeRef : undefined} className={on ? "pw-now" : undefined}>{tok}</span>;
+        const focusable = tappable && wi === focusWord;
+        return (
+          <span key={i} data-w={wi} ref={on ? activeRef : undefined} className={on ? "pw-now" : undefined}
+            tabIndex={tappable ? (focusable ? 0 : -1) : undefined}
+            role={focusable ? "button" : undefined}
+            aria-description={focusable ? "Read from this word. Use left and right arrows to choose another word." : undefined}>
+            {tok}
+          </span>
+        );
       })}
     </Tag>
   );
@@ -820,6 +845,9 @@ export function FloatingPlayer() {
 
   // Close full-screen when playback stops (must use effect, not during render).
   const idle = !narration || narration.status === "idle";
+  useEffect(() => {
+    if (!idle) return watchForScrolling();
+  }, [idle]);
   // eslint-disable-next-line react-hooks/set-state-in-effect
   useEffect(() => { if (idle) setExpanded(false); }, [idle]);
 
@@ -973,7 +1001,9 @@ function FullScreenPlayer({
 
   // A word was tapped: the voice reads from there.
   const { playFromWord, play } = narration;
+  const chosenPassage = useRef<number | null>(null);
   const readFrom = useCallback((i: number, word: number) => {
+    chosenPassage.current = i;
     if (playFromWord) playFromWord(i, word);
     else play(i);
   }, [playFromWord, play]);
@@ -983,7 +1013,9 @@ function FullScreenPlayer({
   const opened = useRef(false);
   useEffect(() => {
     const el = textRef.current?.querySelector<HTMLElement>(".pw-spoken-on");
-    if (el) followBlock(el, !opened.current);
+    // A tap is already in view. Don't pull a long paragraph back to its start.
+    if (el && chosenPassage.current !== index) followBlock(el, !opened.current);
+    chosenPassage.current = null;
     opened.current = true;
   }, [index]);
 

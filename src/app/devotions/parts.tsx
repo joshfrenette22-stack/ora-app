@@ -1,9 +1,10 @@
 "use client";
 
-import { Fragment, useEffect, useState, type CSSProperties, type ReactNode } from "react";
+import { Fragment, useEffect, useState, type ComponentProps, type CSSProperties, type ReactNode } from "react";
 import { Divider } from "@/components/Missal";
+import { countWords } from "@/lib/words";
 import { setLeafHead } from "@/lib/pageTitles";
-import { ListenButton, SpokenText, type Narration } from "@/components/PrayerPlayer";
+import { ListenButton, SpokenText, wordHandler, type Narration } from "@/components/PrayerPlayer";
 import { TextSizeButtons } from "@/components/TextSizeButtons";
 
 /* Parts shared by the pages of Part 4 (devotions, the prayers for protection, the audiobook, Confession,
@@ -78,25 +79,33 @@ export type PrayerBlock =
   | { type: "lead"; text: string }
   | { type: "body"; text: string };
 
-const words = (s: string) => s.split(/\s+/).filter(Boolean).length;
+export type SpokenBlockProps = Pick<ComponentProps<typeof SpokenText>, "active" | "wordIndex" | "onWord">;
 const MARK: CSSProperties = { fontWeight: 600 };
 const isLine = (b: PrayerBlock) => b.type === "versicle" || b.type === "petition";
 
 /** A prayer set out as in a missal: versicles and responses under their red marks,
  *  the first paragraph with its red initial, a red rule between the parts. Each spoken
  *  block is one segment of the narration, in order; the word being read is marked. */
-export function PrayerBlocks({ blocks, narration, spoken, body, boxed = false }: {
+export function PrayerBlocks({ blocks, narration, body, boxed = false }: {
   blocks: readonly PrayerBlock[];
   narration: Narration;
-  /** Whether a block is read aloud (and so counts as a segment). */
-  spoken: (b: PrayerBlock) => boolean;
   /** A page's own way of setting a body paragraph (the Angelus's Hail Mary). */
-  body?: (text: string, active: boolean, wordIndex: number, nth: number) => ReactNode | undefined;
+  body?: (text: string, spoken: SpokenBlockProps, nth: number) => ReactNode | undefined;
   /** Sets the versicles in the ruled box (the Regina Caeli). */
   boxed?: boolean;
 }) {
   const speaking = narration.status !== "idle";
-  let seg = -1;
+  // Count every passage even before playback starts. A response and its
+  // petition share one segment, while rules and headings have no recording.
+  let segment = 0;
+  function nextPassage(): SpokenBlockProps {
+    const index = segment++;
+    return {
+      active: speaking && narration.index === index,
+      wordIndex: narration.wordIndex,
+      onWord: wordHandler(narration, index),
+    };
+  }
   const seen = new Map<string, number>();
   const out: ReactNode[] = [];
   for (let i = 0; i < blocks.length; i++) {
@@ -107,22 +116,22 @@ export function PrayerBlocks({ blocks, narration, spoken, body, boxed = false }:
       let j = i;
       for (; j < blocks.length && isLine(blocks[j]); j++) {
         const l = blocks[j] as Extract<PrayerBlock, { type: "versicle" | "petition" }>;
-        const active = speaking && narration.index === ++seg;
+        const spoken = nextPassage();
         if (l.type === "versicle") {
           const response = l.a.startsWith("\u211F");
           cells.push(
             <Fragment key={j}>
               <span className="red" style={MARK} aria-hidden="true">{l.a}</span>
-              <SpokenText as="span" text={l.text} active={active} wordIndex={narration.wordIndex} style={response ? MARK : undefined} />
+              <SpokenText as="span" text={l.text} {...spoken} style={response ? MARK : undefined} />
             </Fragment>,
           );
         } else {
           cells.push(
             <Fragment key={j}>
               <span className="red" style={MARK} aria-hidden="true">{"\u2123."}</span>
-              <SpokenText as="span" text={l.text} active={active} wordIndex={narration.wordIndex} />
+              <SpokenText as="span" text={l.text} {...spoken} />
               <span className="red" style={MARK} aria-hidden="true">{"\u211F."}</span>
-              <SpokenText as="span" text={l.r} active={active} wordIndex={narration.wordIndex} wordOffset={words(l.text)} style={MARK} />
+              <SpokenText as="span" text={l.r} {...spoken} wordOffset={countWords(l.text)} style={MARK} />
             </Fragment>,
           );
         }
@@ -136,14 +145,14 @@ export function PrayerBlocks({ blocks, narration, spoken, body, boxed = false }:
     } else if (b.type === "heading") {
       out.push(<RuleHead key={i}>{b.text}</RuleHead>);
     } else {
-      const active = speaking && spoken(b) && narration.index === ++seg;
+      const spoken = nextPassage();
       const nth = seen.get(b.text) ?? 0;
       seen.set(b.text, nth + 1);
-      const own = b.type === "body" ? body?.(b.text, active, narration.wordIndex, nth) : undefined;
+      const own = b.type === "body" ? body?.(b.text, spoken, nth) : undefined;
       out.push(
         own !== undefined
           ? <Fragment key={i}>{own}</Fragment>
-          : <SpokenText key={i} as="p" className={b.type === "lead" ? "drop" : undefined} text={b.text} active={active} wordIndex={narration.wordIndex} />,
+          : <SpokenText key={i} as="p" className={b.type === "lead" ? "drop" : undefined} text={b.text} {...spoken} />,
       );
     }
   }

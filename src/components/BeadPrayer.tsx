@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNod
 import { createPortal } from "react-dom";
 import Link from "next/link";
 import { Divider, Ic, Pattee, Plate } from "./Missal";
-import { SpokenText, useNarration, useRegisterNarration } from "./PrayerPlayer";
+import { SpokenText, useNarration, useRegisterNarration, wordHandler } from "./PrayerPlayer";
 import { useTheme } from "./ThemeProvider";
 import { countWords } from "@/lib/words";
 import type { BeadLine, BeadStep } from "@/lib/beads";
@@ -152,7 +152,8 @@ export function BeadPrayer({
     // Over the whole screen, so nothing but the prayer is there.
     return createPortal(
       <PrayScreen
-        steps={steps} at={at} aloud={aloud} playing={narration.status === "playing"} loading={narration.loading}
+        steps={steps} at={at} aloud={aloud || speaking} playing={narration.status === "playing"} loading={narration.loading}
+        onWord={wordHandler(narration, at)}
         wordIndex={speaking ? narration.wordIndex : -1} speaking={speaking} name={name} short={short}
         head={head} label={label} picture={picture} partName={partName} listTitle={listTitle} answers={answers}
         onLeave={leave} onNext={next} onGo={narration.seek} onToggle={() => (speaking ? narration.toggle() : narration.play(at))}
@@ -225,7 +226,7 @@ function useRoom(): number {
   return height / textSize;
 }
 
-function PrayScreen({ steps, at, aloud, playing, loading, speaking, wordIndex, name, short, head, label, picture, partName, listTitle, answers, onLeave, onNext, onGo, onToggle }: {
+function PrayScreen({ steps, at, aloud, playing, loading, speaking, wordIndex, name, short, head, label, picture, partName, listTitle, answers, onLeave, onNext, onGo, onToggle, onWord }: {
   steps: BeadStep[];
   at: number;
   aloud: boolean;
@@ -245,6 +246,7 @@ function PrayScreen({ steps, at, aloud, playing, loading, speaking, wordIndex, n
   onNext: () => void;
   onGo: (i: number) => void;
   onToggle: () => void;
+  onWord?: (word: number) => void;
 }) {
   const step = steps[at];
   const first = steps.findIndex((s) => s.group === step.group);
@@ -345,7 +347,7 @@ function PrayScreen({ steps, at, aloud, playing, loading, speaking, wordIndex, n
                   <p key={i} className={i === 0 && !l.a && l.text.length >= 36 ? "drop" : undefined}
                     style={{ display: "flow-root" /* holds the red initial */, paddingBottom: i === 0 && lines.length > 1 ? (l.text.length < 60 ? 20 : 6) : 0, fontSize: size, lineHeight: 1.34, fontWeight: l.a === "℟." ? 600 : undefined }}>
                     {l.a && <><span className="red">{l.a}</span>{" "}</>}
-                    <SpokenText as="span" text={l.text} active={speaking} wordIndex={wordIndex} wordOffset={offsets[i]} />
+                    <SpokenText as="span" text={l.text} active={speaking} wordIndex={wordIndex} wordOffset={offsets[i]} onWord={onWord} />
                   </p>
                 ))}
               </div>

@@ -6,11 +6,12 @@ import { Divider, Ic, Plate } from "@/components/Missal";
 import { SpokenText, useNarration, useRegisterNarration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { DEVOTION_ART, type IllustrationKey } from "@/lib/illustrations";
 import type { PlateKey } from "@/lib/plates";
+import { countWords } from "@/lib/words";
 import { markPrayed } from "@/lib/journey";
 import { reginaCaeliDay } from "@/lib/churchYear";
 import { localDateISO } from "@/lib/clientDate";
 import { DEVOTIONS, ROSARY_PRAYERS } from "@/data/content";
-import { Page, PrayerBlocks, Tools, useLeaf, useLeafHead } from "./parts";
+import { Page, PrayerBlocks, Tools, useLeaf, useLeafHead, type SpokenBlockProps } from "./parts";
 
 type DevotionKey = keyof typeof DEVOTIONS;
 type Block = (typeof DEVOTIONS)[DevotionKey]["blocks"][number];
@@ -27,8 +28,6 @@ const HEAD: Record<DevotionKey, { plate: PlateKey; width: number; height: number
   eternal: { plate: "allsouls", width: 170, height: 223, caption: "For the dead, and when passing a graveyard" },
 };
 
-const isSpoken = (b: { type: string }) => b.type !== "rule";
-
 function segmentsFor(blocks: readonly Block[], title: string): NarrationSegment[] {
   return blocks
     .filter((b): b is Exclude<Block, { type: "rule" }> => b.type !== "rule")
@@ -43,13 +42,15 @@ const HAIL_SECOND = HAIL.slice(HAIL_TURN);
 
 /** The Hail Mary of the Angelus: in full the first time, and after that the rubric,
  *  which opens into the words while they are being read aloud. */
-function hailMary(text: string, active: boolean, wordIndex: number, nth: number): ReactNode | undefined {
+function hailMary(text: string, spoken: SpokenBlockProps, nth: number): ReactNode | undefined {
   if (text !== HAIL || HAIL_TURN < 0) return undefined;
-  if (nth > 0 && !active) return <p className="rub">Hail Mary, as above.</p>;
+  if (nth > 0 && !spoken.active) {
+    return <p className="rub"><SpokenText as="span" text="Hail Mary," {...spoken} /> as above.</p>;
+  }
   return (
     <p>
-      <SpokenText as="span" text={HAIL_FIRST} active={active} wordIndex={wordIndex} />{" "}
-      <SpokenText as="strong" text={HAIL_SECOND} active={active} wordIndex={wordIndex} wordOffset={HAIL_FIRST.split(/\s+/).length} style={{ fontWeight: 600 }} />
+      <SpokenText as="span" text={HAIL_FIRST} {...spoken} />{" "}
+      <SpokenText as="strong" text={HAIL_SECOND} {...spoken} wordOffset={countWords(HAIL_FIRST)} style={{ fontWeight: 600 }} />
     </p>
   );
 }
@@ -57,11 +58,11 @@ function hailMary(text: string, active: boolean, wordIndex: number, nth: number)
 /** The Regina Caeli is set as on its board: the six lines in the ruled box, then the
  *  prayer under its rubric. The rule between the lines is left out; the words are the same. */
 const REGINA_BLOCKS = DEVOTIONS.regina.blocks.filter((b) => b.type !== "rule");
-function reginaPrayer(text: string, active: boolean, wordIndex: number): ReactNode {
+function reginaPrayer(text: string, spoken: SpokenBlockProps): ReactNode {
   return (
     <>
       <p className="rub">Let us pray.</p>
-      <SpokenText as="p" className="drop" text={text} active={active} wordIndex={wordIndex} />
+      <SpokenText as="p" className="drop" text={text} {...spoken} />
     </>
   );
 }
@@ -84,8 +85,8 @@ function Devotion({ dkey }: { dkey: DevotionKey }) {
       <h1 className="h1" style={{ textAlign: "center", fontSize: head.size }}>{d.title}</h1>
       <Tools narration={narration} label="Pray aloud" />
       {dkey === "regina"
-        ? <PrayerBlocks blocks={REGINA_BLOCKS} narration={narration} spoken={isSpoken} body={reginaPrayer} boxed />
-        : <PrayerBlocks blocks={d.blocks} narration={narration} spoken={isSpoken} body={hailMary} />}
+        ? <PrayerBlocks blocks={REGINA_BLOCKS} narration={narration} body={reginaPrayer} boxed />
+        : <PrayerBlocks blocks={d.blocks} narration={narration} body={hailMary} />}
       <button
         type="button"
         className="btn btn2"
