@@ -1,5 +1,6 @@
 """Inspect a local distribution archive. No upload or portal calls."""
 import datetime
+import html
 import os
 import plistlib
 import subprocess
@@ -94,8 +95,12 @@ def verify(archive):
         check(all((app / 'public' / f).is_file() and
                   (app / 'public' / f).read_bytes() == (current / f).read_bytes() for f in files),
               f'All {len(files)} exported assets match the archive')
-    check(all(s in scripts for s in ['SIL OPEN FONT LICENSE', 'Uncial Antiqua', 'EB Garamond Project Authors',
-                                     'Petteri Aimonen', 'Landon J. Fuller', 'Drifty Co.']),
+    # The licenses are kept on the offline Credits page, which Settings opens.
+    credits = html.unescape((app / 'public/settings/credits/index.html').read_text())
+    check('/settings/credits' in scripts and
+          all(s in credits for s in ['SIL OPEN FONT LICENSE', 'Uncial Antiqua', 'EB Garamond Project Authors',
+                                     'Petteri Aimonen', 'Landon J. Fuller', 'Drifty Co.',
+                                     'Apache License', 'Permission is hereby granted']),
           'Bundled font and software notices')
     print('Local checks only. Apple processing and device testing are separate.')
 

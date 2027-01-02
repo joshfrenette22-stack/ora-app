@@ -70,6 +70,9 @@ check(!/\.signInAnonymously\s*\(/.test(read('overlays/lib__phoneAccount.ts.in'))
 for (const path of ['settings/account/index.html','settings/terms/index.html','settings/privacy/index.html']) {
   check(existsSync(out+'/'+path), 'Missing account page '+path);
 }
+// The same words as verify-iphone-archive.py, so that a missing license shows before the archive is made.
+const credits=existsSync(out+'/settings/credits/index.html')?read(out+'/settings/credits/index.html'):'';
+for(const words of ['SIL OPEN FONT LICENSE','Uncial Antiqua','EB Garamond Project Authors','Petteri Aimonen','Landon J. Fuller','Drifty Co.','Apache License','Permission is hereby granted']) check(credits.includes(words),'Missing from the offline Credits page: '+words);
 check(adapterFound,'Missing production content adapter');
 check(artNamed,'The player does not name the bundled now-playing picture');
 if(!blockers.length)console.log('Local checks passed · '+(1+routeFiles.length)+' top-level screens, production API, synced native assets, privacy and support pages, icons, version '+version+' ('+build+'), listing lengths and bundle scan.');
