@@ -6,8 +6,7 @@ import { NameField } from "@/components/NameField";
 import { getStreak, onJourneyChange } from "@/lib/journey";
 import { HEAD } from "../SettingsBody";
 
-// The native edition stores progress on this device. Web account, transfer
-// and service-worker controls need a hosted origin and do not apply here.
+import "../settings.css";
 export default function YouPage() {
   const streak = useSyncExternalStore<number | null>(onJourneyChange, getStreak, () => null);
   return (
@@ -22,6 +21,7 @@ export default function YouPage() {
         </div>
         <p className="soft">Your name, streak and playlist stay on this phone.</p>
       </section>
+      <Link className="row" style={{ minHeight: 48 }} href="/settings/account">Your account<span className="lead" aria-hidden="true" /><span className="soft">Sign in or manage</span></Link>
       <Link className="row" href="/settings/about">About and sources</Link>
     </div>
   );

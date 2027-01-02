@@ -1,3 +1,4 @@
+import CarPlay
 import UIKit
 import Capacitor
 
@@ -19,6 +20,12 @@ class AppDelegate: NSObject, UIApplicationDelegate {
         configurationForConnecting connectingSceneSession: UISceneSession,
         options: UIScene.ConnectionOptions
     ) -> UISceneConfiguration {
+        if connectingSceneSession.role == .carTemplateApplication {
+            let car = UISceneConfiguration(name: "Car", sessionRole: connectingSceneSession.role)
+            car.sceneClass = CPTemplateApplicationScene.self
+            car.delegateClass = CarScene.self
+            return car
+        }
         let configuration = UISceneConfiguration(name: nil, sessionRole: connectingSceneSession.role)
         configuration.delegateClass = SceneDelegate.self
         return configuration

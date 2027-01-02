@@ -8,5 +8,5 @@ const contact=JSON.parse(readFileSync('store/contact.json','utf8'));
 writeFileSync(dir+'/Store copy.txt',[
 'PRAYER WARRIOR  /  ENGLISH LISTING DRAFT',l.name,l.subtitle,'Suggested category — '+l.category,'Support — '+contact.email,
 'APPLE KEYWORDS',l.keywords,'APPLE PROMOTIONAL TEXT',l.promotionalText,
-'DESCRIPTION FOR BOTH STORES',l.description,'PRIVATE REVIEW NOTES',l.reviewNotes
+'DESCRIPTION (FOR GOOGLE PLAY, LEAVE OUT THE CARPLAY PART)',l.description,'PRIVATE REVIEW NOTES',l.reviewNotes
 ].join('\n\n')+'\n');

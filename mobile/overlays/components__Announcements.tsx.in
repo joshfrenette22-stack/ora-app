@@ -46,7 +46,7 @@ export function Announcements() {
       if (result.enabled !== enabled) {
         setMessage("Check your notification settings and try again.");
       } else {
-        setMessage(enabled ? "Announcements are on. Your phone will connect when it has a signal." : "Announcements are off. An update already on its way may still arrive.");
+        setMessage(enabled ? "Announcements are on. They will start when your phone has a signal." : "Announcements are off. An update already on its way may still arrive.");
       }
     } catch {
       setMessage(enabled ? "Could not turn on announcements. Check your connection and try again." : "Check your connection and confirm announcements are off.");
@@ -59,15 +59,15 @@ export function Announcements() {
   return (
     <fieldset disabled={busy} aria-label="Announcements" style={{ border: "1px solid var(--ink)", padding: 3, margin: "18px 0 0", minWidth: 0 }}>
       <div style={{ border: "1px solid var(--ink)", padding: "12px 14px 14px" }}>
-      <div className="caps red" aria-hidden="true">Announcements</div>
+      <div className="caps red" style={{ letterSpacing: ".05em" }} aria-hidden="true">Announcements</div>
       <label style={{ position: "relative", display: "flex", alignItems: "center", gap: 12, minHeight: 48, fontSize: 20, lineHeight: 1.2 }}>
         <input type="checkbox" style={{ position: "absolute", inset: 0, width: "100%", height: "100%", margin: 0, opacity: 0 }} checked={choice.enabled}
           aria-describedby="announcement-info" onChange={e => void toggle(e.target.checked)} />
         <span className="ck" aria-hidden="true">{choice.enabled && <Pattee size={13} />}</span>
-        <span>Receive occasional updates</span>
+        <span>Send me news about Prayer Warrior</span>
       </label>
       <p id="announcement-info" style={{ fontSize: 17, lineHeight: 1.35 }}>
-        Separate from your prayer reminders. Google and, on iPhone, Apple use a device identifier to deliver updates. Messages can appear on your lock screen.
+        We send you a message now and then about the app. It can show on your lock screen. Your prayer reminders stay the same either way.
       </p>
       <p role="status" className="rub" style={{ fontSize: 17 }}>{busy ? "Updating…" : message}</p>
       </div>

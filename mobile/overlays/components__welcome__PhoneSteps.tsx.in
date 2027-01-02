@@ -1,0 +1,98 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+import { usePathname, useRouter } from "next/navigation";
+import { Capacitor } from "@capacitor/core";
+import { Pattee } from "@/components/Missal";
+import { clock, saveReminders, usual, type Drafts } from "@/components/ReminderPicker";
+import { REMINDERS } from "@/lib/reminders";
+import { Framed } from "./parts";
+import { Head, REMINDER_NAME, STEPS, TICKED } from "./Pages";
+
+/* The welcome steps only the phone has (design/boards: Welcome3, NotifyAsk). The website
+   hands a file to the calendar; the phone asks leave and does the reminding itself. */
+
+/** Welcome 3 on the phone: the prayers to be reminded of. The phone asks leave only when
+ *  the main button is pressed, and the choice is saved where Settings keeps it. */
+export function WelcomeReminders({ onNext }: { onNext: () => void }) {
+  const [drafts, setDrafts] = useState<Drafts>(() => {
+    const drafts = usual();
+    for (const key of TICKED) drafts[key].on = true;
+    return drafts;
+  });
+  const [busy, setBusy] = useState(false);
+  const [note, setNote] = useState("");
+  const any = REMINDERS.some(({ key }) => drafts[key].on);
+
+  async function remind() {
+    setBusy(true);
+    // As in Settings, a new phone keeps the prayer's name off the lock screen.
+    const saved = Capacitor.isNativePlatform() ? await saveReminders(drafts, false).catch(() => "failed" as const) : "failed";
+    if (typeof saved !== "string") { onNext(); return; }
+    setNote(saved === "refused"
+      ? "Notifications are off for Prayer Warrior, so no reminders were set. To be reminded, allow them in your phone’s settings, then choose your prayers in Settings."
+      : "The reminders could not be set. You can choose them later in Settings.");
+    setBusy(false);
+  }
+
+  return (
+    <Framed label={`Before you begin, step 3 of ${STEPS}`} sized foot={note ? <button className="btn" onClick={onNext}>Continue</button> : (
+      <>
+        <button className="btn" disabled={!any || busy} onClick={remind}>Yes, remind me</button>
+        <button className="pw-under" disabled={busy} onClick={onNext}>No reminders</button>
+      </>
+    )}>
+      <Head step={3} />
+      <h1 className="h1" style={{ textAlign: "center", marginTop: 8 }}>When would you like to be reminded?</h1>
+      <div style={{ borderBottom: "1px solid var(--edge)" }}>
+        {REMINDERS.map(({ key, title }) => {
+          const { on, time } = drafts[key];
+          return (
+            <button key={key} role="checkbox" aria-checked={on} disabled={busy || !!note} onClick={() => setDrafts({ ...drafts, [key]: { ...drafts[key], on: !on } })}
+              style={{ display: "flex", alignItems: "center", gap: 12, minHeight: 50, width: "100%", border: 0, borderTop: "1px solid var(--edge)", background: "none", textAlign: "left", padding: 0 }}>
+              <span className="ck">{on && <Pattee size={13} />}</span>
+              {/* With the largest words on a small phone the time goes under the name. */}
+              <span style={{ flex: 1, minWidth: 0, display: "flex", flexWrap: "wrap", alignItems: "center", columnGap: 12 }}>
+                <span style={{ fontSize: 20 }}>{REMINDER_NAME[key] ?? title}</span>
+                <span className="lead" aria-hidden="true" style={{ transform: "none" }} />
+                <span className="sc" style={{ fontSize: 18, whiteSpace: "nowrap" }}>{clock(time)}</span>
+              </span>
+            </button>
+          );
+        })}
+      </div>
+      <p role="status" className="rub" style={{ textAlign: "center", fontSize: 17 }}>{note || "Your phone will ask once more."}</p>
+    </Framed>
+  );
+}
+
+/** Welcome 5 on the phone: the offer of an account. Signing in is the account page's work. */
+export function WelcomeAccount({ onSignIn, onNext }: { onSignIn: () => void; onNext: () => void }) {
+  return (
+    <Framed label={`Before you begin, step 5 of ${STEPS}`} sized foot={
+      <div style={{ display: "flex", flexDirection: "column", gap: 14 }}>
+        <button className="btn" style={{ padding: "8px 18px" }} onClick={onSignIn}>Sign in or create an account</button>
+        <button className="btn btn2" style={{ padding: "8px 18px" }} onClick={onNext}>Continue without an account</button>
+      </div>
+    }>
+      <Head step={5} />
+      <h1 className="h1" style={{ textAlign: "center", textWrap: "balance", marginTop: 8 }}>Would you like to sign in?</h1>
+      <p style={{ textAlign: "center" }}>Use your Prayer Warrior account or create one, with Apple, Google or your email. You can pray without signing in.</p>
+      <p className="soft" style={{ textAlign: "center", fontStyle: "italic", fontSize: 17 }}>Your prayer record and playlist stay on this phone. Signing in does not sync them.</p>
+    </Framed>
+  );
+}
+
+/** The welcome stands aside while the account page is open, and goes on when it is left. */
+export function AccountVisit({ onBack }: { onBack: () => void }) {
+  const router = useRouter();
+  const pathname = usePathname();
+  const reached = useRef(false);
+  useEffect(() => { router.push("/settings/account"); }, [router]);
+  useEffect(() => {
+    // The account page, and the terms and privacy pages it links to.
+    if (/^\/settings\/(account|privacy|terms)\/?$/.test(pathname)) reached.current = true;
+    else if (reached.current) { router.replace("/"); onBack(); }
+  }, [pathname, router, onBack]);
+  return null;
+}

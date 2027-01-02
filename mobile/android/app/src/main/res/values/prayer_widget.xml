@@ -8,11 +8,11 @@
         <item name="android:focusable">true</item>
     </style>
     <string name="widget_name">Prayer for this hour</string>
-    <string name="widget_description">The prayer the app puts forward now.</string>
+    <string name="widget_description">The prayer for this time of day.</string>
     <string name="widget_today">Today</string>
     <string name="widget_today_description">The date, the feast or saint, and the season.</string>
     <string name="widget_your_day">Your day</string>
-    <string name="widget_your_day_description">The four things to pray today. Tap a box to tick it.</string>
+    <string name="widget_your_day_description">The four things to pray today. Tap a box to check it off.</string>
     <string name="tick_readings">Mass readings</string>
     <string name="tick_rosary">The Rosary</string>
     <string name="tick_hours">The Hours</string>

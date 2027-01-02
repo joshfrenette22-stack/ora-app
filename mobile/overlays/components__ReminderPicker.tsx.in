@@ -17,7 +17,7 @@ type Choices = Record<string, Choice>;
 type Preferences = { choices: Choices; showNames: boolean };
 // What the card shows for every prayer, on or off. Turning a prayer off keeps its time and days.
 type Draft = Choice & { on: boolean };
-type Drafts = Record<string, Draft>;
+export type Drafts = Record<string, Draft>;
 
 // Keep the existing daily IDs, even if the prayer list is reordered. Weekly
 // alarms each have a separate ID so changing days cannot leave an old alert.
@@ -76,16 +76,16 @@ async function applyAlarms(notifications: LocalNotificationSchema[]) {
   if (removed.length) await notices.cancel({ notifications: removed });
 }
 
-const usual = (): Drafts => Object.fromEntries(REMINDERS.map(({ key, time }) => [key, { time, days: EVERY_DAY, on: false }]));
+export const usual = (): Drafts => Object.fromEntries(REMINDERS.map(({ key, time }) => [key, { time, days: EVERY_DAY, on: false }]));
 
 function loadDrafts(): { drafts: Drafts; showNames: boolean } {
   const { choices, showNames } = loadPreferences();
   const drafts = usual();
   try {
     // The times and days of prayers that were saved switched off.
-    const off = JSON.parse(localStorage.getItem(STORAGE) ?? "{}")?.off;
+    const saved = JSON.parse(localStorage.getItem(STORAGE) ?? "{}");
     for (const { key } of REMINDERS) {
-      const kept = off?.[key];
+      const kept = saved?.off?.[key] ?? saved?.inactive?.[key];
       if (typeof kept?.time !== "string" || !TIME.test(kept.time) || !Array.isArray(kept.days)) continue;
       const days = EVERY_DAY.filter(day => kept.days.includes(day));
       if (days.length) drafts[key] = { time: kept.time, days, on: false };
@@ -102,7 +102,29 @@ function chosen(drafts: Drafts): Choices {
   return choices;
 }
 
-function clock(time: string) {
+/** Asks the phone's leave when a prayer is switched on, then schedules the choices and keeps
+ *  them. Settings and the welcome both save through this, so each shows what the other saved.
+ *  Throws "time" or "days" for a prayer that lacks one. */
+export async function saveReminders(drafts: Drafts, showNames: boolean): Promise<LocalNotificationSchema[] | "refused" | "failed"> {
+  const previous = loadPreferences();
+  const prefs: Preferences = { choices: chosen(drafts), showNames };
+  const notifications = alarms(prefs);
+  // Turning all reminders off must still work after permission is revoked.
+  if (notifications.length && (await notices.requestPermissions()).display !== "granted") return "refused";
+  try {
+    await applyAlarms(notifications);
+    const off: Choices = {};
+    for (const { key } of REMINDERS) if (!drafts[key].on) off[key] = { time: drafts[key].time, days: drafts[key].days };
+    localStorage.setItem(STORAGE, JSON.stringify({ ...prefs, off }));
+  } catch {
+    // A partially accepted batch must not leave daily and weekly copies.
+    await applyAlarms(alarms(previous)).catch(() => {});
+    return "failed";
+  }
+  return notifications;
+}
+
+export function clock(time: string) {
   const [h, m] = time.split(":").map(Number);
   return `${h % 12 || 12}:${String(m).padStart(2, "0")} ${h < 12 ? "am" : "pm"}`;
 }
@@ -117,7 +139,9 @@ const CSS = `
 .pwr-name { position: relative; display: flex; align-items: center; gap: 12px; min-height: 48px; min-width: 0; font-size: 20px; line-height: 1.2; }
 .pwr-name input { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; opacity: 0; }
 .pwr-name input:focus-visible + .ck { outline: 2px solid var(--red); outline-offset: 2px; }
+.ora-night .pwr-time { color-scheme: dark; }
 .pwr-time {
+  color-scheme: light;
   box-sizing: border-box; min-height: 44px; min-width: 7.4em; padding: 0 10px; margin: 0; flex-shrink: 0;
   border: 1px solid var(--ink); border-radius: 0; background: transparent; color: var(--ink);
   font: inherit; font-size: 18px; text-align: left; -webkit-appearance: none; appearance: none;
@@ -168,23 +192,13 @@ export function ReminderPicker() {
   async function save() {
     if (!Capacitor.isNativePlatform()) { setNote("Save reminders in the installed app."); return; }
     setBusy(true);
-    const previous = loadPreferences();
-    const prefs: Preferences = { choices: chosen(drafts), showNames };
     try {
-      const notifications = alarms(prefs);
-      // Turning all reminders off must still work after permission is revoked.
-      if (notifications.length && (await notices.requestPermissions()).display !== "granted") {
+      const notifications = await saveReminders(drafts, showNames);
+      if (notifications === "refused") {
         setNote("Allow notifications in your phone settings, then save again.");
         return;
       }
-      try {
-        await applyAlarms(notifications);
-        const off: Choices = {};
-        for (const { key } of REMINDERS) if (!drafts[key].on) off[key] = { time: drafts[key].time, days: drafts[key].days };
-        localStorage.setItem(STORAGE, JSON.stringify({ ...prefs, off }));
-      } catch {
-        // A partially accepted batch must not leave daily and weekly copies.
-        await applyAlarms(alarms(previous)).catch(() => {});
+      if (notifications === "failed") {
         setNote("Could not save reminders. Check notification settings and try again.");
         return;
       }
@@ -242,7 +256,7 @@ export function ReminderPicker() {
           <span>Show prayer names on my lock screen</span>
         </label>
         <p className="pwr-note">
-          Tick a prayer to choose its time and days, then save. Untick it and save to turn it off.
+          Choose a prayer to set its time and days, then save. Uncheck it and save to turn it off.
           {android && " Android may delay reminders to save battery."}
         </p>
         <button type="button" className="btn" style={{ width: "100%" }} onClick={save}>{busy ? "Saving…" : "Save reminders"}</button>

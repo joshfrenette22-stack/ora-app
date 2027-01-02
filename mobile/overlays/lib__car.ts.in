@@ -1,0 +1,96 @@
+import { registerPlugin, type PluginListenerHandle } from "@capacitor/core";
+import { keepPlace, markChapterRead } from "./biblePlace";
+import { BOOKS } from "./bibleBooks";
+import { addJourneySeconds } from "./journey";
+
+// The car's screens are native and run without these pages. Both sides keep the places,
+// the speed, the music and the Bible, so each tells the other what it changed
+// (ios/App/App/PrayerCarPlugin.swift). Nothing leaves the phone.
+
+type Change = { id: string; key: string; value?: string };
+const car = registerPlugin<{
+  sync(data: { values: Record<string, string>; ack: string[] }): Promise<{ changes: Change[] }>;
+  phonePlaying(): Promise<void>;
+  addListener(event: "carStarted" | "carChanged", heard: () => void): Promise<PluginListenerHandle>;
+}>("PrayerCar");
+
+const SHARED = ["ora-rosary", "ora-rate", "ora-voice", "pw-voice-picked", "pw-music", "ora-playlist", "pw-bible"];
+const PLACE = "pw-pos:";
+/** The same words in the same order, so that an unchanged memory isn't sent again. */
+function values() {
+  const all: Record<string, string> = {};
+  for (const key of Object.keys(localStorage).sort()) {
+    if (SHARED.includes(key) || key.startsWith(PLACE)) all[key] = localStorage.getItem(key) ?? "";
+  }
+  // The verses kept have no use in the car.
+  try {
+    const { place, read } = JSON.parse(all["pw-bible"] ?? "{}");
+    if (all["pw-bible"]) all["pw-bible"] = JSON.stringify({ place, read });
+  } catch { delete all["pw-bible"]; }
+  return all;
+}
+
+/** Take over one thing done in the car. */
+function apply({ key, value }: Change) {
+  const [first, second] = (value ?? "").split(" "), number = Number(second);
+  if (key === "bible:place" || key === "bible:read") {
+    const book = BOOKS.find((b) => b.slug === first);
+    if (book && number >= 1) (key === "bible:place" ? keepPlace(book, number, 1) : markChapterRead(book, number));
+  } else if (key === "listened") {
+    if (/^\d{4}-\d\d-\d\d$/.test(first)) addJourneySeconds(number, first);
+  } else if (key.startsWith(PLACE) || ["ora-rosary", "ora-rate", "pw-music"].includes(key)) {
+    if (value === undefined) localStorage.removeItem(key); else localStorage.setItem(key, value);
+    if (key.startsWith(PLACE)) {
+      const place = value === undefined ? null : JSON.parse(value);
+      window.dispatchEvent(new CustomEvent("pw-car-place", { detail: { key: key.slice(PLACE.length), place } }));
+    } else if (key === "ora-rate") window.dispatchEvent(new Event("pw-rate-change"));
+    else if (key === "pw-music") window.dispatchEvent(new Event("pw-music-change"));
+  }
+}
+
+/** `playing` tells whether the phone reads now, and `pause` stops it when the car begins. */
+export function connectCar(playing: () => boolean, pause: () => void) {
+  let closed = false, busy = false, again = false, last = "", was = false, beats = 0;
+  let ack: string[] = [];
+  const done = new Set<string>(); // taken over already, should an answer be lost on the way
+
+  async function sync() {
+    again = true;
+    if (busy || closed) return;
+    busy = true;
+    try {
+      while (again && !closed) {
+        again = false;
+        const now = values(), sent = JSON.stringify(now), acknowledged = ack;
+        const { changes } = await car.sync({ values: now, ack: acknowledged });
+        last = sent;
+        ack = [];
+        for (const change of changes) {
+          if (!done.has(change.id)) {
+            done.add(change.id);
+            try { apply(change); } catch { /* not something this page knows: let it go */ }
+          }
+          ack.push(change.id);
+        }
+        if (ack.length) again = true;
+      }
+    } catch { last = ""; } finally { busy = false; }
+  }
+
+  const timer = window.setInterval(() => {
+    const now = playing();
+    if (now && !was) void car.phonePlaying().catch(() => {});
+    if (now !== was || (now && ++beats % 10 === 0) || (!document.hidden && JSON.stringify(values()) !== last)) void sync();
+    was = now;
+  }, 1000);
+  const seen = () => void sync();
+  document.addEventListener("visibilitychange", seen);
+  const heard = [car.addListener("carStarted", () => { pause(); was = false; }), car.addListener("carChanged", seen)];
+  void sync();
+  return () => {
+    closed = true;
+    window.clearInterval(timer);
+    document.removeEventListener("visibilitychange", seen);
+    for (const one of heard) void one.then((h) => h.remove()).catch(() => {});
+  };
+}
