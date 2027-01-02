@@ -5,7 +5,7 @@ import { Divider, Plate, Tick } from "@/components/Missal";
 import { DayNav, LitDot } from "@/components/DayNav";
 import { SpokenText, useNarration, useRegisterNarration, wordHandler, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
-import { hourPartSpeech } from "@/lib/narration";
+import { PART_REST, hourPartSpeech } from "@/lib/narration";
 import { HOUR_KEYS, type HourBlock, type HourOfDay, type HourPart } from "@/lib/hoursTypes";
 import { fromISO, localDateISO, shiftISO } from "@/lib/clientDate";
 import { markPrayed } from "@/lib/journey";
@@ -72,7 +72,7 @@ export default function HoursPage() {
   );
 
   const segments = useMemo<NarrationSegment[]>(
-    () => parts.map((p, i) => ({ id: `${key}-${i}`, label: p.label, text: hourPartSpeech(p) })),
+    () => parts.map((p, i) => ({ id: `${key}-${i}`, label: p.label, text: hourPartSpeech(p), rest: PART_REST })),
     [parts, key],
   );
 

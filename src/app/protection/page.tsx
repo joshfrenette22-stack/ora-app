@@ -6,6 +6,7 @@ import { useNarration, useRegisterNarration, type NarrationSegment } from "@/com
 import { PROTECTION, protBlockSpeech } from "@/data/protection";
 import { markPrayed } from "@/lib/journey";
 import { Page, PrayerBlocks, Tools } from "../devotions/parts";
+import { PARA_REST } from "@/lib/narration";
 
 const TITLE = "Prayers for Protection";
 
@@ -15,7 +16,7 @@ export default function ProtectionPage() {
     const segs: NarrationSegment[] = [];
     PROTECTION.forEach((b, i) => {
       const text = protBlockSpeech(b);
-      if (text) segs.push({ id: `prot-${i}`, label: TITLE, text });
+      if (text) segs.push({ id: `prot-${i}`, label: TITLE, text, rest: PARA_REST });
     });
     return segs;
   }, []);

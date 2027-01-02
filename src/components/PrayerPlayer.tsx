@@ -24,10 +24,10 @@ export type NarrationSegment = Passage;
 
 /** Cloud-TTS audio URL for a segment. The text + voice form the cache key, so
  *  identical passages (every "Hail Mary") are synthesised once per voice and
- *  then served from cache. */
-function ttsUrl(text: string, rate?: number, voice?: string): string {
-  const params = new URLSearchParams({ text });
-  if (rate && rate > 0) params.set("rate", String(rate));
+ *  then served from cache. Always the normal pace: the reader sets the speed, so
+ *  one recording does for all of them. */
+function ttsUrl(text: string, voice?: string): string {
+  const params = new URLSearchParams({ text, rate: "1" });
   if (voice) params.set("voice", voice);
   // Browsers keep a clip for good. A new address drops the one that said it wrong.
   if (asSpoken(text) !== text) params.set("said", "2");
@@ -129,7 +129,7 @@ export function useNarration({
 
   const setup = useMemo<ReaderSetup>(() => ({
     passages: segments,
-    clipUrl: cloud ? (text) => ttsUrl(text, rate, voice) : null,
+    clipUrl: cloud ? (text) => ttsUrl(text, voice) : null,
     rate,
     ahead: VOICES.find((v) => v.id === voice)?.free ? AHEAD : AHEAD_DEAR,
     loop,

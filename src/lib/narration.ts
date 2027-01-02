@@ -35,6 +35,9 @@ export function readingSpeech(section: Section, r: Reading): string {
 /** Seconds of quiet: after a reading is announced, between its paragraphs, before the closing words, and between readings. */
 const REST = { open: 1.1, para: 1.4, last: 1.1, reading: 2.6 };
 
+/** Seconds of quiet between the parts of an hour or a set of prayers, and between the paragraphs of a book. */
+export const PART_REST = 2, PARA_REST = REST.para;
+
 /** A piece of a reading: one clip, and the quiet after it. */
 export interface ReadingPiece { kind: "open" | "para" | "close"; text: string; rest: number }
 

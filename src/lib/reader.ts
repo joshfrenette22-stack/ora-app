@@ -7,6 +7,8 @@
 //   - Those that are ready are joined and played as one sound, so there is no gap for
 //     the phone to go to sleep in when its screen locks.
 //   - While a clip is waited for, a silent sound keeps the phone's permission to play.
+//   - Clips are all recorded at the normal pace, and the device plays them faster or
+//     slower. One recording then does for every reading speed.
 //   - A passage the voice can't read is read by the device's own voice, or passed over
 //     with a word about it. It never ends the prayer.
 
@@ -52,7 +54,7 @@ export interface ReaderSetup {
   passages: Passage[];
   /** Where a passage's clip is, or null when there is no voice but the device's own. */
   clipUrl: ((text: string) => string) | null;
-  /** The reading speed; 1 is normal. */
+  /** The reading speed; 1 is normal. Clips are always recorded at 1. */
   rate: number;
   /** Seconds of sound to have ready. */
   ahead: number;
@@ -101,7 +103,7 @@ export class Reader {
 
   private audio = new Audio();
   private clips = new Clips();
-  // Cache by clip identity. The same text can have different speeds or voices.
+  // Cache by clip identity. The same text can have different voices.
   private maps = new WeakMap<Clip, Timing>();
   private waves = new WeakMap<Clip, Promise<Wave | null>>();
   private frame: number | undefined;
@@ -129,6 +131,7 @@ export class Reader {
   constructor(private setup: ReaderSetup, private events: ReaderEvents) {
     const a = this.audio;
     a.preload = "auto";
+    a.preservesPitch = true; // a faster reading mustn't sound higher
     // A rapid tap can replace the audio source before its last event is delivered.
     a.addEventListener("ended", () => { if (a.ended) this.runEnded(); });
     a.addEventListener("error", () => { if (a.error && this.run && this.state.status === "playing") this.runFailed(); });
@@ -222,10 +225,11 @@ export class Reader {
     if (!setup.passages.length) { this.stop(0); return; }
 
     const sample = before.passages[0]?.text ?? "";
-    const sameVoice = before.rate === setup.rate && before.clipUrl?.(sample) === setup.clipUrl?.(sample);
+    const sameVoice = before.clipUrl?.(sample) === setup.clipUrl?.(sample);
     const same = (i: number) => before.passages[i]?.text === setup.passages[i]?.text;
     const upTo = this.run ? this.run.first + this.run.clips.length : index + 1;
-    if (sameVoice && Array.from({ length: upTo - index }, (_, k) => index + k).every(same)) { this.fetchAhead(); return; }
+    // At another speed the sound is joined again, from where it is, so that the rests keep their length.
+    if (sameVoice && before.rate === setup.rate && Array.from({ length: upTo - index }, (_, k) => index + k).every(same)) { this.fetchAhead(); return; }
 
     const seconds = sameVoice && same(index) ? this.placeNow() : 0;
     // The initial voice probe can resolve after a listener taps a word.
@@ -315,13 +319,13 @@ export class Reader {
   /** Join the clips that are ready from here on, and play them as one sound. */
   private join(first: number, turn: number) {
     clearTimeout(this.slow);
-    const { passages, clipUrl } = this.setup;
+    const { passages, clipUrl, rate } = this.setup;
     const clips: Clip[] = [], starts: number[] = [], sound: Uint8Array[] = [];
     let seconds = 0;
     for (let i = first; i < passages.length && seconds < LONGEST_RUN; i++) {
       const clip = this.clips.ready(clipUrl!(passages[i].text));
       if (!clip) break;
-      const pause = rest(clip.bytes, passages[i].rest ?? REST);
+      const pause = rest(clip.bytes, (passages[i].rest ?? REST) * rate); // heard at the reading speed too
       starts.push(seconds);
       clips.push(clip);
       sound.push(clip.bytes, pause.bytes);
@@ -332,6 +336,7 @@ export class Reader {
     this.run = { first, clips, starts, seconds, url };
     this.audio.loop = false;
     this.audio.src = url;
+    this.pace();
     if (this.offset > 0 && this.offset < clips[0].seconds) {
       const to = this.offset;
       this.audio.addEventListener("loadedmetadata", () => { if (this.run?.url === url) this.audio.currentTime = to; }, { once: true });
@@ -339,6 +344,13 @@ export class Reader {
     this.start(this.run, turn);
     this.fetchAhead();
     this.draw();
+  }
+
+  /** Play at the reading speed. A new sound takes the default one, but not on every phone. */
+  private pace() {
+    const { rate } = this.setup;
+    if (this.audio.defaultPlaybackRate !== rate) this.audio.defaultPlaybackRate = rate;
+    if (this.audio.playbackRate !== rate) this.audio.playbackRate = rate;
   }
 
   private start(run: Run, turn: number) {
@@ -356,9 +368,9 @@ export class Reader {
     if (!clipUrl) return;
     const urls: string[] = [];
     let seconds = 0;
-    for (let i = this.state.index; i < passages.length && seconds < ahead; i++) {
+    for (let i = this.state.index; i < passages.length && seconds < ahead * rate; i++) {
       const url = clipUrl(passages[i].text);
-      seconds += this.clips.ready(url)?.seconds ?? passages[i].text.length / (15 * rate);
+      seconds += this.clips.ready(url)?.seconds ?? passages[i].text.length / 15;
       urls.push(url);
     }
     this.clips.want(urls);
@@ -590,6 +602,7 @@ export class Reader {
   }
 
   private startedByDevice() {
+    if (this.run) this.pace();
     if (!this.run || this.state.status !== "paused" || this.audio.paused) return;
     this.interrupted = false;
     this.moved = { at: Date.now(), to: -1, nudged: false };
