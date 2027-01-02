@@ -4,7 +4,7 @@ import { BeadPrayer } from "@/components/BeadPrayer";
 import { DIVINE_MERCY_STEPS } from "@/data/divineMercy";
 
 /** Where the answering half of each prayer begins. */
-const ANSWERS = ["have mercy on us and on the whole world.", "in atonement for our sins", "Holy Mary, Mother of God", "Give us this day"];
+const ANSWERS = ["have mercy on us and on all the world.", "in propitiation for our sins", "Holy Mary, Mother of God", "Give us this day"];
 
 export default function DivineMercyPage() {
   return (

@@ -4,6 +4,7 @@ import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { adaptMobileUI } from './native-usability.mjs';
 import { connectCarPages, writeCar } from './car-pages.mjs';
+import { connectCredits } from './credits-pages.mjs';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const stage = resolve('.stage');
@@ -75,6 +76,7 @@ for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page
 adaptMobileUI(edit);
 connectWidgetPages(edit);
 connectCarPages(edit);
+connectCredits(edit);
 writeCar('public/car');
 const env = {...process.env, NEXT_TELEMETRY_DISABLED:'1'};
 for (const key of Object.keys(env)) if (key.startsWith('NEXT_PUBLIC_')) delete env[key];

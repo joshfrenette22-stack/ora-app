@@ -76,6 +76,7 @@ export default function YouPage() {
         <PageRow href="/settings/privacy" name="Privacy" detail="What is kept, and where" />
         <PageRow href="/settings/terms" name="Terms" detail="For an account" />
         <PageRow href="/settings/about" name="About and sources" detail="The texts" />
+        <PageRow href="/settings/credits" name="Credits" detail="Fonts and software" />
         <PageRow href="/settings/contact" name="Write to us" detail="A wrong text, an idea" />
       </section>
 
