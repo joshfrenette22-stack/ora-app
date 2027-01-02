@@ -1,9 +1,9 @@
 import { connectWidgetPages } from './widget-pages.mjs';
-import { connectCarPages, writeCar } from './car-pages.mjs';
 import { cpSync, rmSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { adaptMobileUI } from './native-usability.mjs';
+import { connectCarPages, writeCar } from './car-pages.mjs';
 import { fileURLToPath } from 'node:url';
 process.chdir(fileURLToPath(new URL('..',import.meta.url)));
 const stage = resolve('.stage');
