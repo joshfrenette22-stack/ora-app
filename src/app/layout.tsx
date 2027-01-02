@@ -32,7 +32,6 @@ export const metadata: Metadata = {
 };
 
 export const viewport: Viewport = {
-  themeColor: "#FAF6EA",
   // Required for env(safe-area-inset-*) to resolve on iOS standalone (home-screen
   // app), so the bottom nav clears the home indicator and the header clears the notch.
   viewportFit: "cover",

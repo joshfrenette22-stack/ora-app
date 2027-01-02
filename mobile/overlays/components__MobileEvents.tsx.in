@@ -1,12 +1,13 @@
 "use client";
 import { useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { Capacitor } from "@capacitor/core";
+import { Capacitor, SystemBars, SystemBarsStyle } from "@capacitor/core";
 import { App } from "@capacitor/app";
 import { LocalNotifications } from "@capacitor/local-notifications";
 import { REMINDERS } from "@/lib/reminders";
 import { goodFor } from "@/lib/goodForNow";
 import { connectBook } from "@/lib/widgetBook";
+import { useTheme } from "@/components/ThemeProvider";
 
 // A link is a closed vocabulary of actions, never a destination supplied by a caller.
 const widgetLink = /^prayerwarrior:\/\/prayer\/([a-z]+)$/;
@@ -20,6 +21,12 @@ const routes = new Map([
 
 export function MobileEvents() {
   const router = useRouter();
+  const { night } = useTheme();
+  // The clock is written on the page: dark on day pages, light on night ones.
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("SystemBars")) return;
+    void SystemBars.setStyle({ style: night ? SystemBarsStyle.Dark : SystemBarsStyle.Light }).catch(() => {});
+  }, [night]);
   useEffect(() => {
     if (!Capacitor.isNativePlatform()) return;
     const book = Capacitor.isPluginAvailable("MissalWidgets") ? connectBook() : null;
