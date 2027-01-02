@@ -1,19 +1,22 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useRouter } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import Link from "next/link";
 import { Ic, Pattee } from "./Missal";
 import { ContentsRow } from "@/app/pray/ContentsRow";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, wordHandler, type NarrationSegment } from "./PrayerPlayer";
 import { PRAYER_CATALOG, type Prayer } from "@/data/prayers";
+import { placeOf } from "@/lib/bibleBooks";
 import { markPrayed } from "@/lib/journey";
+import { goToLeaf } from "@/lib/pageTitles";
 
 // Every place in the app, searchable alongside the prayer catalog.
 const SECTIONS: { label: string; sub: string; href: string; terms?: string }[] = [
   { label: "Today", sub: "Home", href: "/" },
   { label: "Pray", sub: "Every prayer in one place", href: "/pray", terms: "prayers" },
   { label: "Daily Mass Readings", sub: "Lectionary of the day", href: "/readings", terms: "gospel psalm first reading mass" },
+  { label: "The Bible", sub: "All 73 books, Douay-Rheims", href: "/bible", terms: "scripture genesis psalms gospel old new testament verse" },
   { label: "Liturgy of the Hours", sub: "The Divine Office", href: "/hours", terms: "office lauds vespers compline sext breviary" },
   { label: "The Holy Rosary", sub: "Bead by bead, silent or read aloud", href: "/rosary", terms: "mysteries joyful sorrowful glorious luminous beads" },
   { label: "My Playlist", sub: "Your prayer sequence", href: "/playlist" },
@@ -42,6 +45,7 @@ function score(hay: string, q: string): number {
 // Mounted only while open, so query/reader state starts fresh each time.
 export function SearchOverlay({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const pathname = usePathname();
   const [query, setQuery] = useState("");
   const [reading, setReading] = useState<Prayer | null>(null);
   const inputRef = useRef<HTMLInputElement>(null);
@@ -85,6 +89,15 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
   function close() {
     narration.stop();
     onClose();
+  }
+
+  // The same words can be looked for in the Bible, or are a place in it.
+  const place = placeOf(q);
+  function openBible() {
+    const leaf = place ? [place.book.slug, place.chapter, place.verse].filter(Boolean).join("/") : `search/${encodeURIComponent(query.trim())}`;
+    close();
+    if (pathname === "/bible") goToLeaf(leaf);
+    else router.push(`/bible#${leaf}`);
   }
 
   // How many prayers the words found, said under the list.
@@ -159,6 +172,14 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                   {sectionHits.map((s) => (
                     <ContentsRow key={s.href} onClick={() => { close(); router.push(s.href); }} name={s.label} detail={s.sub} />
                   ))}
+                </>
+              )}
+
+              {q.length > 2 && (
+                <>
+                  <div className="hr" style={{ marginTop: 18 }}><h2 className="caps" style={{ margin: 0, fontSize: 14, textAlign: "center" }}>In the Bible</h2></div>
+                  <ContentsRow onClick={openBible} detail={place ? "Open the page" : "Search every verse"}
+                    name={place ? `${place.chapter ? place.book.name : place.book.label}${place.chapter ? ` ${place.chapter}${place.verse ? `:${place.verse}` : ""}` : ""}` : `“${query.trim()}”`} />
                 </>
               )}
 

@@ -31,7 +31,7 @@ export default function PrivacyPage() {
         <Kept what="Your Confession marks">What you tick in the examination never leaves your phone.</Kept>
         <Kept what="Your settings">Text size, night pages, voice and reading speed.</Kept>
         {/* Not on the board, but kept: the page says it lists everything. */}
-        <Kept what="Your place">Where you stopped in the Rosary or in a recording.</Kept>
+        <Kept what="Your place">Where you stopped in the Rosary, in the Bible or in a recording, the chapters you have read and the verses you keep.</Kept>
       </section>
 
       <section style={GROUP}>

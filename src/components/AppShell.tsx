@@ -3,17 +3,18 @@ import { Fragment, type ReactNode, useEffect, useRef, useState, useSyncExternalS
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { Ic, LitMark, Pattee } from "./Missal";
-import { PARENT, TITLES, leafHead, subscribeLeafHead } from "@/lib/pageTitles";
+import { PARENT, TITLES, goToLeaf, leafHead, subscribeLeafHead } from "@/lib/pageTitles";
 import { useTheme } from "./ThemeProvider";
 import { fetchToday } from "@/lib/todayData";
 import { FloatingPlayer, MediaSessionManager } from "./PrayerPlayer";
 import { SearchOverlay } from "./SearchOverlay";
 
-/** The four places of the app. Everything prayed lives under Pray. */
+/** The five places of the app. Everything prayed lives under Pray. */
 const NAV = [
   { id: "/", label: "Today", icon: "sun" },
   { id: "/pray", label: "Pray", icon: "cross" },
   { id: "/readings", label: "Readings", icon: "book" },
+  { id: "/bible", label: "Bible", icon: "bible" },
   { id: "/calendar", label: "Church year", icon: "cal" },
 ] as const;
 
@@ -121,13 +122,13 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string; sub: st
   return (
     <header className="pw-contentbar" style={{ padding: "calc(10px + env(safe-area-inset-top, 0px)) 10px 0", background: "var(--paper)" }}>
       <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
-        {parent ? (
-          <button className="ib" aria-label="Back" onClick={() => (leaf ? window.history.back() : router.push(parent))}><Ic name="back" /></button>
+        {parent || leaf ? (
+          <button className="ib" aria-label="Back" onClick={() => (!leaf ? router.push(parent) : window.history.length > 1 ? window.history.back() : goToLeaf(""))}><Ic name="back" /></button>
         ) : (
           <button className="ib" aria-label="Search" onClick={onSearch}><Ic name="search" /></button>
         )}
         <div style={{ textAlign: "center", minWidth: 0 }}>
-          <div className="sc" style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.15 }}>{title}</div>
+          <div className="sc" style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.15 }}>{leaf?.title ?? title}</div>
           {shownSub && <div className="rub" style={{ fontSize: 14, lineHeight: 1.1 }}>{shownSub}</div>}
         </div>
         {pathname.startsWith("/settings") ? (
@@ -141,8 +142,8 @@ function ContentBar({ title, sub, pathname, onSearch }: { title: string; sub: st
   );
 }
 
-/** The bottom bar: four names on one line, a red ribbon over the place you are. */
-function BottomNav({ active }: { active: string }) {
+/** The bottom bar: five names on one line, a red ribbon over the place you are. */
+function BottomNav({ active, pathname }: { active: string; pathname: string }) {
   return (
     <nav
       className="pw-bottomnav"
@@ -153,7 +154,7 @@ function BottomNav({ active }: { active: string }) {
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
         // Each tab is as wide as its name and an equal share of what's left, so the row
         // keeps the same margin at both ends though "Church year" is twice "Today".
-        gridTemplateColumns: "repeat(4, auto)",
+        gridTemplateColumns: "repeat(5, auto)",
       }}
     >
       {NAV.map((n) => {
@@ -164,6 +165,8 @@ function BottomNav({ active }: { active: string }) {
             href={n.id}
             aria-current={on ? "page" : undefined}
             data-tour={`nav-${n.icon}`}
+            // On a leaf of this same page, its tab goes back to the page's list.
+            onClick={(e) => { if (pathname === n.id && leafHead()) { e.preventDefault(); goToLeaf(""); } }}
             style={{
               position: "relative", height: 69, display: "flex", flexDirection: "column", alignItems: "center", justifyContent: "flex-end", gap: 2,
               paddingBottom: 9, color: on ? "var(--red)" : "var(--ink)",
@@ -218,7 +221,7 @@ export function AppShell({ children }: { children: ReactNode }) {
           title={titleEntry[0]}
           sub={titleEntry[1]}
           pathname={pathname}
-          onSearch={() => setSearchOpen(true)}
+          onSearch={() => (pathname === "/bible" ? goToLeaf("search") : setSearchOpen(true))}
         />
         <div ref={scrollRef} className="pw-scroll" style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
           {children}
@@ -226,7 +229,7 @@ export function AppShell({ children }: { children: ReactNode }) {
       </div>
       <FloatingPlayer />
       <MediaSessionManager />
-      <BottomNav active={active} />
+      <BottomNav active={active} pathname={pathname} />
       {searchOpen && <SearchOverlay onClose={() => setSearchOpen(false)} />}
     </div>
   );

@@ -16,6 +16,10 @@
 // The replacement text is the same public-domain Douay–Rheims–Challoner, extracted
 // from scrollmapper/bible_databases (DRC) into scripts/sources/dra-drc-extract.json.
 //
+// Nineteen verses that lost words in the scans come from Project Gutenberg's copy of the
+// same edition (ebook 1581), in scripts/sources/dra-gutenberg-extract.json. In five
+// chapters one verse number had been skipped, so every later verse sat one too high.
+//
 // Run directly to patch the committed src/data/dra.json in place (safe to re-run):
 //   node scripts/dra-repairs.mjs
 
@@ -23,6 +27,9 @@ import { readFileSync, writeFileSync } from "node:fs";
 import { pathToFileURL } from "node:url";
 
 const DRC = JSON.parse(readFileSync(new URL("./sources/dra-drc-extract.json", import.meta.url), "utf8"));
+const WHOLE = JSON.parse(readFileSync(new URL("./sources/dra-gutenberg-extract.json", import.meta.url), "utf8"));
+/** Chapters whose count jumps over one number: the text is all there. */
+const SKIPPED = [["Exodus", 28, 43], ["1 Chronicles", 21, 9], ["2 Chronicles", 4, 2], ["2 Chronicles", 30, 2], ["Ezekiel", 43, 9]];
 const VULGATE = DRC["Psalm (Vulgate numbering)"];
 
 /** Verses `from`–`to` of a chapter, renumbered to start at `at`. */
@@ -59,6 +66,14 @@ export function applyRepairs(bible) {
     ["Job", 39], ["Amos", 9], ["Judith", 4],
   ]) bible[book][chapter] = DRC[book][chapter];
   bible.Baruch = DRC.Baruch;
+
+  for (const [book, chapter, gap] of SKIPPED) {
+    const verses = bible[book][chapter];
+    if (verses[gap]) continue; // already counted right
+    bible[book][chapter] = Object.fromEntries(Object.entries(verses).map(([v, text]) => [v > gap ? v - 1 : v, text]));
+  }
+  for (const [book, chapters] of Object.entries(WHOLE))
+    for (const [chapter, verses] of Object.entries(chapters)) Object.assign(bible[book][chapter], verses);
 
   for (const chapters of Object.values(bible))
     for (const verses of Object.values(chapters))

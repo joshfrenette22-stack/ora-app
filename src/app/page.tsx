@@ -6,7 +6,7 @@ import { DayRules } from "@/components/DayNav";
 import { Divider, LitMark, Pattee, Plate } from "@/components/Missal";
 import { NoSignalNotice } from "@/components/NoSignal";
 import { HourPages } from "@/components/today/HourPages";
-import { Candle, Doors, MassDoor, MysteriesDoor, Rise, Together, WeekBeads } from "@/components/today/TodayParts";
+import { BibleCard, Candle, Doors, MassDoor, MysteriesDoor, Rise, Together, WeekBeads } from "@/components/today/TodayParts";
 import { YourDay } from "@/components/YourDay";
 import { timeOfDay, type TimeOfDay } from "@/lib/goodForNow";
 import { reginaCaeliDay } from "@/lib/churchYear";
@@ -185,6 +185,7 @@ export default function TodayPage() {
       )}
 
       <YourDay readings={data?.readings} />
+      <Rise><BibleCard /></Rise>
       {data && <Rise><MassDoor readings={data.readings} /></Rise>}
       <Rise><MysteriesDoor /></Rise>
       <Rise><WeekBeads /></Rise>

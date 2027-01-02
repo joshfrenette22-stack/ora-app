@@ -4,8 +4,8 @@ import { usePathname, useRouter } from "next/navigation";
 import { Dots, keepTabInside } from "./parts";
 import { useTheme } from "@/components/ThemeProvider";
 
-/* The tour: six notes, each lighting one part of the real page behind it
-   (design/boards/Tour1.html to Tour6.html). A part is found by its data-tour mark.
+/* The tour: seven notes, each lighting one part of the real page behind it
+   (design/boards/Tour1.html to Tour6.html, and one for the Bible). A part is found by its data-tour mark.
    When a mark is not on the page, the note still shows, with nothing lit. */
 
 interface Note {
@@ -27,6 +27,7 @@ const NOTES: Note[] = [
   { path: "/", mark: "day", title: "Your day", text: "Four things to pray. Tick each one as you finish.", key: "div" },
   { path: "/pray", mark: "nav-cross", title: "Every prayer", text: "The Rosary, the Hours, the Chaplets and the devotions are all here, like the contents of a missal.", off: [-3, 3] },
   { path: "/readings", mark: "listen", title: "The app reads aloud", text: "Press Listen and a voice reads the page. Each word lights as it is spoken." },
+  { path: "/bible", mark: "nav-bible", title: "The whole Bible", text: "All 73 books, to read or to hear. The app keeps your place.", off: [-3, 3] },
   { path: "/calendar", mark: "nav-cal", title: "The Church year", text: "Every feast, fast and holy day, with its colour. Tap a day to see its saint and its Mass.", off: [-3, 3] },
   { path: "/", mark: "settings", title: "Settings", text: "The size of the words, night pages, the voice and your notices are kept here." },
 ];

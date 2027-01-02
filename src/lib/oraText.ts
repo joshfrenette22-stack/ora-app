@@ -96,9 +96,18 @@ function hoursTexts(date: Date): Promise<Set<string>> {
     setOf((await (await import("./hours")).hoursOfDay(date)).flatMap((h) => [...(h.invitatory ?? []), ...h.parts].map(hourPartSpeech))));
 }
 
+let bible: Promise<Set<string>> | undefined;
+
+/** Every chapter of the Bible, divided as the Bible tab reads it. */
+function bibleTexts(): Promise<Set<string>> {
+  return (bible ??= Promise.all([import("./bibleBooks"), import("./bibleText"), import("./dra")]).then(([{ BOOKS }, { chapterPieces }, { bookVerses }]) =>
+    setOf(BOOKS.flatMap((book) => bookVerses(book.name).flatMap((verses, i) => chapterPieces(book, i + 1, verses).map((p) => p.text))))));
+}
+
 /** True when `text` is something Ora itself would read aloud. */
 export async function isOraText(text: string, now: Date = new Date()): Promise<boolean> {
   if (fixedTexts().has(text)) return true;
+  if ((await bibleTexts().catch(() => null))?.has(text)) return true;
 
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   // Nearest days first; almost every request is for today.

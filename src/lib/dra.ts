@@ -7,6 +7,7 @@
 // the caller keeps the original.
 
 import draData from "@/data/dra.json";
+import { PARAGRAPH, SCRAP, SENTENCE_END } from "./bibleText";
 import { douayPassage, toDouay, type Ref } from "./versification";
 
 type Bible = Record<string, Record<string, Record<string, string>>>;
@@ -197,11 +198,12 @@ export interface Rendered {
   chapter: number;
 }
 
-/** Letters a paragraph runs to before the next sentence-ending verse closes it: about half a minute aloud. */
-export const PARAGRAPH = 420;
-/** What is left at the end is joined to the paragraph before it when it's shorter than this. */
-const SCRAP = 140;
-export const SENTENCE_END = /[.?!]["”’')\]]*$/;
+/** A whole book as the Bible tab prints it: chapters in order, each a list of its verses. */
+export function bookVerses(book: string): string[][] {
+  const chapters = DRA[book] ?? {};
+  return Object.keys(chapters).map(Number).sort((a, b) => a - b).map((c) =>
+    Object.keys(chapters[c]).map(Number).sort((a, b) => a - b).map((v) => withoutHebrewLetter(book, chapters[c][v])));
+}
 
 /** Render a citation as Douay–Rheims text, or null if it can't be resolved. */
 export function renderPassage(cite: string): Rendered | null {

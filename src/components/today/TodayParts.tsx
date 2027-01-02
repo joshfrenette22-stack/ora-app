@@ -9,6 +9,8 @@ import { Pattee, Plate } from "@/components/Missal";
 import { MYSTERY_SETS, WEEKDAY_SET } from "@/data/content";
 import { localDateISO } from "@/lib/clientDate";
 import { getStreak, getTotals, onJourneyChange, savedDays, type JourneyKey } from "@/lib/journey";
+import { chaptersOf, cite } from "@/lib/bibleBooks";
+import { carryOn, useBibleSaved } from "@/lib/biblePlace";
 import { PLATES, type PlateKey } from "@/lib/plates";
 import { getCommunityStats } from "@/lib/prayers";
 import type { TodayData } from "@/lib/todayData";
@@ -54,6 +56,36 @@ export function MassDoor({ readings }: { readings: TodayData["readings"] }) {
         ))}
       </div>
       <Link className="btn btn2" href="/readings">Read or listen</Link>
+    </section>
+  );
+}
+
+/** The way into the Bible: new to it, partway through a book, or at the end of one
+ *  (board CardStates). Only the phone knows which, so it waits for it. */
+export function BibleCard() {
+  const saved = useBibleSaved();
+  if (!saved) return <section className="box" aria-hidden="true"><div style={{ minHeight: 190 }} /></section>;
+  const on = carryOn(saved);
+  const [title, text, button, leaf] = !on
+    ? ["Read all 73 books", "Genesis to Revelation, in the Douay-Rheims.", "Open the Bible", ""]
+    : on.kind === "on"
+      ? [`Carry on at ${cite(on.book, on.chapter).replace(/ /g, "\u00a0")}`, on.verse > 1 ? `From verse ${on.verse}.` : `${on.book.title}.`, "Carry on", `#${on.book.slug}/${on.chapter}`]
+      : on.next
+        ? [`You finished ${on.finished.label}`, `${on.next.label} follows it, ${chaptersOf(on.next)}.`, `Begin ${on.next.label}`, `#${on.next.slug}/1`]
+        : [`You finished ${on.finished.label}`, "It is the last book of the Bible.", "Open the Bible", ""];
+  return (
+    <section className="box">
+      <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
+        <div style={{ display: "flex", gap: 15, alignItems: "center" }}>
+          <Plate name="lectern" width={100} height={100} alt="" lazy />
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div className="rub" style={{ fontSize: 16.5 }}>The Holy Bible</div>
+            <h2 style={{ margin: 0, fontSize: 25, lineHeight: 1.12, fontWeight: 500 }}>{title}</h2>
+            <p className="soft" style={{ fontSize: 17, lineHeight: 1.28, marginTop: 4 }}>{text}</p>
+          </div>
+        </div>
+        <Link className="btn" href={`/bible${leaf}`}>{button}</Link>
+      </div>
     </section>
   );
 }

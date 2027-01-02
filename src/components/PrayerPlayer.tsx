@@ -526,7 +526,7 @@ export function PlayerBar({
           <div className="sc" style={{ fontSize: 18, fontWeight: 600, lineHeight: 1.1, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
             {current?.label ?? title ?? "Listen"}
           </div>
-          <VoiceWave envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={26} />
+          <VoiceWave envelope={narration.envelope} text={narration.current?.text} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={26} />
         </div>
         <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken}>{speed.label}</button>
         {count > 1 && (
@@ -901,7 +901,7 @@ export function FloatingPlayer() {
             {narration.current?.label ?? title}
           </span>
           <span style={{ display: "block", marginTop: 4 }}>
-            <VoiceWave envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={22} />
+            <VoiceWave envelope={narration.envelope} text={narration.current?.text} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={22} />
           </span>
         </button>
         <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken} style={{ minWidth: 30, justifyContent: "center" }}>{speed.label}</button>
@@ -1074,7 +1074,7 @@ function FullScreenPlayer({
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span className="sc" style={{ fontSize: 16, minWidth: 34 }}>{fmtTime(narration.elapsed)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
-            <VoiceWave envelope={narration.envelope} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={48} />
+            <VoiceWave envelope={narration.envelope} text={narration.current?.text} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={48} />
           </div>
           <span className="sc soft" style={{ fontSize: 16, minWidth: 34, textAlign: "right" }}>{fmtTime(narration.duration)}</span>
         </div>
