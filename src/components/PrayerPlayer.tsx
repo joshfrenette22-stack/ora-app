@@ -5,6 +5,9 @@ import { Ic } from "./Missal";
 import { useVoice } from "./VoiceProvider";
 import { useNowPlaying, useNowPlayingLive } from "./NowPlayingProvider";
 import { VoiceWave } from "./player/VoiceWave";
+import { MusicSheet } from "./player/Music";
+import { moodOfPrayer, type Mood } from "@/lib/moods";
+import { musicName, useMusicSetting } from "@/lib/music";
 import { followBlock, followWord, resumeFollowing, watchForScrolling } from "./player/follow";
 import "./player/player.css";
 import type { IllustrationKey } from "@/lib/illustrations";
@@ -685,7 +688,7 @@ export function PrayerPlayer({
 // ── Registering what is read, and the lock screen ─────────────────────────────
 
 /** Pages call this to register their narration for the small player. */
-export function useRegisterNarration(narration: Narration, title: string, dark = false, illustration?: IllustrationKey) {
+export function useRegisterNarration(narration: Narration, title: string, dark = false, illustration?: IllustrationKey, mood: Mood = moodOfPrayer(title)) {
   const { register, unregister } = useNowPlaying();
   // Keep a mutable ref so the getter always returns the latest narration
   // without needing to re-register on every render.
@@ -693,17 +696,17 @@ export function useRegisterNarration(narration: Narration, title: string, dark =
   useEffect(() => { narrationRef.current = narration; });
   const getterRef = useRef(() => narrationRef.current);
   useEffect(() => {
-    register(getterRef.current, title, dark, illustration);
+    register(getterRef.current, title, dark, illustration, mood);
     return () => unregister(getterRef.current);
-  }, [register, unregister, title, dark, illustration]);
+  }, [register, unregister, title, dark, illustration, mood]);
   // When several narrations are mounted at once (the devotions page renders one
   // per prayer), the single now-playing slot belongs to the last one registered.
   // Whichever narration actually starts playing must claim the slot, or the
   // small player and OS media session bind to an idle sibling.
   const active = narration.status !== "idle";
   useEffect(() => {
-    if (active) register(getterRef.current, title, dark, illustration);
-  }, [active, register, title, dark, illustration]);
+    if (active) register(getterRef.current, title, dark, illustration, mood);
+  }, [active, register, title, dark, illustration, mood]);
 }
 
 /** The app's icon, as the picture on the lock screen (design/boards/LockScreen.html). */
@@ -849,7 +852,7 @@ export function ListenButton({
 
 /** Rendered in AppShell: sits above the tabs on any page while a voice is reading. Tap it to open the full player. */
 export function FloatingPlayer() {
-  const { narration, title } = useNowPlayingLive();
+  const { narration, title, mood } = useNowPlayingLive();
   const [expanded, setExpanded] = useState(false);
   const speed = useSpeedStep();
   const reader = useReaderName(narration);
@@ -867,7 +870,7 @@ export function FloatingPlayer() {
   const playing = narration.status === "playing";
 
   if (expanded) {
-    return <FullScreenPlayer narration={narration} title={title} onCollapse={() => setExpanded(false)} />;
+    return <FullScreenPlayer narration={narration} title={title} mood={mood ?? null} onCollapse={() => setExpanded(false)} />;
   }
 
   return (
@@ -995,15 +998,18 @@ function VoiceAndSpeed({ onClose }: { onClose: () => void }) {
 function FullScreenPlayer({
   narration,
   title,
+  mood,
   onCollapse,
 }: {
   narration: Narration;
   title: string;
+  mood: Mood | null;
   onCollapse: () => void;
 }) {
   const speed = useSpeedStep();
   const reader = useReaderName(narration);
-  const [sheet, setSheet] = useState(false);
+  const [sheet, setSheet] = useState<"voice" | "music" | null>(null);
+  const { choice } = useMusicSetting();
 
   const { status, index, count, current } = narration;
   const playing = status === "playing";
@@ -1031,7 +1037,7 @@ function FullScreenPlayer({
   }, [index]);
 
   useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { if (sheet) setSheet(false); else onCollapse(); } };
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") { if (sheet) setSheet(null); else onCollapse(); } };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
   }, [sheet, onCollapse]);
@@ -1051,7 +1057,7 @@ function FullScreenPlayer({
             <div className="sc" style={{ fontSize: 19, fontWeight: 600, letterSpacing: ".04em", lineHeight: 1.1 }}>{part ?? title}</div>
             <div className="rub" style={{ fontSize: 15, lineHeight: 1.2 }}>{part ? `${title} · read by ${reader}` : `Read by ${reader}`}</div>
           </div>
-          <button className="ib pw-player-btn" onClick={() => setSheet(true)} aria-label="Voice and speed"><Ic name="gear" /></button>
+          <button className="ib pw-player-btn" onClick={() => setSheet("voice")} aria-label="Voice and speed"><Ic name="sliders" /></button>
         </div>
         <div style={{ margin: "10px 10px 0", borderTop: "1px solid var(--red)", borderBottom: "1px solid var(--red)", height: 4 }} />
       </header>
@@ -1071,6 +1077,13 @@ function FullScreenPlayer({
         style={{ padding: "14px 22px max(env(safe-area-inset-bottom, 0px), 22px)", borderTop: "1px solid var(--edge)", display: "flex", flexDirection: "column", gap: 12, background: "var(--paper)" }}
       >
         {narration.notice && <Notice text={narration.notice} />}
+        <button type="button" className="pw-player-btn" onClick={() => setSheet("music")}
+          style={{ display: "flex", alignItems: "center", gap: 10, minHeight: 44, width: "100%", border: "1px solid var(--ink)", background: "none", padding: "0 12px", fontSize: 19 }}>
+          <span className="red" style={{ display: "grid" }}><Ic name="note" size={20} /></span>
+          <span className="sc" style={{ fontWeight: 600 }}>Music</span>
+          <span className="lead" aria-hidden="true" style={{ flex: 1 }} />
+          <span style={{ fontStyle: "italic" }}>{musicName(choice, mood)}</span>
+        </button>
         <div style={{ display: "flex", alignItems: "center", gap: 12 }}>
           <span className="sc" style={{ fontSize: 16, minWidth: 34 }}>{fmtTime(narration.elapsed)}</span>
           <div style={{ flex: 1, minWidth: 0 }}>
@@ -1090,7 +1103,8 @@ function FullScreenPlayer({
         <p className="rub pw-player-hint" style={{ fontSize: 16, textAlign: "center" }}>Tap any word to read from there.</p>
       </div>
 
-      {sheet && <VoiceAndSpeed onClose={() => setSheet(false)} />}
+      {sheet === "voice" && <VoiceAndSpeed onClose={() => setSheet(null)} />}
+      {sheet === "music" && <MusicSheet onClose={() => setSheet(null)} />}
     </div>
   );
 }

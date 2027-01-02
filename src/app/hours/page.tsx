@@ -10,6 +10,7 @@ import { HOUR_KEYS, type HourBlock, type HourOfDay, type HourPart } from "@/lib/
 import { fromISO, localDateISO, shiftISO } from "@/lib/clientDate";
 import { markPrayed } from "@/lib/journey";
 import { HOURS, currentHourName as getCurrentHour } from "@/data/content";
+import { moodOfHour } from "@/lib/moods";
 import { HOUR_ART } from "@/lib/illustrations";
 import { ListenRow, LoadFailed, Mark, Opening } from "../readings/parts";
 
@@ -81,7 +82,7 @@ export default function HoursPage() {
     onComplete: () => markPrayed("hours"),
     storageKey: key ? `hours:${key}${withInvitatory ? "/invitatory" : ""}` : undefined,
   });
-  useRegisterNarration(narration, hour.name, false, HOUR_ART[hour.name]);
+  useRegisterNarration(narration, hour.name, false, HOUR_ART[hour.name], date ? moodOfHour(HOUR_KEYS[selected], date) : undefined);
 
   // Another hour, another day, or adding the Invitatory starts from the beginning
   // (reset() clears the highlight via onSegmentChange).

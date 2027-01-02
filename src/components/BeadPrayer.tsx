@@ -1,5 +1,6 @@
 "use client";
 
+import type { Mood } from "@/lib/moods";
 import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { createPortal } from "react-dom";
 import Link from "next/link";
@@ -58,7 +59,7 @@ function setLines(lines: BeadLine[], answers: readonly string[]): BeadLine[] {
  * To show another prayer, give the component another `key` along with its steps.
  */
 export function BeadPrayer({
-  steps, storageKey, name, short = name, plate, about, art, journey = "devotion", options, onBegin, after, doneHref = "/",
+  steps, storageKey, name, short = name, plate, about, art, mood, journey = "devotion", options, onBegin, after, doneHref = "/",
   head, label, picture, partName, stopped, listTitle, summary, answers = [],
 }: {
   steps: BeadStep[];
@@ -90,6 +91,8 @@ export function BeadPrayer({
   partName?: (step: BeadStep, index: number) => string;
   /** Where the person stopped: a heading and a sentence. */
   stopped?: (step: BeadStep, index: number) => [string, string];
+  /** The music that goes with it; by its name when left out. */
+  mood?: Mood;
   /** The red line over the list of all the prayers. */
   listTitle?: string;
   /** The red line under "is prayed". */
@@ -110,7 +113,7 @@ export function BeadPrayer({
 
   const segments = useMemo(() => steps.map((s, i) => ({ id: String(i), label: `${s.heading ?? s.part} · ${s.title}`, text: s.speech })), [steps]);
   const narration = useNarration({ segments, storageKey, onComplete: finish });
-  useRegisterNarration(narration, name, false, art);
+  useRegisterNarration(narration, name, false, art, mood);
 
   const at = Math.min(narration.index, steps.length - 1);
   const step = steps[at];

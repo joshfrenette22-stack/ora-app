@@ -3,13 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import { useVoice } from "@/components/VoiceProvider";
 import { Ic } from "@/components/Missal";
-import { VOICES, VOICE_TIERS, type Voice } from "@/lib/voices";
+import { DEFAULT_VOICE, VOICES, VOICE_TIERS, type Voice } from "@/lib/voices";
 import { PREVIEW_TEXT } from "@/lib/narration";
 import { Framed } from "./parts";
 import { Head, STEPS } from "./Pages";
 
-// The everyday voices: the first group Settings offers. The rest are a tap away there.
-const OFFERED = VOICES.filter((v) => v.tier === VOICE_TIERS[0]);
+// The voice that reads unless another is picked, then the everyday voices. The rest are a tap away in Settings.
+const OFFERED = [...VOICES.filter((v) => v.id === DEFAULT_VOICE), ...VOICES.filter((v) => v.tier === VOICE_TIERS[0] && v.id !== DEFAULT_VOICE)];
 
 /** Welcome 4: the voice that reads. Kept where Settings keeps it (VoiceProvider), so the
  *  choice is already made when the first prayer is read aloud. */

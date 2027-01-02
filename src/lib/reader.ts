@@ -10,6 +10,8 @@
 //   - A passage the voice can't read is read by the device's own voice, or passed over
 //     with a word about it. It never ends the prayer.
 
+import { allowMusic } from "./music";
+import { silentSound } from "./silence";
 import { ClipError, Clips, type Clip } from "./clips";
 import { rest } from "./mp3";
 import { asSpoken } from "./spoken";
@@ -90,19 +92,6 @@ const NOTICE = {
 };
 
 const later = (ms: number) => new Promise<"late">((resolve) => setTimeout(() => resolve("late"), ms));
-
-let silence: string | undefined;
-/** One second of silence. */
-function silentSound(): string {
-  if (silence) return silence;
-  const HZ = 8000, wav = new DataView(new ArrayBuffer(44 + HZ * 2));
-  const word = (at: number, s: string) => [...s].forEach((c, i) => wav.setUint8(at + i, c.charCodeAt(0)));
-  word(0, "RIFF"); wav.setUint32(4, 36 + HZ * 2, true); word(8, "WAVEfmt ");
-  wav.setUint32(16, 16, true); wav.setUint16(20, 1, true); wav.setUint16(22, 1, true);
-  wav.setUint32(24, HZ, true); wav.setUint32(28, HZ * 2, true); wav.setUint16(32, 2, true); wav.setUint16(34, 16, true);
-  word(36, "data"); wav.setUint32(40, HZ * 2, true);
-  return (silence = URL.createObjectURL(new Blob([wav.buffer as ArrayBuffer], { type: "audio/wav" })));
-}
 
 export class Reader {
   /** A page can hold several prayers, but only one is read at a time. */
@@ -210,6 +199,7 @@ export class Reader {
     if (Reader.reading !== this) Reader.reading?.pause();
     Reader.reading = this;
     allowSpeech();
+    allowMusic();
     this.missed = 0;
     this.failedAt = this.shortAt = -1;
     this.passedOver = null;

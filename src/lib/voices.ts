@@ -24,11 +24,12 @@ export interface Voice {
 /** The Google voice that reads when no other is named, or when our own voice server can't be reached. */
 export const GOOGLE_DEFAULT_VOICE = "en-US-Neural2-D";
 
-// Gabriel (Google) reads by default. Our own voices (Kokoro, see kokoro.ts) are set
+// Jerome reads by default: a Studio voice, which costs ten times what Gabriel does for
+// each new clip (see audioBudget.ts). Our own voices (Kokoro, see kokoro.ts) are set
 // aside for now: the voice server is too slow to make a long passage the first time
 // it is asked for. To bring them back, name "kokoro-am_michael" here and add "Own"
 // to VOICE_TIERS below.
-export const DEFAULT_VOICE = GOOGLE_DEFAULT_VOICE;
+export const DEFAULT_VOICE = "en-US-Studio-Q";
 
 export const VOICES: Voice[] = [
   // Our own voices: no charge per character, so they count as free. Chosen by ear

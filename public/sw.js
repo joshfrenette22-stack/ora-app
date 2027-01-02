@@ -71,7 +71,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     if (PAGES.includes(pathname)) event.respondWith(freshOrKept(request, pathname, false));
-  } else if (/^\/_next\/(static\/|image$)|^\/bible\/text\/|\.(webp|png|svg)$/.test(pathname)) {
+  } else if (/^\/_next\/(static\/|image$)|^\/bible\/text\/|^\/music\/|\.(webp|png|svg)$/.test(pathname)) {
     event.respondWith(keptOrFresh(request));
   } else if (TEXTS.includes(pathname)) {
     event.respondWith(freshOrKept(request, pathname + search, true));
@@ -126,9 +126,9 @@ async function keepAll(today) {
   }
   for (const name of await caches.keys()) {
     if (name === CACHE) continue;
-    // The books of the Bible opened so far are brought along, as they now stand.
+    // The books of the Bible opened so far, and the music heard, are brought along, as they now stand.
     for (const { url } of await (await caches.open(name)).keys()) {
-      if (new URL(url).pathname.startsWith("/bible/text/") && !(await cache.match(url))) await cache.put(url, await get(url));
+      if (/^\/(bible\/text|music)\//.test(new URL(url).pathname) && !(await cache.match(url))) await cache.put(url, await get(url));
     }
     await caches.delete(name);
   }

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties }
 import { useRouter } from "next/navigation";
 import { Ic, Pattee, Tick } from "@/components/Missal";
 import { ListenButton, SpokenText, useNarration, useRegisterNarration, wordHandler, type NarrationSegment } from "@/components/PrayerPlayer";
+import { moodOfPrayer } from "@/lib/moods";
 import { PRAYER_CATALOG, CATEGORIES, type Prayer } from "@/data/prayers";
 import { markPrayed } from "@/lib/journey";
 import { onPlaylistChange, savedPlaylist, savePlaylist } from "@/lib/playlist";
@@ -223,7 +224,7 @@ export default function PlaylistPage() {
   );
 
   const narration = useNarration({ segments, onComplete: () => markPrayed("devotion") });
-  useRegisterNarration(narration, "My Playlist", false, "app-icon-crucifix");
+  useRegisterNarration(narration, "My Playlist", false, "app-icon-crucifix", moodOfPrayer(narration.current?.label ?? ""));
 
   const speaking = narration.status !== "idle";
   const n = prayers.length;

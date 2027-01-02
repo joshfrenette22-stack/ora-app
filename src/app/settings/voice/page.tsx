@@ -8,6 +8,7 @@ import { PREVIEW_TEXT, SPEEDS } from "@/lib/narration";
 import { HEAD, speedLabel, voiceWords } from "../SettingsBody";
 import "../settings.css";
 import { VoiceWave } from "@/components/player/VoiceWave";
+import { MusicPicker } from "@/components/player/Music";
 import { WAVE_STYLES, sampleWave, setWaveStyle, useWaveStyle, type WaveStyle } from "@/lib/waveStyle";
 
 // A sample of each wave, moving to a stand-in shaped like speech.
@@ -105,6 +106,12 @@ export default function VoicePage() {
             );
           })}
         </div>
+      </section>
+
+      <section id="music" style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+        <div className="hr"><h2 className="caps" style={{ ...HEAD, textAlign: "center" }}>Music</h2></div>
+        <p className="rub" style={{ fontSize: 17 }}>Plays softly under the voice.</p>
+        <MusicPicker tryOut />
       </section>
 
       <section id="speed" style={{ display: "flex", flexDirection: "column", gap: 10 }}>

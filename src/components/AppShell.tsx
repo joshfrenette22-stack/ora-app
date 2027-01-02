@@ -6,6 +6,7 @@ import { Ic, LitMark, Pattee } from "./Missal";
 import { PARENT, TITLES, goToLeaf, leafHead, subscribeLeafHead } from "@/lib/pageTitles";
 import { useTheme } from "./ThemeProvider";
 import { fetchToday } from "@/lib/todayData";
+import { MusicUnderVoice } from "./player/Music";
 import { FloatingPlayer, MediaSessionManager } from "./PrayerPlayer";
 import { SearchOverlay } from "./SearchOverlay";
 
@@ -101,44 +102,64 @@ function Sidebar({ active, pathname }: { active: string; pathname: string }) {
   );
 }
 
-/** The running head: the page's name in small capitals between two buttons, over a
- *  double red rule (design/boards/Today.html). Top pages show search; the rest, back. */
+/** The running head, over a double red rule. The five places show the search bar and the
+ *  gear, and their name stands under the rule (PlaceName); every other page shows Back, its
+ *  name in small capitals, and the two as buttons (the boards "The gear and the search bar"). */
 function ContentBar({ title, sub, pathname, onSearch }: { title: string; sub: string | null; pathname: string; onSearch: () => void }) {
   const router = useRouter();
-
-  // Subtitles that depend on the day are worked out in the browser, so they are right
-  // for the person's own time zone. They stay empty until known.
-  const [liveSub, setLiveSub] = useState<{ pathname: string; text: string } | null>(null);
-  useEffect(() => {
-    if (pathname === "/readings") {
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setLiveSub({ pathname, text: `Lectionary · Year ${lectionaryYear(new Date())}` });
-    }
-  }, [pathname]);
-
   const leaf = useSyncExternalStore(subscribeLeafHead, leafHead, () => null);
-  const shownSub = leaf ? leaf.sub : liveSub?.pathname === pathname ? liveSub.text : sub;
   const parent = PARENT[pathname];
+  const inside = !!parent || !!leaf;
+  const shownSub = leaf ? leaf.sub : sub;
+  const gear = pathname.startsWith("/settings") ? null : (
+    <button className="ib" aria-label="Settings" data-tour="settings" onClick={() => router.push("/settings")}><Ic name="gear" size={25} /></button>
+  );
   return (
     <header className="pw-contentbar" style={{ padding: "calc(10px + env(safe-area-inset-top, 0px)) 10px 0", background: "var(--paper)" }}>
-      <div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", minHeight: 48 }}>
-        {parent || leaf ? (
+      {inside ? (
+        <div style={{ display: "flex", alignItems: "center", minHeight: 48 }}>
           <button className="ib" aria-label="Back" onClick={() => (!leaf ? router.push(parent) : window.history.length > 1 ? window.history.back() : goToLeaf(""))}><Ic name="back" /></button>
-        ) : (
+          {/* As wide as the button across from it, so the name stands in the middle. */}
+          {gear && <span className="pw-headspace" />}
+          <div style={{ flex: 1, textAlign: "center", minWidth: 0 }}>
+            <div className="sc" style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.15 }}>{leaf?.title ?? title}</div>
+            {shownSub && <div className="rub" style={{ fontSize: 14, lineHeight: 1.1 }}>{shownSub}</div>}
+          </div>
           <button className="ib" aria-label="Search" onClick={onSearch}><Ic name="search" /></button>
-        )}
-        <div style={{ textAlign: "center", minWidth: 0 }}>
-          <div className="sc" style={{ fontSize: 19, fontWeight: 600, lineHeight: 1.15 }}>{leaf?.title ?? title}</div>
-          {shownSub && <div className="rub" style={{ fontSize: 14, lineHeight: 1.1 }}>{shownSub}</div>}
+          {gear}
         </div>
-        {pathname.startsWith("/settings") ? (
-          <span style={{ width: 44 }} />
-        ) : (
-          <button className="ib" aria-label="Settings" data-tour="settings" onClick={() => router.push("/settings")}><Ic name="gear" /></button>
-        )}
-      </div>
-      <div className="rule2" style={{ margin: "6px 12px 0" }} />
+      ) : (
+        <div style={{ display: "flex", alignItems: "center", gap: 4, minHeight: 48, paddingLeft: 12 }}>
+          <button type="button" aria-label="Search the app" onClick={onSearch}
+            style={{ flex: 1, minWidth: 0, minHeight: 46, display: "flex", alignItems: "center", gap: 9, border: "1px solid var(--ink)", background: "none", padding: "0 12px", textAlign: "left" }}>
+            <span className="red" style={{ display: "grid" }}><Ic name="search" size={19} /></span>
+            <span className="soft" style={{ fontStyle: "italic", fontSize: 18, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>Search the app</span>
+          </button>
+          {gear}
+        </div>
+      )}
+      <div className="rule2" style={{ margin: inside ? "6px 12px 0" : "9px 12px 0" }} />
     </header>
+  );
+}
+
+/** The name of one of the five places, at the head of its page. It scrolls away with it. */
+function PlaceName({ title, sub, pathname }: { title: string; sub: string | null; pathname: string }) {
+  const leaf = useSyncExternalStore(subscribeLeafHead, leafHead, () => null);
+  // What depends on the day is worked out in the browser, so it is right for the
+  // person's own time zone. It stays empty until known.
+  const [live, setLive] = useState<string | null>(null);
+  useEffect(() => {
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (pathname === "/readings") setLive(`Lectionary · Year ${lectionaryYear(new Date())}`);
+  }, [pathname]);
+  if (leaf || !NAV.some((n) => n.id === pathname)) return null;
+  return (
+    <div style={{ textAlign: "center", padding: "14px 22px 0" }}>
+      <div className="h1">{title}</div>
+      {/* Today's page opens with the date itself. */}
+      {pathname !== "/" && <div className="rub" style={{ fontSize: 17, lineHeight: 1.25, minHeight: 21 }}>{pathname === "/readings" ? live : sub}</div>}
+    </div>
   );
 }
 
@@ -221,14 +242,16 @@ export function AppShell({ children }: { children: ReactNode }) {
           title={titleEntry[0]}
           sub={titleEntry[1]}
           pathname={pathname}
-          onSearch={() => (pathname === "/bible" ? goToLeaf("search") : setSearchOpen(true))}
+          onSearch={() => setSearchOpen(true)}
         />
         <div ref={scrollRef} className="pw-scroll" style={{ flex: 1, overflowY: "auto", minHeight: 0 }}>
+          <PlaceName title={titleEntry[0]} sub={titleEntry[1]} pathname={pathname} />
           {children}
         </div>
       </div>
       <FloatingPlayer />
       <MediaSessionManager />
+      <MusicUnderVoice />
       <BottomNav active={active} pathname={pathname} />
       {searchOpen && <SearchOverlay onClose={() => setSearchOpen(false)} />}
     </div>

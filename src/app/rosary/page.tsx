@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
+import { MOOD_OF_MYSTERIES } from "@/lib/moods";
 import { BeadPrayer, Choice, type BeadPlate } from "@/components/BeadPrayer";
 import { Ic } from "@/components/Missal";
 import { WEEKDAY_SET } from "@/data/content";
@@ -54,6 +55,7 @@ export default function RosaryPage() {
       short="the Rosary"
       plate={{ name: "rosary", width: 230, height: 230, caption: `The ${set} Mysteries${today ? ", as the Church prays them today" : ` are usually prayed on ${DAYS[set]}`}.` }}
       art="section-rosary"
+      mood={MOOD_OF_MYSTERIES[set]}
       journey="rosary"
       doneHref="/"
       onBegin={() => rememberRosary(pick)}

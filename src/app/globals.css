@@ -232,6 +232,8 @@ h1, h2, h3, p, blockquote, div, span { overflow-wrap: break-word; word-break: br
   .pw-settings-pad { padding: 28px 16px 64px !important; }
 }
 
+.pw-headspace { width: 44px; flex-shrink: 0; }
+@media (max-width: 359px) { .pw-headspace { display: none; } }
 @media (max-width: 359px) { .pw-navlabel { font-size: 13.5px !important; } }
 /* On a computer the page is a column of the book, not the width of the window. */
 @media (min-width: 769px) { .pw-contentbar { padding-left: max(10px, calc(50% - 380px)) !important; padding-right: max(10px, calc(50% - 380px)) !important; } }

@@ -1,5 +1,6 @@
 "use client";
 
+import { moodOfBook } from "@/lib/moods";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { Ic } from "@/components/Missal";
@@ -54,7 +55,7 @@ function Text({ book, chapter, verses, asked, open }: { book: Book; chapter: num
   const pieces = useMemo(() => chapterPieces(book, chapter, verses), [book, chapter, verses]);
   const segments = useMemo<NarrationSegment[]>(() => pieces.map(({ text, rest }, i) => ({ id: `${name}:${i}`, label: name, text, rest })), [pieces, name]);
   const voice = useNarration({ segments, onComplete: () => markChapterRead(book, chapter) });
-  useRegisterNarration(voice, "The Bible", false, "section-daily-mass");
+  useRegisterNarration(voice, "The Bible", false, "section-daily-mass", moodOfBook(book.group));
 
   /** The piece a verse is in, and how many words stand before it there. */
   const spot = (verse: number) => {

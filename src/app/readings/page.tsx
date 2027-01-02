@@ -1,5 +1,6 @@
 "use client";
 
+import { moodOfMass } from "@/lib/moods";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Divider, Ic } from "@/components/Missal";
 import { SpokenText, useNarration, useRegisterNarration, wordHandler, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
@@ -13,7 +14,7 @@ import { Segmented } from "@/components/Segmented";
 import { ListenRow, LoadFailed, Mark, Opening } from "./parts";
 
 /** What /api/readings answers: the readings and the day's name in the Church. */
-type DayReadings = DailyReadings & { liturgical: { name: string; label: string; color: string } };
+type DayReadings = DailyReadings & { liturgical: { rank?: string; name: string; label: string; color: string } };
 
 type Tab = "first" | "psalm" | "second" | "gospel";
 
@@ -202,7 +203,7 @@ export default function ReadingsPage() {
     seek: (i) => voice.seek(startOf(i)),
     reset: (i = 0) => voice.reset(startOf(i)),
   };
-  useRegisterNarration(voice, "The Readings", false, "section-daily-mass");
+  useRegisterNarration(voice, "The Readings", false, "section-daily-mass", readingDay ? moodOfMass(readingDay, data?.liturgical.rank) : undefined);
 
   // A new day starts at its first reading. Only today's place is worth keeping.
   function go(iso: string) {

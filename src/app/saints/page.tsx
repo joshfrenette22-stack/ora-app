@@ -122,7 +122,7 @@ export default function SaintsPage() {
 
   const segments = useMemo(() => (day ? saintSpeeches(day) : NOTHING), [day]);
   const narration = useNarration({ segments });
-  useRegisterNarration(narration, day ? day.name : "About This Day", false, "splash-altar");
+  useRegisterNarration(narration, day ? day.name : "About This Day", false, "splash-altar", "hopeful");
 
   function go(days: number) {
     if (!date) return;
