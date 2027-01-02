@@ -78,7 +78,7 @@ PW_CARPLAY=CarPlay npm --prefix mobile run archive:iphone
 
 Use it only once the App Store profile for `com.joshfrenette.prayerwarrior` includes `com.apple.developer.carplay-audio`. It selects `AppCarPlay.entitlements` in place of `App.entitlements`, and the archive check then fails unless the permission is both signed and in the profile. Simulator needs no permission from Apple: build with `PW_CARPLAY=CarPlay` after the xcodebuild arguments, then choose I/O > External Displays > CarPlay.
 
-Before release, check in Simulator and in a real car: the four tabs by day and by night, a tap on every kind of row, the wheel's buttons, a phone call, a spoken direction, a lost signal, the phone locked from the start, and a prayer begun in the car and finished on the phone.
+Before release, check in Simulator and in a real car: the four tabs by day and by night, a tap on every kind of row, the wheel's buttons, the speed button (it must show the speed chosen while reading, paused, resumed and in the next part), a phone call, a spoken direction, a lost signal, the phone locked from the start, and a prayer begun in the car and finished on the phone.
 
 The Swift that needs no iPhone is held against the website, word for word, from the repository root (Xcode or Swift for Linux):
 

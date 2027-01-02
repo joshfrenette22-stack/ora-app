@@ -148,16 +148,29 @@ final class CarScene: UIResponder, CPTemplateApplicationSceneDelegate, CPTabBarT
         template.isUpNextButtonEnabled = parts != nil
         template.isAlbumArtistButtonEnabled = false
         let loud = "music-" + (music.choice == "none" ? "none" : music.loud)
-        guard loud != shownMusic else { return }
+        let speed = store.memory.speed, now = "\(loud) \(speed)"
+        guard now != shownButtons else { return }
         guard let back = sign("back10"), let note = sign(loud) else { return }
-        shownMusic = loud
+        shownButtons = now
         template.updateNowPlayingButtons([
             CPNowPlayingImageButton(image: back) { [weak self] _ in self?.player.back10() },
-            CPNowPlayingPlaybackRateButton { [weak self] _ in self?.player.faster() },
+            CPNowPlayingImageButton(image: rate(speed)) { [weak self] _ in self?.player.faster() },
             CPNowPlayingImageButton(image: note) { [weak self] _ in self?.player.louder() },
         ])
     }
-    private var shownMusic = ""
+    private var shownButtons = ""
+
+    /// "1.25×", drawn here: the car's own speed button has been seen to stay on "0×" while the
+    /// voice reads, and it would say so whenever the prayer is paused.
+    private func rate(_ speed: Double) -> UIImage {
+        let words = NSString(format: "%g×", speed), side: CGFloat = 24
+        func style(_ size: CGFloat) -> [NSAttributedString.Key: Any] { [.font: UIFont.systemFont(ofSize: size, weight: .bold)] }
+        let wide = words.size(withAttributes: style(10)).width
+        let look = style(min(16, 10 * side / wide)), room = words.size(withAttributes: look)
+        return UIGraphicsImageRenderer(size: CGSize(width: side, height: side)).image { _ in
+            words.draw(at: CGPoint(x: (side - room.width) / 2, y: (side - room.height) / 2), withAttributes: look)
+        }.withRenderingMode(.alwaysTemplate)
+    }
 
     func nowPlayingTemplateUpNextButtonTapped(_ nowPlayingTemplate: CPNowPlayingTemplate) {
         guard let prayer = player.prayer, let screen = store.menu?.parts(of: prayer, at: prayer.part(at: player.piece)) else { return }
