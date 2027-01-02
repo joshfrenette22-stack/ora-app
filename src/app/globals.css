@@ -142,6 +142,13 @@ html { scroll-behavior: smooth; }
 
 /* Responsive navigation: sidebar on desktop, bottom tab bar on phones */
 .pw-bottomnav { display: none; }
+/* Icon and name (40px together) stand halfway between the bar's top line and the phone's
+   home indicator, whose top is 13px up from the foot of the screen. The phone build sets
+   the two --pw-tab values; !important because it also sets a padding on each tab. */
+.pw-bottomnav > a {
+  --over: clamp(0px, var(--pw-tab-inset, env(safe-area-inset-bottom, 0px)) - 13px, 11px);
+  padding-bottom: calc((var(--pw-tab-row, 69px) - 40px - var(--over)) / 2) !important;
+}
 .pw-mobile-only { display: none; }
 .pw-search-row:hover { background: var(--stone-100); }
 

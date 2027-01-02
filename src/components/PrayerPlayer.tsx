@@ -343,8 +343,19 @@ export function useNarration({
     savePosition(clamped, 0); // a deliberate move — remember it
   }, [reset, savePosition]);
 
-  const next = useCallback(() => seek((readerRef.current?.state.index ?? 0) + 1), [seek]);
-  const prev = useCallback(() => seek((readerRef.current?.state.index ?? 0) - 1), [seek]);
+  // A reading in several passages is passed over whole.
+  const next = useCallback(() => {
+    const { passages } = setupRef.current, at = readerRef.current?.state.index ?? 0, group = passages[at]?.group;
+    if (!group) { seek(at + 1); return; }
+    const to = passages.findIndex((p, i) => i > at && p.group !== group);
+    if (to > 0) seek(to);
+  }, [seek]);
+  const prev = useCallback(() => {
+    const { passages } = setupRef.current, at = readerRef.current?.state.index ?? 0;
+    const first = (i: number) => { while (i > 0 && passages[i].group && passages[i - 1].group === passages[i].group) i--; return i; };
+    const head = passages[at] ? first(at) : 0;
+    seek(at > head || head === 0 ? head : first(head - 1));
+  }, [seek]);
 
   // Animated level (0–1) for the device/Siri voice, which gives no audio stream
   // to analyse. The cloud voice instead renders its decoded waveform.

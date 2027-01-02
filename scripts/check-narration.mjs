@@ -19,9 +19,9 @@ globalThis.fetch = (url) => { throw new Error(`unexpected request: ${url}`); };
 delete process.env.SUPABASE_SERVICE_ROLE_KEY;
 
 const { fixedTexts, isOraText } = await import("../src/lib/oraText.ts");
-const { getDailyReadings } = await import("../src/lib/usccb.ts");
+const { getDailyReadings } = await import("../src/lib/dailyReadings.ts");
 const { massDay } = await import("../src/lib/massReadings.ts");
-const { hourPartSpeech, readingSpeech, saintSpeeches, PREVIEW_TEXT } = await import("../src/lib/narration.ts");
+const { hourPartSpeech, readingPieces, readingSpeech, saintSpeeches, PREVIEW_TEXT } = await import("../src/lib/narration.ts");
 const { buildSteps } = await import("../src/lib/rosarySteps.ts");
 const { saintOfDay } = await import("../src/lib/saintOfDay.ts");
 const { hoursOfDay } = await import("../src/lib/hours.ts");
@@ -52,8 +52,18 @@ for (const text of fixedTexts()) sameCount(text);
 const NOW = new Date("2026-12-28T03:00:00Z");
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);
 const speeches = (r) => r.parts
-  ? r.parts.map((p) => readingSpeech(p.section, p.reading))
-  : ["first", "psalm", "second", "gospel"].filter((k) => r[k]).map((k) => readingSpeech(k, r[k]));
+  ? r.parts.flatMap((p) => said(p.section, p.reading))
+  : ["first", "psalm", "second", "gospel"].filter((k) => r[k]).flatMap((k) => said(k, r[k]));
+/** The pieces the page asks for now, and the single piece older copies of the app ask for. */
+const said = (section, reading) => {
+  const pieces = readingPieces(section, reading).map((p) => p.text);
+  // Nothing printed on the page may go unsaid.
+  const all = ` ${pieces.join(" ")} `;
+  for (const line of [reading.title, reading.greeting?.say, reading.greeting?.reply, reading.intro, reading.introReply, reading.refrain, reading.body, reading.acclamation?.say, reading.acclamation?.reply])
+    if (line) assert.ok(all.includes(line), `${reading.cite}: "${line.slice(0, 50)}" is printed and never said`);
+  for (const text of pieces) assert.ok(text.length < 3300, `${reading.cite}: a piece of ${text.length} letters is too long to follow`);
+  return [readingSpeech(section, reading), ...pieces];
+};
 
 // ── Ora's own words ──
 assert.ok(await isOraText(PREVIEW_TEXT));

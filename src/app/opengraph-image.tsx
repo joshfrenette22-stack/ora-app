@@ -25,7 +25,7 @@ export default async function OGImage() {
           <div style={{ flex: 1, display: "flex", alignItems: "center", border: `1.5px solid ${INK}`, padding: "0 70px" }}>
             <img src={`data:image/png;base64,${plate.toString("base64")}`} alt="" width={300} height={406} style={{ flexShrink: 0 }} />
             <div style={{ display: "flex", flexDirection: "column", marginLeft: 60 }}>
-              <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: RED }}>A book of prayer</div>
+              <div style={{ fontSize: 22, fontWeight: 600, letterSpacing: "0.16em", textTransform: "uppercase", color: RED }}>A prayer app</div>
               <div style={{ display: "flex", flexDirection: "column", marginTop: 22, fontSize: 84, fontWeight: 500, letterSpacing: "0.14em", lineHeight: 1.08, textTransform: "uppercase" }}>
                 <span>Prayer</span>
                 <span>Warrior</span>

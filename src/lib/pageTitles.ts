@@ -2,7 +2,7 @@
  *  italic line. A page's own session may change only its own lines here. */
 export const TITLES: Record<string, [string, string | null]> = {
   "/": ["Today", null],
-  "/pray": ["Pray", "Every prayer in the book"],
+  "/pray": ["Pray", "Every prayer in the app"],
   "/readings": ["Readings", null],
   "/hours": ["The Hours", "Liturgy of the Hours"],
   "/rosary": ["The Holy Rosary", null],

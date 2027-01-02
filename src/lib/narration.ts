@@ -19,7 +19,8 @@ export function hourPartSpeech(p: HourPart): string {
   return p.blocks.filter((b) => !b.silent).map((b) => b.text).join(" ");
 }
 
-/** One reading as it is proclaimed at Mass: introduction, text, closing words. */
+/** One reading in a single piece, people's answers left out. Phones with an older copy of
+ *  the app still ask for this, so the server goes on knowing it. */
 export function readingSpeech(section: Section, r: Reading): string {
   return [
     `${r.title}.`,
@@ -29,6 +30,34 @@ export function readingSpeech(section: Section, r: Reading): string {
     r.body,
     r.acclamation?.say,
   ].filter(Boolean).join(" ");
+}
+
+/** Seconds of quiet: after a reading is announced, between its paragraphs, before the closing words, and between readings. */
+const REST = { open: 1.1, para: 1.4, last: 1.1, reading: 2.6 };
+
+/** A piece of a reading: one clip, and the quiet after it. */
+export interface ReadingPiece { kind: "open" | "para" | "close"; text: string; rest: number }
+
+/** A reading's paragraphs, or its whole text when it came without any. */
+export const readingParas = (r: Reading): string[] => (r.paras?.length ? r.paras : [r.body]);
+
+/**
+ * One reading as it is heard: announced, then read a paragraph at a time, then closed.
+ * Every line printed on the page is said, the people's answers with the rest. The page
+ * marks words by their place in these pieces, so it must print them in this order.
+ */
+export function readingPieces(section: Section, r: Reading): ReadingPiece[] {
+  const psalm = section === "psalm";
+  const open = [`${r.title}.`, r.greeting?.say, r.greeting?.reply, r.intro, r.introReply, psalm ? r.refrain : undefined].filter(Boolean).join(" ");
+  const close = [psalm ? r.refrain : undefined, r.acclamation?.say, r.acclamation?.reply].filter(Boolean).join(" ");
+  const paras = readingParas(r);
+  const pieces: ReadingPiece[] = [
+    { kind: "open", text: open, rest: REST.open },
+    ...paras.map((text, i) => ({ kind: "para" as const, text, rest: i < paras.length - 1 ? REST.para : REST.last })),
+    ...(close ? [{ kind: "close" as const, text: close, rest: REST.reading }] : []),
+  ];
+  pieces[pieces.length - 1].rest = REST.reading;
+  return pieces;
 }
 
 /** What is read aloud on a day's Saints page, in order. */

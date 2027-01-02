@@ -16,20 +16,22 @@ import { PRACTICE_LOVE, chapterSegments } from "@/data/practiceLove";
 import { PRAYER_CATALOG } from "@/data/prayers";
 import { isTodaySomewhere } from "./liturgical";
 import type { Section } from "./lectionary";
-import { hourPartSpeech, PREVIEW_TEXT, readingSpeech, saintSpeeches } from "./narration";
-import { readingsForDate, type DailyReadings } from "./readings";
+import { hourPartSpeech, PREVIEW_TEXT, readingPieces, readingSpeech, saintSpeeches } from "./narration";
+import { readingsForDate, type DailyReadings, type Reading } from "./readings";
 import { buildSteps, SET_KEYS } from "./rosarySteps";
 
 const DAY = 86_400_000;
 const setOf = (texts: (string | null | undefined)[]) =>
   new Set(texts.map((t) => t?.trim()).filter((t): t is string => !!t));
 
-/** Every reading of one Mass, as the readings page speaks it. */
+/** Every reading of one Mass, as the readings page speaks it now and as older copies of the app do. */
 function massSpeeches(r: DailyReadings): string[] {
-  if (r.parts) return r.parts.map((p) => readingSpeech(p.section, p.reading));
+  const said = (section: Section, reading: Reading) =>
+    [readingSpeech(section, reading), ...readingPieces(section, reading).map((p) => p.text)];
+  if (r.parts) return r.parts.flatMap((p) => said(p.section, p.reading));
   return (["first", "psalm", "second", "gospel"] as Section[]).flatMap((s) => {
     const reading = r[s];
-    return reading ? [readingSpeech(s, reading)] : [];
+    return reading ? said(s, reading) : [];
   });
 }
 

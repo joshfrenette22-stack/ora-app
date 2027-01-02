@@ -23,6 +23,10 @@ export interface Passage {
   /** Optional short label shown in the player ("Gospel", "Hail Mary 3"). */
   label?: string;
   text: string;
+  /** Seconds of quiet after it, when it isn't the usual half second. */
+  rest?: number;
+  /** Passages of one reading share this: "next" and "before" go from one reading to another. */
+  group?: string;
 }
 
 export type ReaderStatus = "idle" | "playing" | "paused";
@@ -327,7 +331,7 @@ export class Reader {
     for (let i = first; i < passages.length && seconds < LONGEST_RUN; i++) {
       const clip = this.clips.ready(clipUrl!(passages[i].text));
       if (!clip) break;
-      const pause = rest(clip.bytes, REST);
+      const pause = rest(clip.bytes, passages[i].rest ?? REST);
       starts.push(seconds);
       clips.push(clip);
       sound.push(clip.bytes, pause.bytes);
@@ -474,7 +478,12 @@ export class Reader {
     const speaking = speak(text.slice(startChar), {
       rate: this.setup.rate,
       onStart: () => { if (mine()) began(); },
-      onEnd: () => { if (mine()) this.goOn(index + 1); },
+      onEnd: () => {
+        if (!mine()) return;
+        const quiet = this.setup.passages[index].rest;
+        if (!quiet) { this.goOn(index + 1); return; }
+        void later(quiet * 1000).then(() => { if (mine() && this.state.status === "playing") this.goOn(index + 1); });
+      },
       onError: refused,
       onBoundary: (char) => {
         if (!mine() || this.state.status !== "playing") return;

@@ -151,7 +151,9 @@ function BottomNav({ active }: { active: string }) {
         position: "fixed", left: 0, right: 0, bottom: 0, zIndex: 50,
         background: "var(--paper)", borderTop: "1px solid var(--ink)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
-        gridTemplateColumns: "repeat(4, minmax(0, 1fr))",
+        // Each tab is as wide as its name and an equal share of what's left, so the row
+        // keeps the same margin at both ends though "Church year" is twice "Today".
+        gridTemplateColumns: "repeat(4, auto)",
       }}
     >
       {NAV.map((n) => {
@@ -167,7 +169,7 @@ function BottomNav({ active }: { active: string }) {
               paddingBottom: 9, color: on ? "var(--red)" : "var(--ink)",
             }}
           >
-            {on && <span aria-hidden="true" style={{ position: "absolute", top: -1, left: "50%", marginLeft: -7, width: 14, height: 17, background: "var(--red)", clipPath: "polygon(0 0,100% 0,100% 100%,50% 68%,0 100%)" }} />}
+            {on && <span aria-hidden="true" style={{ position: "absolute", top: -1, left: "50%", marginLeft: -7, width: 14, height: 12, background: "var(--red)", clipPath: "polygon(0 0,100% 0,100% 100%,50% 68%,0 100%)" }} />}
             <Ic name={n.icon} size={21} />
             <span className="sc pw-navlabel" style={{ fontSize: 15.5, letterSpacing: 0, fontWeight: on ? 600 : 500, lineHeight: 1.1, whiteSpace: "nowrap" }}>{n.label}</span>
           </Link>

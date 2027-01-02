@@ -152,7 +152,7 @@ export function WeekBeads() {
 
 const DOORS: [name: string, detail: string, href: string, plate: PlateKey][] = [
   ["The Hours", "The Church’s daily prayer", "/hours", "lectern"],
-  ["Divine Mercy", "The chaplet", "/divine-mercy", "mercy"],
+  ["Divine Mercy", "The Chaplet", "/divine-mercy", "mercy"],
   ["The Holy Face", "In reparation", "/holy-face", "holyface"],
   ["St. Michael", "Defend us in battle", "/devotions#michael", "michael"],
   ["Confession", "Examine and prepare", "/confession", "prodigal"],
@@ -165,7 +165,7 @@ const DOORS: [name: string, detail: string, href: string, plate: PlateKey][] = [
 export function Doors() {
   return (
     <section style={{ display: "flex", flexDirection: "column", gap: 10 }}>
-      <Head>Open the book</Head>
+      <Head>More in the app</Head>
       <div className="td-doors">
         {DOORS.map(([name, detail, href, plate], i) => (
           <Link key={href} href={href} className="td-tile" style={{ "--i": i } as React.CSSProperties}>
@@ -178,7 +178,7 @@ export function Doors() {
           </Link>
         ))}
       </div>
-      <Link className="rub" href="/pray" style={{ alignSelf: "center", minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "underline", textUnderlineOffset: 3 }}>Every prayer in the book</Link>
+      <Link className="rub" href="/pray" style={{ alignSelf: "center", minHeight: 44, display: "inline-flex", alignItems: "center", textDecoration: "underline", textUnderlineOffset: 3 }}>Every prayer in the app</Link>
     </section>
   );
 }

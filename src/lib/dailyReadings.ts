@@ -33,6 +33,7 @@ function renderReadings(readings: DailyReadings): DailyReadings | null {
     const t = r.cite ? renderPassage(r.cite) : null;
     if (!t) return null;
     r.body = t.text;
+    r.paras = t.paras;
     const from = refrainCite ?? (refrainVerse && t.book && t.chapter ? `${t.book} ${t.chapter}:${refrainVerse}` : null);
     r.refrain = from ? renderPassage(from)?.text ?? undefined : undefined;
   }

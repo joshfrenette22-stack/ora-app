@@ -4,7 +4,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { Divider, Ic } from "@/components/Missal";
 import { SpokenText, useNarration, useRegisterNarration, wordHandler, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { countWords } from "@/lib/words";
-import { readingSpeech } from "@/lib/narration";
+import { readingPieces } from "@/lib/narration";
 import type { DailyReadings, MassPart } from "@/lib/readings";
 import { fromISO, localDateISO, shiftISO } from "@/lib/clientDate";
 import { markPrayed } from "@/lib/journey";
@@ -42,27 +42,32 @@ const TEXT: React.CSSProperties = { fontSize: 21, lineHeight: 1.45 };
 function ReadingText({ part, narration, reflect }: { part: MassPart; narration: Narration; reflect?: string }) {
   const reading = part.reading;
   const isPsalm = part.section === "psalm";
+  const refrain = isPsalm ? reading.refrain : undefined;
 
-  // Word bookkeeping: the spoken segment reads
-  // "<title>. <greeting> <intro> <refrain> <body> <acclamation>", so each block
-  // starts where the blocks above it end. Keep these in step with `segments`.
-  const speaking = narration.status !== "idle" && narration.current?.id === part.id;
+  // The reading is heard in pieces (readingPieces): its opening, each paragraph, its close.
+  // Within a piece each block's words follow on from the block printed before it, so what
+  // is printed here keeps the order of the pieces.
+  const pieces = readingPieces(part.section, reading);
+  const paras = pieces.filter((p) => p.kind === "para");
+  const first = narration.segments?.findIndex((s) => s.group === part.id) ?? -1;
+  const say = (piece: number) => ({
+    active: narration.status !== "idle" && first >= 0 && narration.index === first + piece,
+    wordIndex: narration.wordIndex,
+    onWord: wordHandler(narration, first + piece),
+  });
+  const opening = say(0);
+  const closing = say(pieces.length - 1);
   const titleWords = countWords(reading.title);
   const greetingWords = reading.greeting ? countWords(reading.greeting.say) : 0;
+  const answerWords = reading.greeting ? countWords(reading.greeting.reply) : 0;
   const introWords = reading.intro ? countWords(reading.intro) : 0;
-  const refrain = isPsalm ? reading.refrain : undefined;
-  const refrainWords = refrain ? countWords(refrain) : 0;
-  const greetingOffset = titleWords;
-  const introOffset = greetingOffset + greetingWords;
-  const refrainOffset = introOffset + introWords;
-  const bodyOffset = refrainOffset + refrainWords;
-  const acclamationOffset = bodyOffset + countWords(reading.body);
-  const spoken = { active: speaking, wordIndex: narration.wordIndex, onWord: wordHandler(narration, part.id) };
+  const introAt = titleWords + greetingWords + answerWords;
+  const answer = { fontWeight: 600 } as const;
 
   return (
     <article aria-label={reading.title} style={{ display: "flex", flexDirection: "column", gap: isPsalm ? 12 : 10 }}>
       <div style={{ display: "flex", flexWrap: "wrap", alignItems: "baseline", justifyContent: "space-between", columnGap: 10 }}>
-        <h2 className="h2"><SpokenText as="span" text={reading.title} {...spoken} /></h2>
+        <h2 className="h2"><SpokenText as="span" text={reading.title} {...opening} /></h2>
         <span className="red" style={{ fontWeight: 600 }}>{dashed(reading.cite)}</span>
       </div>
 
@@ -72,39 +77,40 @@ function ReadingText({ part, narration, reflect }: { part: MassPart; narration: 
           to the first reading, not a reading itself. */}
       {reading.greeting && (
         <p>
-          <Mark /> <SpokenText as="span" text={reading.greeting.say} {...spoken} wordOffset={greetingOffset} /><br />
-          <Mark r /> <strong style={{ fontWeight: 600 }}>{reading.greeting.reply}</strong>
+          <Mark /> <SpokenText as="span" text={reading.greeting.say} {...opening} wordOffset={titleWords} /><br />
+          <Mark r /> <strong style={answer}><SpokenText as="span" text={reading.greeting.reply} {...opening} wordOffset={titleWords + greetingWords} /></strong>
         </p>
       )}
       {reading.intro && (reading.introReply ? (
         <p>
-          <Mark /> <SpokenText as="span" text={reading.intro} {...spoken} wordOffset={introOffset} /><br />
-          <Mark r /> <strong style={{ fontWeight: 600 }}>{reading.introReply}</strong>
+          <Mark /> <SpokenText as="span" text={reading.intro} {...opening} wordOffset={introAt} /><br />
+          <Mark r /> <strong style={answer}><SpokenText as="span" text={reading.introReply} {...opening} wordOffset={introAt + introWords} /></strong>
         </p>
       ) : (
-        <SpokenText as="p" className="rub" text={reading.intro} {...spoken} wordOffset={introOffset} />
+        <SpokenText as="p" className="rub" text={reading.intro} {...opening} wordOffset={introAt} />
       ))}
 
       {refrain && (
         <p style={{ fontSize: 21 }}>
-          <Mark r /> <strong style={{ fontWeight: 600 }}><SpokenText as="span" text={refrain} {...spoken} wordOffset={refrainOffset} /></strong>
+          <Mark r /> <strong style={answer}><SpokenText as="span" text={refrain} {...opening} wordOffset={introAt + introWords} /></strong>
         </p>
       )}
 
-      {isPsalm ? (
-        <SpokenText as="p" text={reading.body} {...spoken} wordOffset={bodyOffset} style={{ ...TEXT, paddingLeft: 30 }} />
+      {paras.map(({ text }, i) => isPsalm ? (
+        <SpokenText key={i} as="p" text={text} {...say(1 + i)} style={{ ...TEXT, paddingLeft: 30 }} />
       ) : (
-        <SpokenText as="p" className="drop" text={reading.body} {...spoken} wordOffset={bodyOffset} style={{ ...TEXT, textAlign: "justify", hyphens: "auto" }} />
-      )}
+        <SpokenText key={i} as="p" className={i ? undefined : "drop"} text={text} {...say(1 + i)}
+          style={{ ...TEXT, textAlign: "justify", hyphens: "auto", ...(i ? { textIndent: "1.1em" } : {}) }} />
+      ))}
 
       {/* The refrain is answered again when the psalm ends. */}
-      {refrain && <p style={{ fontSize: 21 }}><Mark r /> <strong style={{ fontWeight: 600 }}>{refrain}</strong></p>}
+      {refrain && <p style={{ fontSize: 21 }}><Mark r /> <strong style={answer}><SpokenText as="span" text={refrain} {...closing} /></strong></p>}
 
       {/* Closing acclamation: again, none after the psalm. */}
       {reading.acclamation && (
         <p style={{ marginTop: 6 }}>
-          {reading.acclamation.say && <><Mark /> <SpokenText as="span" text={reading.acclamation.say} {...spoken} wordOffset={acclamationOffset} /><br /></>}
-          <Mark r /> <strong style={{ fontWeight: 600 }}>{reading.acclamation.reply}</strong>
+          {reading.acclamation.say && <><Mark /> <SpokenText as="span" text={reading.acclamation.say} {...closing} /><br /></>}
+          <Mark r /> <strong style={answer}><SpokenText as="span" text={reading.acclamation.reply} {...closing} wordOffset={countWords(reading.acclamation.say)} /></strong>
         </p>
       )}
 
@@ -173,21 +179,30 @@ export default function ReadingsPage() {
     [data],
   );
 
-  // Narrate the whole Mass in order; follow along by switching tabs. Each segment
-  // is proclaimed as it is at Mass — introduction, text, closing acclamation —
-  // so the spoken order matches what's on the page. The people's replies stay on
-  // the page rather than in the narrator's mouth.
-  const segments = useMemo<NarrationSegment[]>(() => {
-    return parts.map(({ id, tab, section, reading: r }) => ({ id, label: r.cite || tab, text: readingSpeech(section, r) }));
-  }, [parts]);
+  // Narrate the whole Mass in order; follow along by switching tabs. Each reading is
+  // said as it is printed, in pieces with a rest between them, so the voice and the
+  // marked word start level at every paragraph.
+  const segments = useMemo<NarrationSegment[]>(
+    () => parts.flatMap(({ id, tab, section, reading: r }) =>
+      readingPieces(section, r).map(({ text, rest }, n) => ({ id: `${id}:${n}`, group: id, label: r.cite || tab, text, rest }))),
+    [parts],
+  );
 
-  const narration = useNarration({
+  const voice = useNarration({
     segments,
-    onSegmentChange: (i) => { if (parts[i]) setActive(parts[i].id); },
+    onSegmentChange: (i) => { const id = segments[i]?.group; if (id) setActive(id); },
     onComplete: () => markPrayed("readings"),
     storageKey: readingDay ? `readings:${readingDay}` : undefined,
   });
-  useRegisterNarration(narration, "The Readings", false, "section-daily-mass");
+  // On this page a place is a reading (0 is the first), whatever pieces it is heard in.
+  const startOf = (i: number) => Math.max(0, segments.findIndex((s) => s.group === parts[i]?.id));
+  const narration: Narration = {
+    ...voice,
+    play: (i) => voice.play(i === undefined ? undefined : startOf(i)),
+    seek: (i) => voice.seek(startOf(i)),
+    reset: (i = 0) => voice.reset(startOf(i)),
+  };
+  useRegisterNarration(voice, "The Readings", false, "section-daily-mass");
 
   // A new day starts at its first reading. Only today's place is worth keeping.
   function go(iso: string) {
