@@ -32,3 +32,24 @@ for (const [name, mood] of Object.entries({ Matthew: "majestic", John: "majestic
 for (const [title, mood] of Object.entries({ "Act of Contrition": "contrite", "the Divine Mercy Chaplet": "contrite", "the Holy Face Chaplet": "solemn", "Prayers for Protection": "solemn", "Our Father": "peaceful", "Prayer to Guardian Angel": "peaceful" })) assert.equal(moodOfPrayer(title), mood, title);
 assert.ok(existsSync("src/components/player/Music.tsx"));
 console.log(`OK: ${MOODS.length} moods, ${BOOKS.length} books, and the days, hours, mysteries and prayers`);
+
+// The iPhone app hands a page its own sound files with no status at all, which reads as
+// 0 and not ok. The music must play from such an answer all the same.
+const played = [];
+globalThis.window = new EventTarget();
+globalThis.localStorage = { getItem: () => null, setItem() {} };
+globalThis.Audio = class { paused = true; src = ""; currentTime = 0; get volume() { return 1; } set volume(_) {} async play() { this.paused = false; played.push(this.src); } pause() { this.paused = true; } };
+globalThis.OfflineAudioContext = class { async decodeAudioData(b) { assert.ok(b.byteLength); return { getChannelData: () => new Float32Array(2400) }; } };
+const { music } = await import("../src/lib/music.ts");
+const answer = (status) => { globalThis.fetch = async () => ({ ok: status === 200, status, arrayBuffer: async () => new ArrayBuffer(8) }); };
+const turn = () => new Promise((done) => setTimeout(done, 20));
+for (const [status, mood, plays] of [[0, "solemn", 1], [404, "hopeful", 0], [200, "peaceful", 1]]) {
+  played.length = 0;
+  answer(status);
+  music({ mood, loud: "quiet", go: true });
+  await turn();
+  assert.equal(played.length, plays, `music from an answer of ${status}`);
+  music(null);
+  await turn();
+}
+console.log("OK: the music plays from the iPhone app's own files");
