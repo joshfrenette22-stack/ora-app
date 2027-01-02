@@ -63,3 +63,11 @@ export const PLATES = {
 } as const;
 
 export type PlateKey = keyof typeof PLATES;
+
+/** The engraving of a book of the Bible, by its slug (lib/bibleBooks.ts): each book has its own. */
+export type BookPlate = `bible/${string}`;
+export const BOOK_PLATE_SIZE = 600;
+
+/** Any engraving by name. A book's is always beside its name, so it needs no words of its own. */
+export const plateOf = (name: PlateKey | BookPlate): { src: string; alt: string; width: number; height: number } =>
+  name in PLATES ? PLATES[name as PlateKey] : { src: `/plates/${name}.webp`, alt: "", width: BOOK_PLATE_SIZE, height: BOOK_PLATE_SIZE };

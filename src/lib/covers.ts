@@ -4,9 +4,9 @@
 // of its own shows the app's icon.
 
 import { BOOKS } from "./bibleBooks";
-import type { PlateKey } from "./plates";
+import type { BookPlate, PlateKey } from "./plates";
 
-export interface Cover { name: string; plate: PlateKey }
+export interface Cover { name: string; plate: PlateKey | BookPlate }
 
 /** The mysteries, in the order of the Rosary, by the names the Rosary gives them. */
 const MYSTERIES: [name: string, plate: PlateKey][] = [

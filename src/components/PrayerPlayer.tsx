@@ -1,7 +1,8 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Ic } from "./Missal";
+import { Ic, Plate } from "./Missal";
+import { placeOf } from "@/lib/bibleBooks";
 import { useVoice } from "./VoiceProvider";
 import { useNowPlaying, useNowPlayingLive } from "./NowPlayingProvider";
 import { VoiceWave } from "./player/VoiceWave";
@@ -435,6 +436,12 @@ function PIc({ name, size = 22 }: { name: keyof typeof OWN_ICONS; size?: number 
 }
 
 /** The reading speed and the button that steps through the speeds. */
+/** The engraving of the book being read, at the size a car shows it; nothing for other prayers. */
+function BookPicture({ title, label }: { title: string; label?: string }) {
+  const book = title === "The Bible" && label ? placeOf(label)?.book : undefined;
+  return book ? <Plate name={book.plate} width={54} height={54} alt="" className="pw-book-plate" /> : null;
+}
+
 function useSpeedStep() {
   const { speed, setSpeed } = useVoice();
   const step = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1);
@@ -918,16 +925,19 @@ export function FloatingPlayer() {
         <button
           onClick={() => setExpanded(true)}
           aria-label={`Open the player: ${narration.current?.label ?? title}`}
-          style={{ flex: 1, minWidth: 0, display: "block", textAlign: "left", background: "none", border: 0, padding: 0 }}
+          style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 9, textAlign: "left", background: "none", border: 0, padding: 0 }}
         >
+          <BookPicture title={title} label={narration.current?.label} />
+          <span style={{ flex: 1, minWidth: 0 }}>
           <span className="rub" style={{ display: "block", fontSize: 15, lineHeight: 1.1 }}>
             Reading aloud · {reader}
           </span>
-          <span className="sc" style={{ display: "block", fontSize: 19, fontWeight: 600, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span className="sc" style={{ display: "block", fontSize: 19, fontWeight: 600, lineHeight: 1.1, ...(title === "The Bible" ? {} : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }) }}>
             {narration.current?.label ?? title}
           </span>
           <span style={{ display: "block", marginTop: 4 }}>
             <VoiceWave envelope={narration.envelope} text={narration.current?.text} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={22} />
+          </span>
           </span>
         </button>
         <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken} style={{ minWidth: 30, justifyContent: "center" }}>{speed.label}</button>
@@ -1076,9 +1086,12 @@ function FullScreenPlayer({
       <header style={{ padding: "max(env(safe-area-inset-top, 0px), 14px) 12px 0" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <button className="ib pw-player-btn" onClick={onCollapse} aria-label="Close the player" autoFocus><Ic name="down" /></button>
-          <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
-            <div className="sc" style={{ fontSize: 19, fontWeight: 600, letterSpacing: ".04em", lineHeight: 1.1 }}>{part ?? title}</div>
-            <div className="rub" style={{ fontSize: 15, lineHeight: 1.2 }}>{part ? `${title} · read by ${reader}` : `Read by ${reader}`}</div>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center" }}>
+            <BookPicture title={title} label={current?.label} />
+            <div style={{ minWidth: 0 }}>
+              <div className="sc" style={{ fontSize: 19, fontWeight: 600, letterSpacing: ".04em", lineHeight: 1.1 }}>{part ?? title}</div>
+              <div className="rub" style={{ fontSize: 15, lineHeight: 1.2 }}>{part ? `${title} · read by ${reader}` : `Read by ${reader}`}</div>
+            </div>
           </div>
           <button className="ib pw-player-btn" onClick={() => setSheet("voice")} aria-label="Voice and speed"><Ic name="sliders" /></button>
         </div>

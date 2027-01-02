@@ -5,7 +5,7 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { DEVOTIONS } from '../../src/data/content.ts';
@@ -85,6 +85,11 @@ try {
   }
   assert.deepEqual(Object.keys(got.said).filter((id) => !said[id]), [], 'nothing the page does not have');
   for (const [id, rows] of Object.entries(got.parts)) for (const row of rows.slice(1)) assert.ok(COVERS[row.match(/\[(.*)\]/)[1]], `${id}: a cover for ${row}`);
+  // Every picture named on a row is there, and every book of the Bible has its own beside its name.
+  const pictured = Object.values(got.lists).flat().map((row) => row.split(' | ')).filter((row) => row.length === 4);
+  for (const [name, , picture] of pictured) if (picture) assert.ok(existsSync(`${work}/rows/${picture}.jpg`), `a picture for ${name}`);
+  for (const b of BOOKS) assert.ok(pictured.some(([name, , picture]) => name === b.label && picture === `bible-${b.slug}`), `the picture of ${b.label}`);
+  assert.equal(pictured.find(([, detail]) => detail === 'John · Chapter 3')?.[2], 'bible-john', 'the book left last');
   assert.deepEqual(got.wrong, [], 'what is remembered');
   for (const row of got.moods) {
     const [iso, what, ...moods] = row.split(' ');

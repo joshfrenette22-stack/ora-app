@@ -126,9 +126,9 @@ async function keepAll(today) {
   }
   for (const name of await caches.keys()) {
     if (name === CACHE) continue;
-    // The books of the Bible opened so far, and the music heard, are brought along, as they now stand.
+    // The books of the Bible opened so far with their engravings, and the music heard, are brought along, as they now stand.
     for (const { url } of await (await caches.open(name)).keys()) {
-      if (/^\/(bible\/text|music)\//.test(new URL(url).pathname) && !(await cache.match(url))) await cache.put(url, await get(url));
+      if (/^\/(bible\/text|plates\/bible|music)\//.test(new URL(url).pathname) && !(await cache.match(url))) await cache.put(url, await get(url));
     }
     await caches.delete(name);
   }

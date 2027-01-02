@@ -718,22 +718,24 @@ struct CarMenu {
     private var bible: CarScreen {
         func row(_ n: Int) -> CarRow {
             let all = books(n)
-            return CarRow(title: CarMenu.groups[n].name, detail: "\(all.first?.label ?? "") to \(all.last?.label ?? "")", action: .open("group/\(n)"))
+            return CarRow(title: CarMenu.groups[n].name, detail: "\(all.first?.label ?? "") to \(all.last?.label ?? "")", picture: all.first.map(picture), action: .open("group/\(n)"))
         }
         var sections: [CarSection] = []
         if let (slug, chapter) = memory.bible(book), let b = book.book(slug) {
-            sections.append(.init(title: "You stopped here", rows: [CarRow(title: "Carry on", detail: "\(b.label) · \(word(b)) \(chapter)", picture: "apostle", action: .play("bible/\(slug)/\(chapter)"))]))
+            sections.append(.init(title: "You stopped here", rows: [CarRow(title: "Carry on", detail: "\(b.label) · \(word(b)) \(chapter)", picture: picture(b), action: .play("bible/\(slug)/\(chapter)"))]))
         }
         sections.append(.init(title: "New Testament", rows: (0..<4).map(row)))
-        sections.append(.init(title: "Old Testament", rows: [CarRow(title: "Psalms", detail: "All 150", action: .open("psalms"))] + (4..<10).map(row)))
+        sections.append(.init(title: "Old Testament", rows: [CarRow(title: "Psalms", detail: "All 150", picture: book.book("psalms").map(picture), action: .open("psalms"))] + (4..<10).map(row)))
         return CarScreen(title: "Bible", sections: sections)
     }
+    /// Every book has its own engraving; a group shows its first book's.
+    private func picture(_ b: CarBook.Book) -> String { "bible-\(b.slug)" }
     private func word(_ b: CarBook.Book) -> String { b.name == "Psalm" ? "Psalm" : "Chapter" }
     private func group(_ n: Int) -> CarScreen? {
         guard CarMenu.groups.indices.contains(n) else { return nil }
         return CarScreen(title: CarMenu.groups[n].name, sections: [.init(title: nil, rows: books(n).map { b in
-            b.chapters == 1 ? CarRow(title: b.label, detail: "One chapter", action: .play("bible/\(b.slug)/1"))
-                : CarRow(title: b.label, detail: "\(b.chapters) chapters", action: .open("book/\(b.slug)"))
+            b.chapters == 1 ? CarRow(title: b.label, detail: "One chapter", picture: picture(b), action: .play("bible/\(b.slug)/1"))
+                : CarRow(title: b.label, detail: "\(b.chapters) chapters", picture: picture(b), action: .open("book/\(b.slug)"))
         })])
     }
     /// Twelve chapters and more go in tens; one or two left over join the ten before them.

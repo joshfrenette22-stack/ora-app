@@ -124,12 +124,12 @@ writeFileSync(out + '/prayers.json', JSON.stringify({
   loudness: LOUDNESS.map(({ key, gain }) => ({ key, gain })),
 }));
 
-// The pictures on the rows: a square of the engraving.
-const ROWS = ['rosary', 'lectern', 'chalice', 'hands', 'apostle', 'compline', 'angelus', 'queen', 'mercy', 'holyface', 'michael', 'motherofgod', 'shepherd', 'allsouls', 'alphonsus'];
+// The pictures on the rows: a square of the engraving, and every book of the Bible has its own.
+const ROWS = ['rosary', 'lectern', 'chalice', 'hands', 'compline', 'angelus', 'queen', 'mercy', 'holyface', 'michael', 'motherofgod', 'shepherd', 'allsouls', 'alphonsus', ...BOOKS.map((b) => b.plate)];
 await Promise.all(ROWS.map(async (plate) => {
   const { data, w, top } = await cutPlate(plate, 240, 240);
   await sharp({ create: { width: 240, height: 240, channels: 3, background: '#FAF6EA' } })
-    .composite([{ input: data, left: Math.round((240 - w) / 2), top }]).jpeg({ quality: 82 }).toFile(`${out}/rows/${plate}.jpg`);
+    .composite([{ input: data, left: Math.round((240 - w) / 2), top }]).jpeg({ quality: 82 }).toFile(`${out}/rows/${plate.replace('/', '-')}.jpg`);
 }));
 
 // The signs on the tabs and the buttons, as drawn on design/boards/CarPlay.html. One

@@ -2,18 +2,18 @@
 // text itself is fetched a book at a time (lib/bibleText.ts). `node scripts/check-bible.mjs`
 // checks these against the text.
 
-import type { PlateKey } from "./plates";
+import type { BookPlate } from "./plates";
 
-type Group = { name: string; testament: "old" | "new"; plate: PlateKey; books: [name: string, title: string, chapters: number][] };
+type Group = { name: string; testament: "old" | "new"; books: [name: string, title: string, chapters: number][] };
 const GROUPED: Group[] = [
-  { name: "The Law", testament: "old", plate: "lectern", books: [
+  { name: "The Law", testament: "old", books: [
     ["Genesis", "The Book of Genesis", 50],
     ["Exodus", "The Book of Exodus", 40],
     ["Leviticus", "The Book of Leviticus", 27],
     ["Numbers", "The Book of Numbers", 36],
     ["Deuteronomy", "The Book of Deuteronomy", 34],
   ] },
-  { name: "History", testament: "old", plate: "lectern", books: [
+  { name: "History", testament: "old", books: [
     ["Joshua", "The Book of Joshua", 24],
     ["Judges", "The Book of Judges", 21],
     ["Ruth", "The Book of Ruth", 4],
@@ -31,7 +31,7 @@ const GROUPED: Group[] = [
     ["1 Maccabees", "The First Book of the Maccabees", 16],
     ["2 Maccabees", "The Second Book of the Maccabees", 15],
   ] },
-  { name: "Wisdom", testament: "old", plate: "lectern", books: [
+  { name: "Wisdom", testament: "old", books: [
     ["Job", "The Book of Job", 42],
     ["Psalm", "The Book of Psalms", 150],
     ["Proverbs", "The Book of Proverbs", 31],
@@ -40,7 +40,7 @@ const GROUPED: Group[] = [
     ["Wisdom", "The Book of Wisdom", 19],
     ["Sirach", "The Book of Sirach", 51],
   ] },
-  { name: "The Prophets", testament: "old", plate: "lectern", books: [
+  { name: "The Prophets", testament: "old", books: [
     ["Isaiah", "The Book of Isaiah", 66],
     ["Jeremiah", "The Book of Jeremiah", 52],
     ["Lamentations", "The Lamentations of Jeremiah", 5],
@@ -60,16 +60,16 @@ const GROUPED: Group[] = [
     ["Zechariah", "The Book of Zechariah", 14],
     ["Malachi", "The Book of Malachi", 4],
   ] },
-  { name: "The Gospels", testament: "new", plate: "apostle", books: [
+  { name: "The Gospels", testament: "new", books: [
     ["Matthew", "The Gospel of Saint Matthew", 28],
     ["Mark", "The Gospel of Saint Mark", 16],
     ["Luke", "The Gospel of Saint Luke", 24],
     ["John", "The Gospel of Saint John", 21],
   ] },
-  { name: "The Apostles", testament: "new", plate: "pentecost", books: [
+  { name: "The Apostles", testament: "new", books: [
     ["Acts", "The Acts of the Apostles", 28],
   ] },
-  { name: "Letters of Saint Paul", testament: "new", plate: "peterpaul", books: [
+  { name: "Letters of Saint Paul", testament: "new", books: [
     ["Romans", "The Letter to the Romans", 16],
     ["1 Corinthians", "The First Letter to the Corinthians", 16],
     ["2 Corinthians", "The Second Letter to the Corinthians", 13],
@@ -85,7 +85,7 @@ const GROUPED: Group[] = [
     ["Philemon", "The Letter to Philemon", 1],
     ["Hebrews", "The Letter to the Hebrews", 13],
   ] },
-  { name: "Other letters", testament: "new", plate: "apostle", books: [
+  { name: "Other letters", testament: "new", books: [
     ["James", "The Letter of Saint James", 5],
     ["1 Peter", "The First Letter of Saint Peter", 5],
     ["2 Peter", "The Second Letter of Saint Peter", 3],
@@ -94,7 +94,7 @@ const GROUPED: Group[] = [
     ["3 John", "The Third Letter of Saint John", 1],
     ["Jude", "The Letter of Saint Jude", 1],
   ] },
-  { name: "Prophecy", testament: "new", plate: "allsaints", books: [
+  { name: "Prophecy", testament: "new", books: [
     ["Revelation", "The Book of Revelation", 22],
   ] },
 ];
@@ -110,15 +110,16 @@ export interface Book {
   chapters: number;
   group: string;
   testament: "old" | "new";
-  plate: PlateKey;
+  /** Its own engraving, in public/plates/bible. */
+  plate: BookPlate;
 }
 
 const plural = (name: string) => (name === "Psalm" ? "Psalms" : name);
 
-export const BOOKS: Book[] = GROUPED.flatMap((g) => g.books.map(([name, title, chapters]) => ({
-  slug: plural(name).toLowerCase().replace(/ /g, "-"), name, label: plural(name), title, chapters,
-  group: g.name, testament: g.testament, plate: g.plate,
-})));
+export const BOOKS: Book[] = GROUPED.flatMap((g) => g.books.map(([name, title, chapters]) => {
+  const slug = plural(name).toLowerCase().replace(/ /g, "-");
+  return { slug, name, label: plural(name), title, chapters, group: g.name, testament: g.testament, plate: `bible/${slug}` as const };
+}));
 
 export const GROUPS = GROUPED.map((g) => ({ name: g.name, testament: g.testament, books: BOOKS.filter((b) => b.group === g.name) }));
 
