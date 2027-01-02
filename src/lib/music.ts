@@ -103,7 +103,8 @@ function fade(to: number, seconds: number, then?: () => void) {
 async function samplesOf(mood: Mood): Promise<Float32Array> {
   if (sound?.mood === mood) return sound.samples;
   const response = await fetch(`/music/${mood}.mp3`);
-  if (!response.ok) throw new Error(String(response.status));
+  // The iPhone app gives its own sound files no status: it reads as 0, and isn't a failure.
+  if (!response.ok && response.status !== 0) throw new Error(String(response.status));
   const decoded = await new OfflineAudioContext(1, 1, HZ).decodeAudioData(await response.arrayBuffer());
   sound = { mood, samples: decoded.getChannelData(0) };
   return sound.samples;
