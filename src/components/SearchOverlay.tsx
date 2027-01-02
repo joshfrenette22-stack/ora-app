@@ -21,7 +21,7 @@ const SECTIONS: { label: string; sub: string; href: string; terms?: string }[] =
   { label: "The Holy Rosary", sub: "Bead by bead, silent or read aloud", href: "/rosary", terms: "mysteries joyful sorrowful glorious luminous beads" },
   { label: "My Playlist", sub: "Your prayers, in your order", href: "/playlist" },
   { label: "Saint of the Day", sub: "Life, patronage & feast", href: "/saints", terms: "saints feast" },
-  { label: "The Church year", sub: "Feasts & seasons", href: "/calendar", terms: "month feast season calendar liturgical" },
+  { label: "The liturgical year", sub: "Feasts & seasons", href: "/calendar", terms: "month feast season calendar church year" },
   { label: "Devotions", sub: "Chaplets & prayers", href: "/devotions", terms: "angelus divine mercy michael memorare" },
   { label: "Divine Mercy Chaplet", sub: "Five decades, in silence or read aloud", href: "/divine-mercy", terms: "faustina three o'clock" },
   { label: "Chaplet of the Holy Face", sub: "Bead by bead, silent or read aloud", href: "/holy-face", terms: "chaplet reparation" },
