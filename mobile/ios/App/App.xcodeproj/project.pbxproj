@@ -35,6 +35,11 @@
 		504EC3121FED79650016851F /* LaunchScreen.storyboard in Resources */ = {isa = PBXBuildFile; fileRef = 504EC3101FED79650016851F /* LaunchScreen.storyboard */; };
 		50B271D11FEDC1A000F3C39B /* public in Resources */ = {isa = PBXBuildFile; fileRef = 50B271D01FEDC1A000F3C39B /* public */; };
 		9575E845302683A8004C1ED7 /* App.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E844302683A6004C1ED7 /* App.swift */; };
+		C0A4B17E5D2F4A6B91C30100 /* CarBook.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A4B17E5D2F4A6B91C30101 /* CarBook.swift */; };
+		C0A4B17E5D2F4A6B91C30102 /* CarStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A4B17E5D2F4A6B91C30103 /* CarStore.swift */; };
+		C0A4B17E5D2F4A6B91C30104 /* CarPlayer.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A4B17E5D2F4A6B91C30105 /* CarPlayer.swift */; };
+		C0A4B17E5D2F4A6B91C30106 /* CarScene.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A4B17E5D2F4A6B91C30107 /* CarScene.swift */; };
+		C0A4B17E5D2F4A6B91C30108 /* PrayerCarPlugin.swift in Sources */ = {isa = PBXBuildFile; fileRef = C0A4B17E5D2F4A6B91C30109 /* PrayerCarPlugin.swift */; };
 		9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E846302683BC004C1ED7 /* CapacitorView.swift */; };
 		9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9575E848302683D5004C1ED7 /* SceneDelegate.swift */; };
 		481863C102DF4E3D841AD001 /* PrayerWidget.swift in Sources */ = {isa = PBXBuildFile; fileRef = 481863C102DF4E3D841AD011 /* PrayerWidget.swift */; };
@@ -98,6 +103,12 @@
 		504EC3131FED79650016851F /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		50B271D01FEDC1A000F3C39B /* public */ = {isa = PBXFileReference; lastKnownFileType = folder; path = public; sourceTree = "<group>"; };
 		9575E844302683A6004C1ED7 /* App.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = App.swift; sourceTree = "<group>"; };
+		C0A4B17E5D2F4A6B91C30101 /* CarBook.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarBook.swift; sourceTree = "<group>"; };
+		C0A4B17E5D2F4A6B91C30103 /* CarStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarStore.swift; sourceTree = "<group>"; };
+		C0A4B17E5D2F4A6B91C30105 /* CarPlayer.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarPlayer.swift; sourceTree = "<group>"; };
+		C0A4B17E5D2F4A6B91C30107 /* CarScene.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CarScene.swift; sourceTree = "<group>"; };
+		C0A4B17E5D2F4A6B91C30109 /* PrayerCarPlugin.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerCarPlugin.swift; sourceTree = "<group>"; };
+		C0A4B17E5D2F4A6B91C3010B /* AppCarPlay.entitlements */ = {isa = PBXFileReference; lastKnownFileType = text.plist.entitlements; path = AppCarPlay.entitlements; sourceTree = "<group>"; };
 		9575E846302683BC004C1ED7 /* CapacitorView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CapacitorView.swift; sourceTree = "<group>"; };
 		9575E848302683D5004C1ED7 /* SceneDelegate.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SceneDelegate.swift; sourceTree = "<group>"; };
 		481863C102DF4E3D841AD011 /* PrayerWidget.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PrayerWidget.swift; sourceTree = "<group>"; };
@@ -170,6 +181,12 @@
 				481863C102DF4E3D841AD107 /* App.entitlements */,
 				504EC3071FED79650016851F /* AppDelegate.swift */,
 				9575E848302683D5004C1ED7 /* SceneDelegate.swift */,
+				C0A4B17E5D2F4A6B91C30101 /* CarBook.swift */,
+				C0A4B17E5D2F4A6B91C30103 /* CarStore.swift */,
+				C0A4B17E5D2F4A6B91C30105 /* CarPlayer.swift */,
+				C0A4B17E5D2F4A6B91C30107 /* CarScene.swift */,
+				C0A4B17E5D2F4A6B91C30109 /* PrayerCarPlugin.swift */,
+				C0A4B17E5D2F4A6B91C3010B /* AppCarPlay.entitlements */,
 				504EC30E1FED79650016851F /* Assets.xcassets */,
 				504EC3101FED79650016851F /* LaunchScreen.storyboard */,
 				504EC3131FED79650016851F /* Info.plist */,
@@ -356,6 +373,11 @@
 				481863C102DF4E3D841A0460 /* MissalWidgetsPlugin.swift in Sources */,
 				504EC3081FED79650016851F /* AppDelegate.swift in Sources */,
 				9575E847302683C1004C1ED7 /* CapacitorView.swift in Sources */,
+				C0A4B17E5D2F4A6B91C30100 /* CarBook.swift in Sources */,
+				C0A4B17E5D2F4A6B91C30102 /* CarStore.swift in Sources */,
+				C0A4B17E5D2F4A6B91C30104 /* CarPlayer.swift in Sources */,
+				C0A4B17E5D2F4A6B91C30106 /* CarScene.swift in Sources */,
+				C0A4B17E5D2F4A6B91C30108 /* PrayerCarPlugin.swift in Sources */,
 				9575E849302683D7004C1ED7 /* SceneDelegate.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -510,7 +532,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "App/App$(PW_CARPLAY).entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;
@@ -533,7 +555,7 @@
 			isa = XCBuildConfiguration;
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
-				CODE_SIGN_ENTITLEMENTS = App/App.entitlements;
+				CODE_SIGN_ENTITLEMENTS = "App/App$(PW_CARPLAY).entitlements";
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				INFOPLIST_FILE = App/Info.plist;

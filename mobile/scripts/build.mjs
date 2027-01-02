@@ -1,4 +1,5 @@
 import { connectWidgetPages } from './widget-pages.mjs';
+import { connectCarPages, writeCar } from './car-pages.mjs';
 import { cpSync, rmSync, readFileSync, writeFileSync, mkdirSync, readdirSync } from 'node:fs';
 import { execFileSync } from 'node:child_process';
 import { resolve } from 'node:path';
@@ -73,6 +74,8 @@ for (const f of ['app/calendar/page.tsx','app/hours/page.tsx','app/readings/page
 }
 adaptMobileUI(edit);
 connectWidgetPages(edit);
+connectCarPages(edit);
+writeCar('public/car');
 const env = {...process.env, NEXT_TELEMETRY_DISABLED:'1'};
 for (const key of Object.keys(env)) if (key.startsWith('NEXT_PUBLIC_')) delete env[key];
 execFileSync(process.execPath,['../../node_modules/next/dist/bin/next','build','--webpack'],{stdio:'inherit',env});

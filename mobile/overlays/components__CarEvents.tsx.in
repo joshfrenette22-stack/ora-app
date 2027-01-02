@@ -1,0 +1,18 @@
+"use client";
+import { useEffect } from "react";
+import { Capacitor } from "@capacitor/core";
+import { connectCar } from "@/lib/car";
+import { useNowPlaying } from "./NowPlayingProvider";
+
+/** Keeps the phone and the car's screens in step. Shows nothing. */
+export function CarEvents() {
+  const { get } = useNowPlaying();
+  useEffect(() => {
+    if (!Capacitor.isNativePlatform() || !Capacitor.isPluginAvailable("PrayerCar")) return;
+    return connectCar(() => get().narration?.status === "playing", () => {
+      const { narration } = get();
+      if (narration?.status === "playing") narration.pause();
+    });
+  }, [get]);
+  return null;
+}

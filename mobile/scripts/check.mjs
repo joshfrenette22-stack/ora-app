@@ -13,6 +13,9 @@ const project=read(ios+'.xcodeproj/project.pbxproj'), gradle=read('android/app/b
 check(!config.server && !config.android.allowMixedContent,'Remove development server or insecure networking');
 check(project.includes('PRODUCT_BUNDLE_IDENTIFIER = '+config.appId+';') && gradle.includes('applicationId "'+config.appId+'"'),'Align native identifiers with Capacitor');
 check(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>audio<\/string>/.test(read(ios+'/Info.plist')),'Let prayers go on when the iPhone is locked (UIBackgroundModes: audio)');
+check(!read(ios+'/App.entitlements').includes('carplay') && read(ios+'/AppCarPlay.entitlements').includes('com.apple.developer.carplay-audio'),'Keep the CarPlay permission in AppCarPlay.entitlements until Apple grants it');
+check(read(ios+'/AppCarPlay.entitlements').replace(/\s*<key>com\.apple\.developer\.carplay-audio<\/key>\s*<true\/>/,'')===read(ios+'/App.entitlements'),'Give both entitlement files the same other permissions');
+for(const f of ['car/prayers.json','car/rows/rosary.jpg','car/signs/today.png','covers/rosary.jpg','bible/text/john.json','music/peaceful.mp3']) check(existsSync(ios+'/public/'+f),'Rebuild what the car reads: '+f);
 const version=gradle.match(/versionName "([^"]+)"/)?.[1], build=gradle.match(/versionCode (\d+)/)?.[1];
 check(project.includes('MARKETING_VERSION = '+version+';') && project.includes('CURRENT_PROJECT_VERSION = '+build+';'),'Match release version and build across platforms');
 for(const [key,max] of Object.entries({name:30,subtitle:30,keywords:100,promotionalText:170,description:4000,reviewNotes:4000})) {
