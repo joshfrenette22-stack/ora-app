@@ -12,6 +12,7 @@ import { followBlock, followWord, resumeFollowing, watchForScrolling } from "./p
 import "./player/player.css";
 import type { IllustrationKey } from "@/lib/illustrations";
 import { TIER_NAME, VOICE_TIERS, VOICES, voiceName } from "@/lib/voices";
+import { COVER_SIZE, coverOf, coverSrc } from "@/lib/covers";
 import { countWords } from "@/lib/words";
 import { logPrayer } from "@/lib/prayers";
 import { addJourneySeconds } from "@/lib/journey";
@@ -709,17 +710,18 @@ export function useRegisterNarration(narration: Narration, title: string, dark =
   }, [active, register, title, dark, illustration, mood]);
 }
 
-/** The app's icon, as the picture on the lock screen (design/boards/LockScreen.html). */
+/** The app's icon: the picture on the lock screen for a prayer with no cover of its own. */
 const LOCK_ART = [
   { src: "/apple-icon", sizes: "180x180", type: "image/png" },
-  { src: "/icon", sizes: "512x512", type: "image/png" },
+  { src: "/icon/512", sizes: "512x512", type: "image/png" },
 ];
 
 /**
  * Bridges the active narration to the OS Media Session so playback continues
  * when the screen locks or the app is backgrounded, and the lock-screen / media
  * notification shows the prayer with working play/pause/skip controls: its title,
- * "Prayer Warrior · read by <voice>", the time gone and the time left, and the icon.
+ * "Prayer Warrior · read by <voice>", the time gone and the time left, and its cover
+ * (lib/covers.ts), which changes with each mystery of the Rosary and each reading.
  *
  * This only helps the cloud-voice engine, which plays through a real <audio>
  * element the OS can keep alive in the background. The device voice
@@ -765,13 +767,14 @@ export function MediaSessionManager() {
   const status = np.narration?.status ?? "idle";
   const title = np.title;
   const segLabel = np.narration?.current?.label;
+  const cover = coverOf(title, np.narration?.current);
   const reader = useReaderName(np.narration);
 
   // Refresh the now-playing details when the prayer, the part or the voice changes.
   const lastMetaKey = useRef("");
   useEffect(() => {
     if (!supported || status === "idle") return;
-    const key = `${title}|${segLabel ?? ""}|${reader}`;
+    const key = `${title}|${segLabel ?? ""}|${reader}|${cover}`;
     if (key === lastMetaKey.current) return;
     lastMetaKey.current = key;
     const name = title || "Prayer";
@@ -780,10 +783,10 @@ export function MediaSessionManager() {
         title: segLabel && segLabel !== name ? `${name} · ${segLabel}` : name,
         artist: `Prayer Warrior · read by ${reader}`,
         album: "Prayer Warrior",
-        artwork: LOCK_ART,
+        artwork: cover ? [{ src: coverSrc(cover), sizes: `${COVER_SIZE}x${COVER_SIZE}`, type: "image/jpeg" }] : LOCK_ART,
       });
     } catch { /* MediaMetadata unavailable */ }
-  }, [supported, status, title, segLabel, reader]);
+  }, [supported, status, title, segLabel, reader, cover]);
 
   // Mirror playback state so the OS shows the right play/pause affordance.
   useEffect(() => {

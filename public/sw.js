@@ -71,7 +71,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     if (PAGES.includes(pathname)) event.respondWith(freshOrKept(request, pathname, false));
-  } else if (/^\/_next\/(static\/|image$)|^\/bible\/text\/|^\/music\/|\.(webp|png|svg)$/.test(pathname)) {
+  } else if (/^\/_next\/(static\/|image$)|^\/bible\/text\/|^\/music\/|\.(webp|png|svg|jpg)$/.test(pathname)) {
     event.respondWith(keptOrFresh(request));
   } else if (TEXTS.includes(pathname)) {
     event.respondWith(freshOrKept(request, pathname + search, true));
