@@ -51,6 +51,8 @@ export function useAccount(onName?: () => void) {
   const [trouble, setTrouble] = useState<Trouble | null>(null);
   const [arriving, setArriving] = useState(false);
   const [left, setLeft] = useState(false);
+  // A letter's link opened away from where it was asked for, such as the phone app.
+  const [elsewhere, setElsewhere] = useState(false);
 
   useEffect(() => {
     if (!process.env.NEXT_PUBLIC_SUPABASE_URL || !process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY) return;
@@ -69,7 +71,14 @@ export function useAccount(onName?: () => void) {
     void supabase.auth.initialize().then(({ error }) => {
       if (!active) return;
       setArriving(false);
-      if (!error) return;
+      if (!error) {
+        // The address is confirmed, but only the place that asked can spend the code.
+        if (new URLSearchParams(window.location.search).has("code")) {
+          setElsewhere(true);
+          window.history.replaceState(window.history.state, "", window.location.pathname);
+        }
+        return;
+      }
       const details = "details" in error ? error.details : null;
       const taken = details && typeof details === "object" && "code" in details && details.code === "identity_already_exists";
       setExisting(Boolean(taken));
@@ -231,7 +240,7 @@ export function useAccount(onName?: () => void) {
   }
 
   return {
-    ready: user !== undefined, user, accountId, enabled, existing, setExisting, busy, trouble, setTrouble, arriving, left,
+    ready: user !== undefined, user, accountId, enabled, existing, setExisting, busy, trouble, setTrouble, arriving, left, elsewhere, setElsewhere,
     sent, setSent, recovering, enter, leave, withEmail, forgot, newPassword,
   };
 }
@@ -337,6 +346,14 @@ export function AccountFlow({ onName }: { onName?: () => void }) {
   const [ok, setOk] = useState(false);
   const [nudge, setNudge] = useState(false);
   const [byEmail, setByEmail] = useState(false);
+  // The phone app sends someone who forgot their password straight to "Sign in".
+  const { setExisting } = a;
+  useEffect(() => {
+    if (window.location.hash !== "#signin") return;
+    setExisting(true);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    setByEmail(true);
+  }, [setExisting]);
   const fresh = !a.existing;
   const others = a.enabled.filter((p): p is Provider => p !== "email");
   const hasEmail = a.enabled.includes("email");
@@ -411,6 +428,18 @@ export function AccountFlow({ onName }: { onName?: () => void }) {
         <p className="rub">{a.sent.why === "confirm" ? "Open it on this phone and tap the link to finish your account." : "Open it on this phone and tap the link to choose a new password."}</p>
         <p className="soft" style={{ fontStyle: "italic", fontSize: 17 }}>Nothing there after a few minutes? Look in your junk folder, then try again.</p>
         <button type="button" className="btn btn2" onClick={() => a.setSent(null)}>Use a different email</button>
+        {out}
+      </section>
+    );
+  }
+
+  if (a.elsewhere && !a.accountId) {
+    return (
+      <section className="acct">
+        <span className="red"><Pattee size={22} /></span>
+        <h1 className="h1">Your email is confirmed</h1>
+        <p>Go back to the phone app, or to the browser you started in, and sign in.</p>
+        <button type="button" className="btn btn2" onClick={() => { a.setElsewhere(false); a.setExisting(true); setByEmail(true); }}>Sign in here instead</button>
         {out}
       </section>
     );

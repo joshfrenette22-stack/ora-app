@@ -4,6 +4,10 @@ import { TERMS_VERSION } from "@/app/settings/blanks";
 
 const base = "https://uncflxmdzoiqyfmoumpc.supabase.co/auth/v1";
 const callback = "com.joshfrenette.prayerwarrior://auth/callback";
+/** Where the letter that confirms an address leads: the website, in the phone's browser. */
+const confirmed = "https://prayerwarriordaily.com/settings/you";
+/** Where a forgotten password is changed. */
+export const FORGOT = "https://prayerwarriordaily.com/settings/account#signin";
 const key = "pw-auth";
 const verifier = key + "-code-verifier";
 type Provider = "apple" | "google";
@@ -98,6 +102,66 @@ export async function signIn(provider: Provider) {
     const { data, error } = await auth().exchangeCodeForSession(code);
     if (error || !data.user || data.user.is_anonymous) throw Error("Sign-in failed");
     return await recordTerms(data.user);
+  } finally {
+    try { await storage.removeItem(verifier); } finally { active = false; }
+  }
+}
+
+/** What went wrong with an email address and password, in the page's words. */
+export class EmailTrouble extends Error {
+  constructor(readonly why: "wrong" | "taken" | "weak" | "mail" | "confirm" | "wait" | "off") { super(why); }
+}
+function emailTrouble(error: { code?: string; error_code?: string; message?: string; msg?: string }, status = 0): Error {
+  const said = `${error.code ?? ""} ${error.error_code ?? ""} ${error.message ?? error.msg ?? ""}`.toLowerCase();
+  if (/email_not_confirmed|not confirmed/.test(said)) return new EmailTrouble("confirm");
+  if (/invalid_credentials|invalid login/.test(said)) return new EmailTrouble("wrong");
+  if (/email_exists|user_already_exists|already registered/.test(said)) return new EmailTrouble("taken");
+  if (/weak_password|password should/.test(said)) return new EmailTrouble("weak");
+  if (/rate_limit|rate limit/.test(said) || status === 429) return new EmailTrouble("wait");
+  if (/email_address|validate email/.test(said)) return new EmailTrouble("mail");
+  if (/provider_disabled|signup_disabled|signups not allowed|logins are disabled|signups are disabled/.test(said)) return new EmailTrouble("off");
+  return Error("Sign-in failed");
+}
+
+/** An account there already. */
+export async function signInWithEmail(email: string, password: string) {
+  if (active) throw Error("Sign-in in progress");
+  active = true;
+  try {
+    if (await currentAccount()) throw Error("Already signed in");
+    const { data, error } = await auth().signInWithPassword({ email, password });
+    if (error) throw emailTrouble(error, error.status);
+    if (!data.user || data.user.is_anonymous) throw Error("Sign-in failed");
+    return await recordTerms(data.user);
+  } finally { active = false; }
+}
+
+/** A new account. Null means a letter is on its way, to be opened before signing in. */
+export async function signUpWithEmail(email: string, password: string): Promise<User | null> {
+  if (active) throw Error("Sign-in in progress");
+  active = true;
+  try {
+    if (await currentAccount()) throw Error("Already signed in");
+    // The letter's link opens in the browser, which can't sign this app in. With a challenge
+    // made here, the link carries only a one-use code that nobody else can spend, never a login.
+    const { challenge } = await native.prepare();
+    if (!/^[A-Za-z0-9_-]{43}$/.test(challenge)) throw Error("Invalid challenge");
+    const response = await fetch(base + "/signup?" + new URLSearchParams({ redirect_to: confirmed }), {
+      method: "POST", redirect: "error", credentials: "omit", cache: "no-store", signal: AbortSignal.timeout(18000),
+      headers: { apikey: process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!, "Content-Type": "application/json" },
+      body: JSON.stringify({ email, password, code_challenge: challenge, code_challenge_method: "s256",
+        data: { terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString() } }),
+    });
+    const made = await response.json();
+    if (!response.ok) throw emailTrouble(made, response.status);
+    if (made.access_token) {
+      const { data, error } = await auth().setSession(made);
+      if (error || !data.user) throw Error("Sign-in failed");
+      return data.user;
+    }
+    // An address that has an account already comes back with nothing linked to it.
+    if (!made.id || (made.identities && !made.identities.length)) throw new EmailTrouble("taken");
+    return null;
   } finally {
     try { await storage.removeItem(verifier); } finally { active = false; }
   }

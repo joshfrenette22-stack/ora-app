@@ -77,7 +77,7 @@ export function WelcomeAccount({ onSignIn, onNext }: { onSignIn: () => void; onN
     }>
       <Head step={5} />
       <h1 className="h1" style={{ textAlign: "center", textWrap: "balance", marginTop: 8 }}>Would you like to sign in?</h1>
-      <p style={{ textAlign: "center" }}>Use your Prayer Warrior account or create one, with Apple or Google. You can pray without signing in.</p>
+      <p style={{ textAlign: "center" }}>Use your Prayer Warrior account or create one, with Apple, Google or your email. You can pray without signing in.</p>
       <p className="soft" style={{ textAlign: "center", fontStyle: "italic", fontSize: 17 }}>Your prayer record and playlist stay on this phone. Signing in does not sync them.</p>
     </Framed>
   );

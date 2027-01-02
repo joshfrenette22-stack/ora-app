@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import type { User } from "@supabase/supabase-js";
 import Link from "next/link";
 import { AppleMark, GoogleMark } from "@/components/AccountMarks";
-import { currentAccount, deleteAccount, recordTerms, signIn, signOut, usesApple } from "@/lib/phoneAccount";
+import { EmailTrouble, FORGOT, currentAccount, deleteAccount, recordTerms, signIn, signInWithEmail, signOut, signUpWithEmail, usesApple } from "@/lib/phoneAccount";
 import { TERMS_VERSION } from "../blanks";
 import "../settings.css";
 
@@ -13,6 +13,54 @@ const link = { textDecoration: "underline", textUnderlineOffset: 3 };
 const action = { height: "auto", minHeight: 50, whiteSpace: "normal", textTransform: "none",
   letterSpacing: "normal", fontSize: 18, lineHeight: 1.2, padding: "10px 12px", flexWrap: "wrap" } as const;
 
+const SAID = {
+  wrong: "That email and password don’t match. Check both and try again.",
+  taken: "That email already has an account. Sign in to it instead.",
+  weak: "Choose another password, of at least eight characters.",
+  mail: "We couldn’t use that email. Check the address and try again.",
+  confirm: "Your email isn’t confirmed yet. Open the letter we sent you and tap the link, then sign in here.",
+  wait: "Too many tries. Wait a few minutes and try again.",
+  off: "Email sign-in isn’t available right now. You can use Apple or Google.",
+} as const;
+const label = { display: "flex", flexDirection: "column", gap: 4, fontSize: 18 } as const;
+const field = { flex: "none", width: "100%" } as const;
+
+/** An email address and a password, for a new account or one there already. */
+function EmailForm({ ready, busy, fresh, onFresh, onSend }: {
+  ready: boolean; busy: boolean; fresh: boolean; onFresh: (fresh: boolean) => void; onSend: (email: string, password: string) => void;
+}) {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [shown, setShown] = useState(false);
+  const [hint, setHint] = useState("");
+  return (
+    <form noValidate style={{ display: "flex", flexDirection: "column", gap: 12 }} onSubmit={e => {
+      e.preventDefault();
+      const wrong = !/^\S+@\S+\.\S+$/.test(email.trim()) ? "Write your email address."
+        : !password ? "Write your password."
+        : fresh && password.length < 8 ? "Use at least eight characters for the password."
+        : !ready ? "Check “I confirm and agree” first." : "";
+      setHint(wrong);
+      if (!wrong) onSend(email.trim(), password);
+    }}>
+      <label style={label}>Email
+        <input className="set-field" style={field} type="email" name="email" autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          value={email} onChange={e => setEmail(e.target.value)} />
+      </label>
+      <label style={label}>Password
+        <input className="set-field" style={field} type={shown ? "text" : "password"} name="password" autoComplete={fresh ? "new-password" : "current-password"} autoCapitalize="none" autoCorrect="off" spellCheck={false}
+          value={password} onChange={e => setPassword(e.target.value)} />
+      </label>
+      <button type="button" className="acct-out" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? "Hide the password" : "Show the password"}</button>
+      {fresh && <p className="soft" style={note}>At least eight characters.</p>}
+      {hint && <p role="alert" className="rub">{hint}</p>}
+      <button type="submit" className="btn" style={action} disabled={busy}>{fresh ? "Create my account" : "Sign in"}</button>
+      <button type="button" className="acct-out" disabled={busy} onClick={() => { setHint(""); onFresh(!fresh); }}>{fresh ? "I already have an account" : "Create a new account instead"}</button>
+      {!fresh && <a className="acct-out" href={FORGOT} target="_blank" rel="noreferrer">I forgot my password</a>}
+    </form>
+  );
+}
+
 export default function AccountPage() {
   const [user, setUser] = useState<User | null>();
   const [message, setMessage] = useState("");
@@ -20,6 +68,9 @@ export default function AccountPage() {
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
   const [removed, setRemoved] = useState<{ apple: boolean; cleared: boolean }>();
+  const [byEmail, setByEmail] = useState(false);
+  const [fresh, setFresh] = useState(true);
+  const [letter, setLetter] = useState("");
   const working = useRef(false);
 
   useEffect(() => {
@@ -64,6 +115,22 @@ export default function AccountPage() {
     } finally { working.current = false; setBusy(false); }
   }
 
+  async function withEmail(email: string, password: string) {
+    if (working.current) return;
+    working.current = true;
+    setBusy(true);
+    setMessage("");
+    try {
+      const made = fresh ? await signUpWithEmail(email, password) : await signInWithEmail(email, password);
+      if (made) { setUser(made); setByEmail(false); } else { setLetter(email); setFresh(false); }
+    } catch (error) {
+      const why = error instanceof EmailTrouble ? error.why : null;
+      if (why === "taken") setFresh(false);
+      setMessage(why ? SAID[why] : "We couldn’t finish. Check your connection and try again.");
+      try { setUser(await currentAccount()); } catch { setUser(undefined); }
+    } finally { working.current = false; setBusy(false); }
+  }
+
   const agreement = <>
     <p style={note}>I’m at least 13. I’ve read the <Link href="/settings/privacy" style={link}>Privacy Policy</Link> and accept the <Link href="/settings/terms" style={link}>Terms</Link>.</p>
     <label className="acct-terms" style={{ minHeight: 48, alignItems: "center" }}>
@@ -98,6 +165,11 @@ export default function AccountPage() {
           <button className="btn btn2" style={action} disabled={busy} onClick={() => run("out")}>Sign out</button>
           <button className="acct-out" disabled={busy} onClick={() => setConfirm(true)}>Delete my account</button>
         </>}
+      </> : letter ? <>
+        <h2 style={{ fontSize: 24 }}>Check your email</h2>
+        <p style={note}>We sent a letter to <strong>{letter}</strong>. Open it and tap the link, then come back here and sign in.</p>
+        <p className="soft" style={note}>Nothing there after a few minutes? Look in your junk folder.</p>
+        <button type="button" className="btn" style={action} onClick={() => setLetter("")}>I’ve confirmed it. Sign in</button>
       </> : <>
         <p>Use your Prayer Warrior account or create one. You can pray without signing in.</p>
         <p className="soft" style={note}>Your prayer record and playlist stay on this phone. Signing in does not sync them.</p>
@@ -109,7 +181,14 @@ export default function AccountPage() {
           <button type="button" className="btn btn2 acct-btn" style={{ ...action, background: "#fff", color: "#1f1f1f" }} disabled={busy || !consent} onClick={() => run("google")}>
             <GoogleMark /><span>Continue with Google</span>
           </button>
+          {!byEmail && <button type="button" className="btn btn2 acct-btn" style={action} disabled={busy || !consent} onClick={() => setByEmail(true)}>
+            <span>Continue with email</span>
+          </button>}
         </div>
+        {byEmail && <>
+          <div className="hr"><span className="caps" style={{ fontSize: 13 }}>or with email</span></div>
+          <EmailForm ready={consent} busy={busy} fresh={fresh} onFresh={next => { setFresh(next); setMessage(""); }} onSend={withEmail} />
+        </>}
       </>}
       {busy && <p role="status" className="rub">One moment…</p>}
       <Link className="row" style={{ minHeight: 48 }} href="/settings/you">{user || removed ? "Back to You" : "Continue without signing in"}</Link>

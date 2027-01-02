@@ -28,7 +28,8 @@ async function check(browser, url, platform, width, height) {
   const page = await browser.newPage({viewport:{width,height}, isMobile:true, hasTouch:true, serviceWorkers:'block'});
   page.setDefaultTimeout(7000);
   const issues = [], vault = new Map(), seen = [];
-  let scenario = 'cancel', provider, user, deleteStatus = 503;
+  let scenario = 'cancel', provider, user, deleteStatus = 503, letter = 'sent';
+  const secret = 'simulated-password';
   page.on('pageerror', error => issues.push(error.message));
   const mock = async (plugin, method, data) => {
     if (plugin === 'App' || plugin === 'LocalNotifications') return {};
@@ -100,12 +101,30 @@ async function check(browser, url, platform, width, height) {
       if (req.method() === 'OPTIONS') return route.fulfill({status:204,headers});
       const action = req.method() + ' ' + u.pathname;
       if (action === 'POST /auth/v1/token') {
+        if (u.searchParams.get('grant_type') === 'password') {
+          const sent = req.postDataJSON();
+          assert.equal(sent.email, email);
+          const refuse = code => route.fulfill({headers,status:400,json:{error_code:code,code:400,msg:code}});
+          if (sent.password !== secret) { seen.push('wrong'); return refuse('invalid_credentials'); }
+          if (letter !== 'opened') { seen.push('unconfirmed'); return refuse('email_not_confirmed'); }
+          seen.push('password');
+          return route.fulfill({headers,json:{user,access_token:access,token_type:'bearer',expires_in:3600,refresh_token:'simulated-refresh-only'}});
+        }
         assert.equal(u.searchParams.get('grant_type'),'pkce');
         assert.deepEqual(req.postDataJSON(), {auth_code:'simulated-' + provider,code_verifier:verifier});
         user = {id:'fixture-' + provider,email,app_metadata:{provider},user_metadata:{},is_anonymous:false};
         seen.push('token-' + provider);
         return route.fulfill({headers,json:{user,access_token:access,token_type:'bearer',expires_in:3600,
           refresh_token:'simulated-refresh-only',provider_token:'discard-me',provider_refresh_token:'discard-me'}});
+      }
+      if (action === 'POST /auth/v1/signup') {
+        const sent = req.postDataJSON();
+        assert.equal(u.searchParams.get('redirect_to'), 'https://prayerwarriordaily.com/settings/you');
+        assert.deepEqual([sent.email,sent.password,sent.code_challenge,sent.code_challenge_method],[email,secret,challenge,'s256']);
+        assert(sent.data.terms_version && Date.parse(sent.data.terms_accepted_at));
+        seen.push('signup-' + letter);
+        user = {id:'fixture-email',email,app_metadata:{provider:'email'},user_metadata:sent.data,is_anonymous:false,identities:letter === 'taken' ? [] : [{provider:'email'}]};
+        return route.fulfill({headers,json:letter === 'none' ? {user,access_token:access,token_type:'bearer',expires_in:3600,refresh_token:'simulated-refresh-only'} : user});
       }
       assert.equal(req.headers().authorization,'Bearer ' + access);
       if (action === 'PUT /auth/v1/user') {
@@ -137,7 +156,7 @@ async function check(browser, url, platform, width, height) {
     const result = await page.evaluate(() => ({
       overflow:document.documentElement.scrollWidth > innerWidth + 1,
       short:[...document.querySelectorAll('.set-page button')].filter(b => b.offsetHeight && b.offsetHeight < 44).map(b => b.innerText),
-      journey:localStorage.getItem('ora-journey'), leaked:/pw-auth|simulated-access|simulated-refresh|discard-me/.test(JSON.stringify(localStorage))
+      journey:localStorage.getItem('ora-journey'), leaked:/pw-auth|simulated-access|simulated-refresh|simulated-password|discard-me/.test(JSON.stringify(localStorage))
     }));
     assert.deepEqual(result,{overflow:false,short:[],journey,leaked:false},platform + ' ' + state);
     assert.deepEqual(issues,[]);
@@ -211,7 +230,56 @@ async function check(browser, url, platform, width, height) {
     assert.deepEqual(seen,['open-apple','open-google','open-google','token-google','terms','out',
       'open-apple','token-apple','terms','verify','delete-503','verify','delete-204']);
     await fit('guest after deletion');
-    console.log(platform,width,height,'PASS guest, consent, cancellation, invalid callback, Google and Apple, reload, sign-out, deletion guards, local progress and fit');
+
+    // With an email address: what is missing is said, a letter goes out, and the account opens.
+    seen.length = 0;
+    await consent.check();
+    await button('Continue with email').click();
+    await button('Create my account').click();
+    await page.getByText('Write your email address.').waitFor();
+    await page.getByLabel('Email',{exact:true}).fill(' ' + email + ' ');
+    await page.getByLabel('Password',{exact:true}).fill('short');
+    await button('Create my account').click();
+    await page.getByText(/eight characters for the password/).waitFor();
+    await page.getByLabel('Password',{exact:true}).fill(secret);
+    await fit('new account by email');
+    assert.deepEqual(seen,[]);
+    letter = 'taken';
+    await button('Create my account').click();
+    await page.getByText(/already has an account/).waitFor();
+    await button('Create a new account instead').click();
+    letter = 'sent';
+    await button('Create my account').click();
+    await page.getByText('Check your email').waitFor();
+    assert.equal(vault.size,0);
+    await fit('letter sent');
+    await button('I’ve confirmed it. Sign in').click();
+    assert.equal(await page.getByRole('link',{name:'I forgot my password'}).getAttribute('href'),'https://prayerwarriordaily.com/settings/account#signin');
+    await page.getByLabel('Email',{exact:true}).fill(email);
+    for (const [word, answer] of [['not-it',/don’t match/],[secret,/isn’t confirmed yet/]]) {
+      await page.getByLabel('Password',{exact:true}).fill(word);
+      await button('Sign in').click();
+      await page.getByText(answer).waitFor();
+      assert.equal(vault.size,0);
+    }
+    await fit('sign in by email');
+    letter = 'opened';
+    await button('Sign in').click();
+    await signedIn();
+    assert.equal(await page.evaluate(() => /simulated-password/.test(document.body.innerHTML)), false);
+    await button('Sign out').click();
+    await apple.waitFor();
+    // Should the service ever stop asking for the letter, the new account opens at once.
+    await page.reload();
+    await consent.check();
+    letter = 'none';
+    await button('Continue with email').click();
+    await page.getByLabel('Email',{exact:true}).fill(email);
+    await page.getByLabel('Password',{exact:true}).fill(secret);
+    await button('Create my account').click();
+    await signedIn();
+    assert.deepEqual(seen,['signup-taken','signup-sent','wrong','unconfirmed','password','out','signup-none','verify']);
+    console.log(platform,width,height,'PASS guest, consent, cancellation, invalid callback, Google and Apple, email with its letter, wrong and unconfirmed passwords, reload, sign-out, deletion guards, local progress and fit');
   } catch (error) {
     console.error(platform,seen,issues,(await page.locator('body').innerText()).slice(0,320));
     throw error;
