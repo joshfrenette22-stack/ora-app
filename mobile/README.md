@@ -16,7 +16,7 @@ npm --prefix mobile run check
 npm --prefix mobile test
 ```
 
-The build regenerates the two public HTML files, creates a temporary Next.js static export, type-checks it and syncs Capacitor for both platforms. The smoke test launches local Chrome, reads the production content API through a test adapter, exercises two phone sizes and writes draft screenshots under `artifacts/previews`. It makes no store calls. Run `npm --prefix mobile run assets` again if the crucifix artwork changes. Run `npm run build` separately to check the standard Vercel web build. Keep generated native web bundles, secrets, provisioning profiles, keystores and device screenshots out of Git.
+The build regenerates the two public HTML files, creates a temporary Next.js static export, type-checks it and syncs Capacitor for both platforms. The smoke test launches local Chrome, reads the production content API through a test adapter, exercises two phone sizes and writes draft screenshots under `artifacts/previews`. It makes no store calls. Run `npm --prefix mobile run assets` again if the website’s icon (src/app/pwIcon.tsx) changes. Run `npm run build` separately to check the standard Vercel web build. Keep generated native web bundles, secrets, provisioning profiles, keystores and device screenshots out of Git.
 
 ## What the mobile candidate includes
 
