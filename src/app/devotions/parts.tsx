@@ -64,11 +64,11 @@ export function useLeaf(): [string | null, (leaf: string) => void] {
 }
 
 /** While a leaf is open, its line stands in the running head; pass undefined on the list. */
-export function useLeafHead(sub: string | null | undefined) {
+export function useLeafHead(sub: string | null | undefined, title?: string) {
   useEffect(() => {
-    setLeafHead(sub === undefined ? null : { sub });
+    setLeafHead(sub === undefined ? null : { sub, title });
     return () => setLeafHead(null);
-  }, [sub]);
+  }, [sub, title]);
 }
 
 export type PrayerBlock =

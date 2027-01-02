@@ -48,42 +48,50 @@ export function timings(text: string, seconds: number, bounds?: ReturnType<typeo
   }
   const starts: number[] = [];
   if (!words.length) return {starts,end};
-  // Align in order. A comma may go unspoken and a voice may pause at a
-  // breath without a comma. Skipping either is preferable to shifting a line.
+  // Match stops in the text to quiet in the sound, in order. A comma may go unspoken and
+  // a voice may breathe without one, so either can be passed over, at a cost. Each match is
+  // judged by how long the words since the last match should take, so one that is a little
+  // out can't push everything after it out too.
   let quiet = 0;
-  const positions = gaps.map(g => {
-    const pos = g.start - start - quiet;
+  const voiced = gaps.map(g => { // voiced seconds before each gap
+    const at = g.start - start - quiet;
     quiet += g.end - g.start;
-    return pos;
+    return at;
   });
   const spoken = Math.max(0.01, end - start - quiet);
+  const pace = spoken / weights[words.length];
   const anchors = new Map<number,Gap>();
   const n = breaks.length, m = gaps.length;
-  if (n && m && n * m < 500000) {
-    const dir = new Uint8Array((n + 1) * (m + 1));
-    let prev = new Float64Array(m + 1);
-    for (let i = 1; i <= n; i++) {
-      const next = new Float64Array(m + 1);
-      const b = breaks[i-1];
-      const expected = spoken * weights[b] / weights[words.length];
-      const strong = /[.?!]/.test(words[b-1]);
-      for (let j = 1; j <= m; j++) {
-        const gap = gaps[j-1], length = gap.end - gap.start;
-        const distance = Math.abs(positions[j-1] - expected);
-        const score = 1.0 + Math.min(0.55, length) + (strong && length >= 0.28 ? .5 : 0)
-          - distance / Math.max(.55, Math.sqrt(spoken)*.14);
-        const paired = prev[j-1] + score;
-        next[j] = Math.max(prev[j], next[j-1], paired);
-        dir[i*(m+1)+j] = next[j] === paired ? 1 : next[j] === prev[j] ? 2 : 3;
+  if (n && m && n * m < 200000) {
+    const BREAKS = 7, GAPS = 12; // how many of each may be passed over at once
+    const skipBreak = [0], skipGap = [0];
+    for (const b of breaks) skipBreak.push(skipBreak[skipBreak.length-1] + (/[.?!]/.test(words[b-1]) ? 2 : 0.5));
+    for (const g of gaps) skipGap.push(skipGap[skipGap.length-1] + Math.min(2, (g.end - g.start) * 5));
+    const wide = m + 2;
+    const best = new Float64Array((n + 2) * wide).fill(Infinity);
+    const from = new Int32Array((n + 2) * wide).fill(-1);
+    best[0] = 0;
+    // Row and column 0 are the start of the sound; the last ones, its end.
+    for (let i = 1; i <= n + 1; i++) {
+      const close = i === n + 1;
+      for (let j = close ? m + 1 : 1; j <= (close ? m + 1 : m); j++) {
+        const weightAt = close ? weights[words.length] : weights[breaks[i-1]];
+        const voicedAt = close ? spoken : voiced[j-1];
+        for (let a = close ? 0 : Math.max(0, i - 1 - BREAKS); a < i; a++) {
+          for (let b = close ? 0 : Math.max(0, j - 1 - GAPS); b < j; b++) {
+            if ((a === 0) !== (b === 0)) continue;
+            const before = best[a*wide+b];
+            if (before === Infinity) continue;
+            const should = pace * (weightAt - (a ? weights[breaks[a-1]] : 0));
+            const took = voicedAt - (b ? voiced[b-1] : 0);
+            const cost = before + (took - should) ** 2 / (0.05 * should + 0.02)
+              + skipBreak[i-1] - skipBreak[a] + skipGap[j-1] - skipGap[b];
+            if (cost < best[i*wide+j]) { best[i*wide+j] = cost; from[i*wide+j] = a*wide+b; }
+          }
+        }
       }
-      prev = next;
     }
-    for (let i=n, j=m; i && j;) {
-      const step = dir[i*(m+1)+j];
-      if (step===1) anchors.set(breaks[--i], gaps[--j]);
-      else if (step===2) i--;
-      else j--;
-    }
+    for (let at = from[(n+1)*wide+m+1]; at > 0; at = from[at]) anchors.set(breaks[Math.floor(at/wide)-1], gaps[at%wide-1]);
   }
   // Only voiced time advances the cursor, even for an unmatched gap.
   let from = 0, time = start, k = 0;

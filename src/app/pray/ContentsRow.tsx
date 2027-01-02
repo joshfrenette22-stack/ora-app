@@ -16,10 +16,11 @@ const DETAIL: React.CSSProperties = {
 };
 const ROW: React.CSSProperties = { flexWrap: "wrap", paddingBottom: 4 };
 
-export function ContentsRow({ name, detail, href, onClick }: { name: string; detail: string; href?: string; onClick?: () => void }) {
+export function ContentsRow({ name, mark, detail, href, onClick }: { name: string; /** Letters of the name to show in red: what was searched for. */ mark?: string; detail: string; href?: string; onClick?: () => void }) {
+  const at = mark ? name.toLowerCase().indexOf(mark) : -1;
   const inner = (
     <>
-      <span style={name.length > 26 ? LONG_NAME : NAME}>{name}</span>
+      <span style={name.length > 26 ? LONG_NAME : NAME}>{at < 0 ? name : <>{name.slice(0, at)}<span className="red">{name.slice(at, at + mark!.length)}</span>{name.slice(at + mark!.length)}</>}</span>
       <span className="lead" aria-hidden="true" />
       <span className="soft" style={DETAIL}>{detail}</span>
     </>

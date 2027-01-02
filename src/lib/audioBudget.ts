@@ -11,7 +11,7 @@ import { randomUUID } from "node:crypto";
 import { listNotes, removeNote, writeNote } from "./serverNotes";
 import { GOOGLE_DEFAULT_VOICE, VOICES, type VoiceTier } from "./voices";
 
-const DEFAULT_BUDGET_USD = 5;
+const DEFAULT_BUDGET_USD = 10;
 
 // Google's list price per character, before its free monthly allowance.
 const USD_PER_CHAR: Record<VoiceTier, number> = {

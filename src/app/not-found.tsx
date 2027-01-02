@@ -9,11 +9,11 @@ export default function NotFound() {
         <div style={{ flex: 1, border: "1px solid var(--ink)", padding: 22, display: "flex", flexDirection: "column", alignItems: "center", textAlign: "center", gap: 12 }}>
           <Plate name="altar" frame={false} width={150} height={240} />
           <div className="caps red">Page 404</div>
-          <h1 className="h1">This page is not in the book</h1>
+          <h1 className="h1">This page is not in the app</h1>
           <p>The page you were looking for doesn’t exist or has moved.</p>
           <span style={{ flex: 1 }} />
           <Link className="btn" href="/" style={{ width: "100%" }}>Return to Today</Link>
-          <Link className="btn btn2" href="/pray" style={{ width: "100%" }}>Open the contents</Link>
+          <Link className="btn btn2" href="/pray" style={{ width: "100%" }}>See all prayers</Link>
         </div>
       </div>
     </div>

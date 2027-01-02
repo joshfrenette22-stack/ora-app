@@ -7,6 +7,7 @@
 // the caller keeps the original.
 
 import draData from "@/data/dra.json";
+import { PARAGRAPH, SCRAP, SENTENCE_END } from "./bibleText";
 import { douayPassage, toDouay, type Ref } from "./versification";
 
 type Bible = Record<string, Record<string, Record<string, string>>>;
@@ -188,7 +189,21 @@ function verseText(book: string, { chapter, verse, firstSentence }: Ref): string
   return text;
 }
 
-export interface Rendered { text: string; book: string; chapter: number }
+export interface Rendered {
+  text: string;
+  /** The same text in paragraphs: a new one where the citation leaves verses out, at a new
+   *  chapter, and at the end of a sentence once a paragraph has run long enough. */
+  paras: string[];
+  book: string;
+  chapter: number;
+}
+
+/** A whole book as the Bible tab prints it: chapters in order, each a list of its verses. */
+export function bookVerses(book: string): string[][] {
+  const chapters = DRA[book] ?? {};
+  return Object.keys(chapters).map(Number).sort((a, b) => a - b).map((c) =>
+    Object.keys(chapters[c]).map(Number).sort((a, b) => a - b).map((v) => withoutHebrewLetter(book, chapters[c][v])));
+}
 
 /** Render a citation as Douay–Rheims text, or null if it can't be resolved. */
 export function renderPassage(cite: string): Rendered | null {
@@ -198,17 +213,30 @@ export function renderPassage(cite: string): Rendered | null {
   const { book, refs } = parsed;
   const verses = rewritten ? refs : refs.flatMap((r) => toDouay(book, r));
   const lines: string[] = [];
+  const paras: { text: string; cut: boolean }[] = [];
   let previous = "";
+  let last: Ref | null = null;
   for (const ref of verses) {
     const id = `${ref.chapter}:${ref.verse}`;
     if (id === previous) continue; // "2-3, 3-4", or two verses this edition prints as one
     previous = id;
     const text = verseText(book, ref);
     if (text === PLACEHOLDER) return null;
-    if (text) lines.push(text);
+    if (!text) continue;
+    lines.push(text);
+    const cut = !last || ref.chapter !== last.chapter || ref.verse !== last.verse + 1;
+    const open = paras[paras.length - 1];
+    if (!open || cut || (open.text.length >= PARAGRAPH && SENTENCE_END.test(open.text))) paras.push({ text, cut });
+    else open.text += ` ${text}`;
+    last = ref;
   }
   if (!lines.length) return null;
-  return { text: lines.join(" "), book, chapter: refs[0].chapter };
+  const end = paras[paras.length - 1];
+  if (paras.length > 1 && !end.cut && end.text.length < SCRAP) {
+    paras.pop();
+    paras[paras.length - 1].text += ` ${end.text}`;
+  }
+  return { text: lines.join(" "), paras: paras.map((x) => x.text), book, chapter: refs[0].chapter };
 }
 
 /** Render a single verse (used for the psalm refrain). */

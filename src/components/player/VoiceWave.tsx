@@ -3,10 +3,11 @@
 // The wave. Each stroke is the loudness of the voice at that instant, taken from the
 // sound itself (lib/waveform.ts measures it, 30 times a second). The reader chooses how
 // it is drawn (lib/waveStyle.ts): a recorder taking the voice down, a pen line, a level
-// meter, or the first design, where the whole passage slides past a red line.
+// meter, or the first design, where the whole passage slides past a red line. Sound that
+// can't be measured is drawn the same way, from the words being read.
 
-import { useEffect, useRef, useSyncExternalStore } from "react";
-import { useWaveStyle, type WaveStyle } from "@/lib/waveStyle";
+import { useEffect, useMemo, useRef, useSyncExternalStore } from "react";
+import { useWaveStyle, waveOfWords, type WaveStyle } from "@/lib/waveStyle";
 
 /** The red line stands about a third of the way along, as on the boards. */
 const LINE_AT = 0.34;
@@ -188,6 +189,8 @@ function drawStill(canvas: HTMLCanvasElement, points: number[], frac: number, in
 export interface VoiceWaveProps {
   /** The loudness of the passage being read, or null when it isn't measured. */
   envelope: number[] | null;
+  /** The words being read: what is drawn from when there is no envelope. */
+  text?: string;
   /** How far through the passage, 0 to 1, read fresh. */
   getPlayFrac: () => number;
   playing: boolean;
@@ -200,10 +203,10 @@ export interface VoiceWaveProps {
 
 /**
  * Playing: the wave moves with the voice, in the way the reader chose. Paused: it holds
- * still where the voice stopped. Preparing: beads fill. A passage the app doesn't measure (a long one, or one
- * read by the phone's own voice): a plain red rule fills from the left.
+ * still where the voice stopped. Preparing: beads fill. With neither a measured sound nor
+ * the words, a plain red rule fills from the left.
  */
-export function VoiceWave({ envelope, getPlayFrac, playing, loading, height = 48, style }: VoiceWaveProps) {
+export function VoiceWave({ envelope: measured, text, getPlayFrac, playing, loading, height = 48, style }: VoiceWaveProps) {
   const reduce = useReducedMotion();
   const chosen = useWaveStyle();
   const drawAs = DRAW[style ?? chosen];
@@ -211,6 +214,7 @@ export function VoiceWave({ envelope, getPlayFrac, playing, loading, height = 48
   const fracRef = useRef(getPlayFrac);
   useEffect(() => { fracRef.current = getPlayFrac; });
 
+  const envelope = useMemo(() => measured ?? (text ? waveOfWords(text) : null), [measured, text]);
   const drawn = !loading && !!envelope?.length;
 
   useEffect(() => {

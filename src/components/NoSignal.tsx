@@ -30,7 +30,7 @@ export function Notice({ icon, red = false, children, action, style }: { icon: R
 }
 
 /** The words of the no-signal notice, as the boards have them. */
-const NO_SIGNAL = "No signal. Every prayer is still in the book.";
+const NO_SIGNAL = "No signal. Every prayer is still in the app.";
 
 const SAID = "pw-no-signal-said";
 
@@ -103,7 +103,7 @@ export function NoSignal() {
   if (!gone) return null;
   return (
     <div style={NOTICE_PLACE}>
-      <Notice red icon={<NoSignalIcon />} action={<button type="button" className="ib" aria-label="Close this notice" onClick={() => setGone(false)}><Ic name="x" size={18} /></button>}>
+      <Notice red icon={<NoSignalIcon />} action={<button type="button" className="ib" aria-label="Close this message" onClick={() => setGone(false)}><Ic name="x" size={18} /></button>}>
         {NO_SIGNAL}
       </Notice>
     </div>

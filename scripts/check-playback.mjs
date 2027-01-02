@@ -50,12 +50,13 @@ globalThis.Audio = class extends EventTarget {
   at(t){this.currentTime=t;this.dispatchEvent(new Event('timeupdate'));}
 };
 // MPEG-1, 128kbps / 48kHz. Each frame holds 24ms. The real frame parser is used.
+// Every clip is at the normal pace; the sound element does the reading speed.
 // The fake decoder provides two equal spoken phrases with a long interior rest.
-const seconds = rate => Math.round(500/rate)*0.024;
+const SECONDS = 500*0.024;
 globalThis.fetch = async url => {
   const u = new URL(url,'https://example.invalid');
   assert.equal(u.pathname,'/synthetic');
-  const frames=Math.round(500/Number(u.searchParams.get('speed')));
+  const frames=500;
   const bytes=new Uint8Array(frames*384);
   for(let i=0;i<frames;i++) bytes.set([0xff,0xfb,0x94,0xc0],i*384);
   return new Response(bytes,{headers:{'content-type':'audio/mpeg'}});
@@ -83,7 +84,7 @@ function make(cloud=false,rate=1,text=words) {
   live?.close();
   const passages=[text].flat().map((text,i)=>({id:String(i),text}));
   const setup={passages,rate,loop:false,ahead:1,
-    clipUrl:cloud ? (t=>'/synthetic?speed='+rate+'&text='+encodeURIComponent(t)) : null};
+    clipUrl:cloud ? (t=>'/synthetic?text='+encodeURIComponent(t)) : null};
   live=new Reader(setup,{change:noop,place:noop,passage:noop,finished:noop});
   return live;
 }
@@ -227,10 +228,11 @@ for(const rate of [1,1.5]){
     assert.equal(await seek(0,15),later);
     assert.equal(await seek(0,15),later);
     assert.equal(await seek(0,0),0);
+    assert.deepEqual([Audio.current.playbackRate,Audio.current.preservesPitch],[rate,true]);
   });
   await test(`cloud ${rate}×, highlight holds or clears during internal silence and resumes`,async()=>{
     const r=make(true,rate); r.play(0);await drain();
-    const duration=seconds(rate);
+    const duration=SECONDS;
     const samples=[];
     let furthest=-1;
     for(let i=1;i<=99;i++){
@@ -247,7 +249,7 @@ for(const rate of [1,1.5]){
   });
   await test(`cloud ${rate}×, tapping final word seeks near the end instead of restarting`,async()=>{
     const r=make(true,rate);r.play(0);await drain();
-    const duration=seconds(rate);
+    const duration=SECONDS;
     Audio.current.at(duration*.30);
     await r.playWord(0,count-1);await drain();
     const t=Audio.current.currentTime;
@@ -256,5 +258,30 @@ for(const rate of [1,1.5]){
     assert(r.state.word>=count-2,`highlight index ${r.state.word} after seek`);
   });
 }
+await test('another speed keeps the place, the clip and the length of the rests',async()=>{
+  const asked=[];
+  globalThis.fetch=url=>{asked.push(String(url));return syntheticFetch(url);};
+  const r=make(true,1,[words,words+' Amen.']);
+  r.change({...r.setup,ahead:60});
+  r.play(0);await drain();r.play(0);await drain();
+  assert.equal(r.run.clips.length,2);
+  const quiet=()=>r.run.starts[1]-r.run.clips[0].seconds;
+  const slow=quiet();
+  Audio.current.at(5);Audio.current.at(5.2);
+  const word=r.state.word, before=asked.length;
+  r.change({...r.setup,rate:1.5});await drain();
+  assert.deepEqual([r.state.status,r.state.index,Audio.current.playbackRate],['playing',0,1.5]);
+  assert.equal(r.state.word,word,'the marked word moved');
+  assert(Math.abs(Audio.current.currentTime-5.2)<1,`went to ${Audio.current.currentTime}`);
+  assert(Math.abs(quiet()/1.5-slow)<.03,`a rest of ${slow}s became ${quiet()/1.5}s`);
+  assert.equal(asked.length,before,'asked for the sound again');
+  r.pause();
+  r.change({...r.setup,rate:.75});await drain();
+  assert.equal(r.state.status,'paused');
+  r.resume();await drain();
+  assert.deepEqual([r.state.index,Audio.current.playbackRate],[0,.75]);
+  assert(Math.abs(Audio.current.currentTime-5.2)<1,`resumed at ${Audio.current.currentTime}`);
+  assert.equal(asked.length,before,'asked for the sound again');
+});
 console.log(`${passed} passed, ${failures} failed`);
 process.exitCode=failures?1:0;

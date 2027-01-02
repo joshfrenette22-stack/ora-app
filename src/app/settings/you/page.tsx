@@ -72,7 +72,7 @@ export default function YouPage() {
       <AnotherPhone />
 
       <section>
-        <div className="hr"><h2 className="caps" style={{ ...HEAD, textAlign: "center" }}>About the book</h2></div>
+        <div className="hr"><h2 className="caps" style={{ ...HEAD, textAlign: "center" }}>About the app</h2></div>
         <PageRow href="/settings/privacy" name="Privacy" detail="What is kept, and where" />
         <PageRow href="/settings/terms" name="Terms" detail="For an account" />
         <PageRow href="/settings/about" name="About and sources" detail="The texts" />

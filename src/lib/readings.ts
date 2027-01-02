@@ -16,6 +16,8 @@ export interface Reading {
   cite: string;
   title: string;
   body: string;
+  /** The body in paragraphs, each read as one clip with a rest after it. */
+  paras?: string[];
   /** "The Lord be with you." / "And with thy spirit." — opens the Gospel only. */
   greeting?: Acclamation;
   /** Reader's introduction, e.g. "The Lesson from the Book of Genesis." Absent on the psalm. */

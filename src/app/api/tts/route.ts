@@ -30,6 +30,8 @@ export async function GET(request: NextRequest) {
 
   // Only the offered speeds and voices, so one passage can't be bought over and over
   // in endless variations. An old saved speed gets the nearest one offered now.
+  // The app asks only for rate 1 and changes the speed itself; copies of the app from
+  // before that still ask for the speed they want.
   const asked = Number(params.get("rate")) || undefined;
   const rate = asked && SPEEDS.reduce((best, s) => (Math.abs(s - asked) < Math.abs(best - asked) ? s : best));
   const requested = params.get("voice");

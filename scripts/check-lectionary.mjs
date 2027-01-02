@@ -6,7 +6,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import "./ts-hooks.mjs";
 
-const { getDailyReadings } = await import("../src/lib/usccb.ts");
+const { getDailyReadings } = await import("../src/lib/dailyReadings.ts");
 const { renderPassage } = await import("../src/lib/dra.ts");
 const { storedReadings } = await import("../src/lib/massReadings.ts");
 
@@ -15,7 +15,6 @@ const FIRST = "2026-11-29";
 const LAST = "2027-12-31";
 
 // These checks are about the stored readings, so nothing may reach the network.
-process.env.ESV_API_KEY = "unused"; // stored days must not call the ESV either
 globalThis.fetch = (url) => { throw new Error(`unexpected request: ${url}`); };
 
 const utc = (iso) => new Date(`${iso}T00:00:00Z`);

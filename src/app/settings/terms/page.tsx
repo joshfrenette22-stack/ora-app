@@ -19,7 +19,7 @@ export default function TermsPage() {
 
       <section style={GROUP}>
         <h2 className="caps red" style={HEAD}>The app</h2>
-        <p>Prayer Warrior is a book of Catholic prayers, readings and devotions. It is free to use, and you can use it without an account.</p>
+        <p>Prayer Warrior is an app of Catholic prayers, readings and devotions. It is free to use, and you can use it without an account.</p>
         <p>It is an aid to prayer. It does not replace the sacraments, your parish or the advice of a priest.</p>
       </section>
 
