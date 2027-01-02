@@ -20,15 +20,18 @@ interface NowPlayingCtx {
   /** Store a getter that returns the LIVE narration (avoids snapshot staleness). */
   register: (getter: () => Narration, title: string, dark?: boolean, illustration?: IllustrationKey, mood?: Mood) => void;
   unregister: (getter: () => Narration) => void;
+  /** Say that what is read began, stopped or moved on. */
+  changed: (getter: () => Narration) => void;
   /** Read current live narration + metadata. */
   get: () => NowPlaying;
-  /** Subscribe to structural changes (register/unregister). */
+  /** Subscribe to register, unregister and changed. */
   subscribe: (l: () => void) => () => void;
 }
 
 const Ctx = createContext<NowPlayingCtx>({
   register: () => {},
   unregister: () => {},
+  changed: () => {},
   get: () => ({ narration: null, title: "", dark: false }),
   subscribe: () => () => {},
 });
@@ -53,6 +56,10 @@ export function NowPlayingProvider({ children }: { children: ReactNode }) {
     }
   }, [notify]);
 
+  const changed = useCallback((getter: () => Narration) => {
+    if (getterRef.current === getter) notify();
+  }, [notify]);
+
   const get = useCallback((): NowPlaying => {
     const getter = getterRef.current;
     if (!getter) return { narration: null, title: "", dark: false };
@@ -64,7 +71,7 @@ export function NowPlayingProvider({ children }: { children: ReactNode }) {
     return () => listenersRef.current.delete(l);
   }, []);
 
-  return <Ctx.Provider value={{ register, unregister, get, subscribe }}>{children}</Ctx.Provider>;
+  return <Ctx.Provider value={{ register, unregister, changed, get, subscribe }}>{children}</Ctx.Provider>;
 }
 
 export function useNowPlaying() {
@@ -77,13 +84,16 @@ export function useNowPlaying() {
  *
  * When idle it polls at a slower cadence (every 500 ms) so it can detect
  * when playback begins. When playing it polls every animation frame.
+ *
+ * A locked phone draws no frames, so the polling alone would never see a reading end
+ * there, and the music would play on. Each start, stop and new part is told at once.
  */
 export function useNowPlayingLive(): NowPlaying {
   const { get, subscribe } = useContext(Ctx);
   const [, bump] = useState(0);
   const [version, setVersion] = useState(0);
 
-  // Re-render (and restart polling) when register/unregister happens.
+  // Re-render (and restart polling) when told of a change.
   useEffect(() => subscribe(() => setVersion((n) => n + 1)), [subscribe]);
 
   // Continuous polling — fast while playing, slow while idle, off when no

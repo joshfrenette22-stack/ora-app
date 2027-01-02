@@ -690,7 +690,7 @@ export function PrayerPlayer({
 
 /** Pages call this to register their narration for the small player. */
 export function useRegisterNarration(narration: Narration, title: string, dark = false, illustration?: IllustrationKey, mood: Mood = moodOfPrayer(title)) {
-  const { register, unregister } = useNowPlaying();
+  const { register, unregister, changed } = useNowPlaying();
   // Keep a mutable ref so the getter always returns the latest narration
   // without needing to re-register on every render.
   const narrationRef = useRef(narration);
@@ -708,6 +708,9 @@ export function useRegisterNarration(narration: Narration, title: string, dark =
   useEffect(() => {
     if (active) register(getterRef.current, title, dark, illustration, mood);
   }, [active, register, title, dark, illustration, mood]);
+  // The music and the lock screen must hear of it even when nothing is drawn.
+  const { status, index } = narration;
+  useEffect(() => { changed(getterRef.current); }, [changed, status, index]);
 }
 
 /** The app's icon: the picture on the lock screen for a prayer with no cover of its own. */
