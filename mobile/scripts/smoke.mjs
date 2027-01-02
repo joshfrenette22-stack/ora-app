@@ -213,18 +213,20 @@ try{
         try {
           const nav=document.querySelector('.pw-bottomnav');
           const bar=nav.getBoundingClientRect();
+          // The icon and name stand midway between the bar's line and the home indicator (globals.css).
+          const gap=(65-40-Math.min(Math.max(bottom-13,0),11))/2;
           const tabs=Array.from(nav.querySelectorAll('a'),tab=>{
             const rect=tab.getBoundingClientRect();
             const label=tab.querySelector('.pw-navlabel').getBoundingClientRect();
             return rect.height>=44 && rect.width>=44 && label.right<=rect.right &&
-              label.left>=rect.left && Math.abs(innerHeight-label.bottom-bottom-5)<1 &&
+              label.left>=rect.left && Math.abs(innerHeight-label.bottom-bottom-gap)<1 &&
               tab.contains(document.elementFromPoint(rect.x+rect.width/2,rect.y+rect.height/2));
           });
           return {tabs,flush:bar.bottom===innerHeight,
             clear:Math.abs(parseFloat(getComputedStyle(document.querySelector('.pw-scroll')).paddingBottom)-bar.height)<1};
         } finally {root.style.removeProperty('--pw-tab-inset');}
       },inset);
-      assert.deepEqual(layout,{tabs:[true,true,true,true],flush:true,clear:true},name+' bottom menu at '+inset+'px');
+      assert.deepEqual(layout,{tabs:[true,true,true,true,true],flush:true,clear:true},name+' bottom menu at '+inset+'px');
     }
     await page.waitForFunction(()=>window.book.days.length===2);
     const book=await page.evaluate(()=>window.book);
