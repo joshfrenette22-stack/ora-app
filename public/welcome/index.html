@@ -45,7 +45,8 @@ h1, h2 { font-weight: 500; line-height: 1.08; text-wrap: balance; }
 .btn:active { transform: translateY(0); box-shadow: none; }
 .plate { border: 1px solid var(--ink); padding: 4px; background: var(--paper); }
 .plate img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
-:root.night .plate img { filter: invert(1) brightness(.88); mix-blend-mode: screen; }
+/* As in the app, a plate stays black ink on paper at night. */
+:root.night .plate { background: radial-gradient(ellipse at center, #CFC0A0 45%, #B9A886); }
 .arch, .arch img { border-radius: 999px 999px 0 0; }
 
 /* The bar at the top, and the ribbon that marks how far down the page you are. */

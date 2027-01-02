@@ -21,8 +21,6 @@ const AIR = {
 };
 /** Some plates were drawn inside a ruled frame, which would show as stripes: [left, top, width, height] of what is inside it. */
 const INSIDE = { luminous: [0.125, 0.1, 0.75, 0.795], chalice: [0.05, 0, 0.9, 1], lectern: [0.05, 0.05, 0.9, 0.9], hands: [0.06, 0.06, 0.88, 0.88] };
-/** Ruled lines standing clear of the drawing, painted over with paper: [left, width]. */
-const LINES = { rosary: [[0.085, 0.03], [0.885, 0.03]] };
 
 /** The plate cut for a space of W by H: its picture, its size, and the paper to leave above it. `k` scales the air. */
 export async function cutPlate(plate, W, H, k = W / 240) {
@@ -31,8 +29,7 @@ export async function cutPlate(plate, W, H, k = W / 240) {
   const left = Math.round(l * whole.width), from = Math.round(t * whole.height), width = Math.floor(w0 * whole.width), height = Math.floor(h0 * whole.height);
   const side = Math.min(width, height), [air, sides] = AIR[plate] ?? [0, 0];
   const w = Math.round(W - 2 * sides * k), h = Math.round(H - air * k), cut = Math.min(Math.round(side * h / w), height);
-  const clear = (LINES[plate] ?? []).map(([x, wide]) => ({ input: { create: { width: Math.round(wide * whole.width), height: whole.height, channels: 3, background: PAPER } }, left: Math.round(x * whole.width), top: 0 }));
-  const plain = await sharp(file).flatten({ background: PAPER }).composite(clear).png().toBuffer();
+  const plain = await sharp(file).flatten({ background: PAPER }).png().toBuffer();
   const data = await sharp(plain)
     .extract({ left: left + Math.round((width - side) / 2), top: from + Math.round((height - cut) * (AT[plate] ?? 0.5)), width: side, height: cut })
     .resize(w, h, { fit: "cover" }).png().toBuffer();
