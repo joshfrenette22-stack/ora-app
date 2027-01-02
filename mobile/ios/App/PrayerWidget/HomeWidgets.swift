@@ -72,7 +72,7 @@ struct HourWidget: Widget {
         // Keep the identifier of the original Prayer for this hour widget.
         StaticConfiguration(kind: "PrayerWarrior.PrayerWidget", provider: BookTimeline()) { HourView(entry: $0) }
             .configurationDisplayName("Prayer for this hour")
-            .description("The prayer the app puts forward now.")
+            .description("The prayer for this time of day.")
             .supportedFamilies([.systemMedium])
             .contentMarginsDisabled()
     }
