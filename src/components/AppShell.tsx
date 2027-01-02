@@ -16,7 +16,7 @@ const NAV = [
   { id: "/pray", label: "Pray", icon: "cross" },
   { id: "/readings", label: "Readings", icon: "book" },
   { id: "/bible", label: "Bible", icon: "bible" },
-  { id: "/calendar", label: "Church year", icon: "cal" },
+  { id: "/calendar", label: "Liturgical year", icon: "cal" },
 ] as const;
 
 // Shortcuts under Pray, on a computer only: a phone finds them on the Pray page.
@@ -152,7 +152,7 @@ function BottomNav({ active, pathname }: { active: string; pathname: string }) {
         background: "var(--paper)", borderTop: "1px solid var(--ink)",
         paddingBottom: "env(safe-area-inset-bottom, 0px)",
         // Each tab is as wide as its name and an equal share of what's left, so the row
-        // keeps the same margin at both ends though "Church year" is twice "Today".
+        // keeps the same margin at both ends though "Liturgical year" is twice "Today".
         gridTemplateColumns: "repeat(5, auto)",
       }}
     >

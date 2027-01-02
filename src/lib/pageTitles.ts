@@ -10,7 +10,7 @@ export const TITLES: Record<string, [string, string | null]> = {
   "/holy-face": ["The Holy Face", "Chaplet"],
   "/divine-mercy": ["Divine Mercy", "Chaplet"],
   "/saints": ["About This Day", null],
-  "/calendar": ["The Church Year", null],
+  "/calendar": ["Liturgical Year", null],
   "/playlist": ["My Playlist", null],
   "/devotions": ["Devotions", "Prayers for every hour"],
   "/protection": ["Prayers for Protection", null],

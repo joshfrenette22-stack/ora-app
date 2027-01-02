@@ -189,7 +189,7 @@ const DOORS: [name: string, detail: string, href: string, plate: PlateKey][] = [
   ["St. Michael", "Defend us in battle", "/devotions#michael", "michael"],
   ["Confession", "Examine and prepare", "/confession", "prodigal"],
   ["The saints", "The saint of the day", "/saints", "allsaints"],
-  ["The Church year", "Feasts and fasts", "/calendar", "altar"],
+  ["The liturgical year", "Feasts and fasts", "/calendar", "altar"],
   ["Eternal Rest", "For the dead", "/devotions#eternal", "allsouls"],
 ];
 
