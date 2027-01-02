@@ -145,7 +145,7 @@ export default function DevotionsPage() {
         ))}
         <Link href="/divine-mercy" style={ROW}><RowWords line="Chaplet · at three o’clock" title="Divine Mercy" /></Link>
         <Link href="/holy-face" style={ROW}><RowWords line="Chaplet · bead by bead" title="Chaplet of the Holy Face" /></Link>
-        <Link href="/protection" style={ROW}><RowWords line="St. Michael · two litanies" title="Prayers for Protection" /></Link>
+        <Link href="/protection" style={ROW}><RowWords line="St. Michael · Psalm 90" title="Prayers for Protection" /></Link>
         <Link href="/practice-love" style={ROW}><RowWords line="Audiobook · St. Alphonsus Liguori" title="The Practice of the Love of Jesus Christ" /></Link>
       </div>
     </Page>

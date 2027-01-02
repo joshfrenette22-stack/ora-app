@@ -43,7 +43,7 @@ The account tests intercept all Auth traffic, simulate the secure store and dele
 
 ## Widget behavior and privacy
 
-Open the app once to initialize the local record. Until then the widgets invite the reader to open the book. The compact circular widget uses “Open book” and provides the full message to VoiceOver. Open online to populate the feast, rules and Gospel. Your progress is visible to anyone who can see the widget.
+Open the app once to initialize the local record. Until then the widgets invite the reader to open the app. The compact circular widget uses “Open app” and provides the full message to VoiceOver. Open online to populate the feast, rules and Gospel. Your progress is visible to anyone who can see the widget.
 
 The suggestion switches at 04:00, 11:00, 14:00, 17:00 and 20:00 local time, matching `src/lib/goodForNow.ts`. From Easter Sunday through Pentecost, the noon prayer is the Regina Caeli. The circular widget counts forward to 07:00, 12:00, 15:00, 18:00 and 21:00 and reads “Now” for that hour. These times do not schedule or alter reminders. The operating system may delay widget updates.
 

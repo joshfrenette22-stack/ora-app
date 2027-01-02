@@ -1,0 +1,40 @@
+/* The Bible tab (boards Contents, Book, Chapter, Verse and Search). */
+
+.bi-group { border-bottom: 1px solid var(--ink); }
+.bi-group > summary { list-style: none; cursor: pointer; display: flex; align-items: center; gap: 10px; min-height: 54px; }
+.bi-group > summary::-webkit-details-marker { display: none; }
+.bi-group > summary .h2 { flex: 1; min-width: 0; }
+.bi-turn { display: grid; color: var(--red); transition: transform .2s; }
+.bi-group[open] .bi-turn { transform: rotate(90deg); }
+
+/* The chapters, six to a row; five on a narrow phone. */
+.bi-chapters { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); border: solid var(--edge); border-width: 1px 0 0 1px; }
+.bi-chapters > a { position: relative; display: grid; place-items: center; min-height: 52px; font-size: 21px; border: solid var(--edge); border-width: 0 1px 1px 0; }
+.bi-chapters > a[data-read] { color: var(--soft); background: var(--shade); }
+.bi-chapters > a[data-here] { color: var(--red); font-weight: 600; }
+.bi-chapters > a[data-here]::before {
+  content: ""; position: absolute; top: -1px; right: 9px; width: 10px; height: 14px; background: var(--red);
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 70%, 0 100%);
+}
+@media (max-width: 359px) { .bi-chapters { grid-template-columns: repeat(5, minmax(0, 1fr)); } }
+
+/* A verse is tapped anywhere on its words; its number is the same button for a keyboard. */
+.bi-verse { cursor: pointer; }
+.bi-verse[data-chosen] {
+  background: var(--shade); box-shadow: 0 0 0 3px var(--shade);
+  text-decoration: underline; text-decoration-color: var(--red); text-decoration-thickness: 1.5px; text-underline-offset: 5px;
+  -webkit-box-decoration-break: clone; box-decoration-break: clone;
+}
+.bi-v { display: inline; border: 0; background: none; padding: 0; margin: 0 3px 0 0; color: var(--red); font-size: .68em; font-weight: 600; line-height: 1; vertical-align: .32em; text-indent: 0; }
+.bi-v svg { display: inline; vertical-align: -1px; fill: currentColor; margin-right: 1px; }
+.bi-first { position: absolute; opacity: 0; pointer-events: none; }
+.bi-first:focus-visible { position: static; opacity: 1; }
+
+.bi-hit { display: block; width: 100%; padding: 11px 0 13px; border-bottom: 1px solid var(--edge); }
+
+.bi-shade { position: fixed; inset: 0; z-index: 210; background: rgba(28, 24, 21, .34); display: flex; align-items: flex-end; justify-content: center; }
+.bi-sheet { width: 100%; max-width: 640px; max-height: 86dvh; overflow-y: auto; background: var(--paper); color: var(--ink); border-top: 1px solid var(--ink); padding-top: 3px; animation: biUp .22s ease-out; }
+.bi-sheet > div { border-top: 1px solid var(--ink); padding: 14px 22px calc(18px + env(safe-area-inset-bottom, 0px)); }
+.bi-act { display: flex; align-items: center; gap: 14px; width: 100%; min-height: 52px; border: 0; border-top: 1px solid var(--edge); background: none; padding: 0; text-align: left; font-size: 20px; }
+@keyframes biUp { from { transform: translateY(40px); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .bi-sheet { animation: none; } .bi-turn { transition: none; } }

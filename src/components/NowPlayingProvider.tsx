@@ -3,19 +3,22 @@
 import { createContext, useContext, useCallback, useRef, useState, useEffect, type ReactNode } from "react";
 import type { Narration } from "./PrayerPlayer";
 import type { IllustrationKey } from "@/lib/illustrations";
+import type { Mood } from "@/lib/moods";
 
 interface NowPlaying {
   narration: Narration | null;
   title: string;
   dark: boolean;
   illustration?: IllustrationKey;
+  /** The music that goes with it. */
+  mood?: Mood;
 }
 
-interface NowPlayingMeta { title: string; dark: boolean; illustration?: IllustrationKey }
+interface NowPlayingMeta { title: string; dark: boolean; illustration?: IllustrationKey; mood?: Mood }
 
 interface NowPlayingCtx {
   /** Store a getter that returns the LIVE narration (avoids snapshot staleness). */
-  register: (getter: () => Narration, title: string, dark?: boolean, illustration?: IllustrationKey) => void;
+  register: (getter: () => Narration, title: string, dark?: boolean, illustration?: IllustrationKey, mood?: Mood) => void;
   unregister: (getter: () => Narration) => void;
   /** Read current live narration + metadata. */
   get: () => NowPlaying;
@@ -37,9 +40,9 @@ export function NowPlayingProvider({ children }: { children: ReactNode }) {
 
   const notify = useCallback(() => { listenersRef.current.forEach((l) => l()); }, []);
 
-  const register = useCallback((getter: () => Narration, title: string, dark = false, illustration?: IllustrationKey) => {
+  const register = useCallback((getter: () => Narration, title: string, dark = false, illustration?: IllustrationKey, mood?: Mood) => {
     getterRef.current = getter;
-    metaRef.current = { title, dark, illustration };
+    metaRef.current = { title, dark, illustration, mood };
     notify();
   }, [notify]);
 

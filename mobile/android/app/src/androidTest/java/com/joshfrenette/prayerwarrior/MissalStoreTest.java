@@ -68,7 +68,7 @@ public class MissalStoreTest {
     @Test public void publicDaysAreDatedLimitedAndNeverMixInPrivateFields() throws Exception {
         assertFalse(store.visited());
         assertTrue(new MissalPage(context, TodayWidget.class, store, ZonedDateTime.now())
-                .description().contains("Open the book once"));
+                .description().contains("Open the app once"));
         JSONArray days = new JSONArray();
         SharedPreferences.Editor history = context.getSharedPreferences(MissalStore.STORE, Context.MODE_PRIVATE).edit();
         for (int i = -7; i < 0; i++) {

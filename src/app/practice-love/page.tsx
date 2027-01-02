@@ -11,6 +11,7 @@ import {
 import { PRACTICE_LOVE, blockSpeech, chapterSegments, type ReadingChapter } from "@/data/practiceLove";
 import { markPrayed } from "@/lib/journey";
 import { Page, RuleHead, Tools, inWords } from "../devotions/parts";
+import { PARA_REST } from "@/lib/narration";
 
 const BOOK = PRACTICE_LOVE;
 
@@ -29,7 +30,7 @@ export default function PracticeLovePage() {
   const entry = CONTENTS.find((e) => e.parts.includes(chapterIdx)) ?? CONTENTS[0];
 
   const segments = useMemo<NarrationSegment[]>(
-    () => chapterSegments(BOOK, chapter),
+    () => chapterSegments(BOOK, chapter).map((s) => ({ ...s, rest: PARA_REST })),
     [chapter],
   );
 

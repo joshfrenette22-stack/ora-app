@@ -25,11 +25,11 @@ export function TitlePage({ onOpen }: { onOpen: () => void }) {
   return (
     <Framed label="Prayer Warrior" gap={0} center foot={
       <div>
-        <button className="btn" style={{ width: "100%" }} onClick={onOpen}>Open the book</button>
+        <button className="btn" style={{ width: "100%" }} onClick={onOpen}>Open the app</button>
         <p className="soft" style={{ fontSize: 15, marginTop: 12, textAlign: "center", minHeight: 21 }}>{season ? `${day} · ${season}` : day}</p>
       </div>
     }>
-      <div className="caps red" style={{ marginTop: 4 }}>A book of prayer</div>
+      <div className="caps red" style={{ marginTop: 4 }}>A prayer app</div>
       <Plate name="crucifix" frame={false} width={190} height={230} style={{ marginTop: 22 }} />
       <h1 className="pw-title-name">Prayer<br />Warrior</h1>
       <div style={{ width: 150, margin: "20px 0 16px" }}><Divider /></div>
@@ -188,12 +188,12 @@ export function TourOffer({ onYes, onNo }: { onYes: () => void; onNo: () => void
     }>
       <div className="caps red" style={{ textAlign: "center" }}>Before you begin</div>
       <Plate name="lectern" frame={false} width={150} height={150} alt="Engraving of an open book on a lectern before the rising sun" style={{ alignSelf: "center", marginTop: 6 }} />
-      <h1 className="h1 pw-h1-32" style={{ textAlign: "center" }}>Shall I show you around the book?</h1>
-      <p style={{ textAlign: "center" }}>Six short notes, one on each part. It takes under a minute.</p>
+      <h1 className="h1 pw-h1-32" style={{ textAlign: "center" }}>Shall I show you around the app?</h1>
+      <p style={{ textAlign: "center" }}>Seven short notes, one on each part. It takes under a minute.</p>
       <div style={{ width: 150, alignSelf: "center" }}><Divider /></div>
       <div>
         <div className="row"><span style={{ fontSize: 20 }}>Today</span><span className="lead" /><span className="sc soft">2 notes</span></div>
-        <div className="row"><span style={{ fontSize: 20 }}>Pray, Readings, the year</span><span className="lead" /><span className="sc soft">3 notes</span></div>
+        <div className="row"><span style={{ fontSize: 20 }}>Pray, Readings, Bible, the year</span><span className="lead" /><span className="sc soft">4 notes</span></div>
         <div className="row"><span style={{ fontSize: 20 }}>Settings</span><span className="lead" /><span className="sc soft">1 note</span></div>
       </div>
     </Framed>

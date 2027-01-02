@@ -10,7 +10,7 @@ import "../settings.css";
 
 // Everything of the person's that this phone keeps, by the names the app saves it under.
 // Settings (text size, night pages, voice, speed) are not about the person and stay.
-const ON_THIS_PHONE = ["ora_user_name", "ora-journey", "ora-playlist", "ora-examen", "ora-prayers-waiting", "ora-rosary", "ora-carry"];
+const ON_THIS_PHONE = ["ora_user_name", "ora-journey", "ora-playlist", "ora-examen", "ora-prayers-waiting", "ora-rosary", "ora-carry", "pw-bible"];
 const PLACE = /^pw-pos:/;
 const configured = process.env.NEXT_PUBLIC_SUPABASE_URL && process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 const samePerson = (a: User | null, b: User | null) =>
@@ -103,7 +103,7 @@ export default function DeletePage() {
           ) : state === "changed" || state === "serverOnly" ? (
             <>
               <p role="alert" style={{ textAlign: "center" }}>
-                {state === "changed" ? "Your sign-in changed. Check your account before trying again." : "Your server data was deleted. We couldn’t clear this phone."}
+                {state === "changed" ? "Your sign-in changed. Check your account before trying again." : "Your data on our server was deleted, but this phone couldn’t be cleared."}
               </p>
               <Link className="btn btn2" href="/settings/you">Back to You</Link>
             </>

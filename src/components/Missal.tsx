@@ -8,7 +8,9 @@ import { PLATES, type PlateKey } from "@/lib/plates";
 
 const PATHS = {
   search: <><circle cx="11" cy="11" r="6.5" /><path d="M16 16l4.5 4.5" /></>,
-  gear: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+  sliders: <><path d="M4 7h9M17 7h3M4 17h3M11 17h9" /><circle cx="15" cy="7" r="2" /><circle cx="9" cy="17" r="2" /></>,
+  gear: <><path d="M9.90 5.22L10.13 2.79L13.87 2.79L14.10 5.22L15.31 5.72L17.19 4.17L19.83 6.81L18.28 8.69L18.78 9.90L21.21 10.13L21.21 13.87L18.78 14.10L18.28 15.31L19.83 17.19L17.19 19.83L15.31 18.28L14.10 18.78L13.87 21.21L10.13 21.21L9.90 18.78L8.69 18.28L6.81 19.83L4.17 17.19L5.72 15.31L5.22 14.10L2.79 13.87L2.79 10.13L5.22 9.90L5.72 8.69L4.17 6.81L6.81 4.17L8.69 5.72z" /><circle cx="12" cy="12" r="3" /></>,
+  note: <><path d="M9 18V5.5l10-2V16" /><circle cx="6.5" cy="18" r="2.5" /><circle cx="16.5" cy="16" r="2.5" /></>,
   back: <path d="M14.5 5l-7 7 7 7" />,
   fwd: <path d="M9.5 5l7 7-7 7" />,
   up: <path d="M5 14.5l7-7 7 7" />,
@@ -17,6 +19,10 @@ const PATHS = {
   sun: <><circle cx="12" cy="12" r="4" /><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1" /></>,
   cross: <path d="M12 2.5v19M6.5 8.5h11" />,
   book: <path d="M12 6.5c-2-1.4-4.6-2-8-2v13c3.4 0 6 .6 8 2 2-1.4 4.6-2 8-2v-13c-3.4 0-6 .6-8 2zM12 6.5v13" />,
+  bible: <><path d="M6 3.5h13v14H6.8a2 2 0 000 3.5H19" /><path d="M5 19V5a1.5 1.5 0 011.5-1.5M12.5 6.5v7M10 9h5" /></>,
+  ribbon: <path d="M7 3.5h10v17l-5-4-5 4z" />,
+  copy: <><rect x="8" y="8" width="12" height="12" /><path d="M16 8V4H4v12h4" /></>,
+  share: <path d="M12 15V3.5M8 7l4-3.5L16 7M5 12v8.5h14V12" />,
   cal: <><rect x="3.5" y="5" width="17" height="15.5" rx="1" /><path d="M3.5 10h17M8 3v4M16 3v4" /></>,
   play: <path d="M8 5.5v13l10.5-6.5z" />,
   pause: <path d="M8 5.5v13M16 5.5v13" />,

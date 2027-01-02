@@ -24,11 +24,12 @@ export interface Voice {
 /** The Google voice that reads when no other is named, or when our own voice server can't be reached. */
 export const GOOGLE_DEFAULT_VOICE = "en-US-Neural2-D";
 
-// Gabriel (Google) reads by default. Our own voices (Kokoro, see kokoro.ts) are set
+// Jerome reads by default: a Studio voice, which costs ten times what Gabriel does for
+// each new clip (see audioBudget.ts). Our own voices (Kokoro, see kokoro.ts) are set
 // aside for now: the voice server is too slow to make a long passage the first time
 // it is asked for. To bring them back, name "kokoro-am_michael" here and add "Own"
 // to VOICE_TIERS below.
-export const DEFAULT_VOICE = GOOGLE_DEFAULT_VOICE;
+export const DEFAULT_VOICE = "en-US-Studio-Q";
 
 export const VOICES: Voice[] = [
   // Our own voices: no charge per character, so they count as free. Chosen by ear
@@ -48,13 +49,13 @@ export const VOICES: Voice[] = [
   { id: "en-US-Neural2-F", short: "F", name: "Cecilia", gender: "Female", tier: "Neural2", desc: "Soft & clear", free: true },
   { id: "en-US-Neural2-H", short: "H", name: "Bernadette", gender: "Female", tier: "Neural2", desc: "Light & graceful", free: true },
   // Chirp 3: HD — the most lifelike, premium pricing.
-  { id: "en-US-Chirp3-HD-Charon", short: "Charon", name: "Augustine", gender: "Male", tier: "Chirp3-HD", desc: "Rich & lifelike", free: false },
-  { id: "en-US-Chirp3-HD-Orus", short: "Orus", name: "Benedict", gender: "Male", tier: "Chirp3-HD", desc: "Bold & lifelike", free: false },
-  { id: "en-US-Chirp3-HD-Kore", short: "Kore", name: "Catherine", gender: "Female", tier: "Chirp3-HD", desc: "Expressive & lifelike", free: false },
-  { id: "en-US-Chirp3-HD-Aoede", short: "Aoede", name: "Clare", gender: "Female", tier: "Chirp3-HD", desc: "Lyrical & lifelike", free: false },
+  { id: "en-US-Chirp3-HD-Charon", short: "Charon", name: "Augustine", gender: "Male", tier: "Chirp3-HD", desc: "Rich", free: false },
+  { id: "en-US-Chirp3-HD-Orus", short: "Orus", name: "Benedict", gender: "Male", tier: "Chirp3-HD", desc: "Bold", free: false },
+  { id: "en-US-Chirp3-HD-Kore", short: "Kore", name: "Catherine", gender: "Female", tier: "Chirp3-HD", desc: "Expressive", free: false },
+  { id: "en-US-Chirp3-HD-Aoede", short: "Aoede", name: "Clare", gender: "Female", tier: "Chirp3-HD", desc: "Lyrical", free: false },
   // Studio — narration-tuned; smaller free tier.
-  { id: "en-US-Studio-Q", short: "Q", name: "Jerome", gender: "Male", tier: "Studio", desc: "Studio narration", free: false },
-  { id: "en-US-Studio-O", short: "O", name: "Monica", gender: "Female", tier: "Studio", desc: "Studio narration", free: false },
+  { id: "en-US-Studio-Q", short: "Q", name: "Jerome", gender: "Male", tier: "Studio", desc: "Made for long readings", free: false },
+  { id: "en-US-Studio-O", short: "O", name: "Monica", gender: "Female", tier: "Studio", desc: "Made for long readings", free: false },
 ];
 
 /** The groups the pickers offer: the Google voices. Our own voices stay in the list

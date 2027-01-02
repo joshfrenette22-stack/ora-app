@@ -7,6 +7,7 @@
 //   pages and the day's texts   from the network; the kept copy if that fails or is slow
 //   scripts, styles, fonts      the kept copy (their names change when they do)
 //   pictures                    kept once they've been seen
+//   the Bible                   a book is kept once it's been opened
 //   everything else             not touched (read-aloud, the version check, Supabase)
 
 const BUILD = new URL(self.location.href).searchParams.get("v") || "dev";
@@ -14,8 +15,8 @@ const CACHE = `ora-${BUILD}`;
 
 /** Every page of the app. `node scripts/check-no-signal.mjs` checks none is missing. */
 const PAGES = [
-  "/", "/pray", "/readings", "/calendar", "/saints", "/hours", "/rosary", "/divine-mercy", "/holy-face",
-  "/devotions", "/protection", "/auxilium", "/confession", "/practice-love", "/playlist", "/settings",
+  "/", "/pray", "/readings", "/bible", "/calendar", "/saints", "/hours", "/rosary", "/divine-mercy", "/holy-face",
+  "/devotions", "/protection", "/confession", "/practice-love", "/playlist", "/settings",
   "/settings/voice", "/settings/you", "/settings/account", "/settings/terms", "/settings/code", "/settings/reminder", "/settings/privacy", "/settings/delete", "/settings/about", "/settings/contact",
 ];
 const TEXTS = ["/api/today", "/api/readings", "/api/saints", "/api/hours", "/api/calendar"];
@@ -70,7 +71,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     if (PAGES.includes(pathname)) event.respondWith(freshOrKept(request, pathname, false));
-  } else if (/^\/_next\/(static\/|image$)|\.(webp|png|svg)$/.test(pathname)) {
+  } else if (/^\/_next\/(static\/|image$)|^\/bible\/text\/|^\/music\/|\.(webp|png|svg)$/.test(pathname)) {
     event.respondWith(keptOrFresh(request));
   } else if (TEXTS.includes(pathname)) {
     event.respondWith(freshOrKept(request, pathname + search, true));
@@ -123,7 +124,14 @@ async function keepAll(today) {
     const date = new URL(url).searchParams.get("date");
     if (date && date < shift(today, -1)) await cache.delete(url);
   }
-  for (const name of await caches.keys()) if (name !== CACHE) await caches.delete(name);
+  for (const name of await caches.keys()) {
+    if (name === CACHE) continue;
+    // The books of the Bible opened so far, and the music heard, are brought along, as they now stand.
+    for (const { url } of await (await caches.open(name)).keys()) {
+      if (/^\/(bible\/text|music)\//.test(new URL(url).pathname) && !(await cache.match(url))) await cache.put(url, await get(url));
+    }
+    await caches.delete(name);
+  }
   return shift(today, DAYS_AHEAD - 1);
 }
 

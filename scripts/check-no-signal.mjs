@@ -51,7 +51,7 @@ async function site(input) {
   asked.push(pathname + search);
   if (pathname === "/api/day") return day(new NextRequest(href(input)));
   if (pathname.endsWith(".css")) return new Response("@font-face{src:url(../media/ora.woff2)}");
-  if (pathname.startsWith("/_next/") || pathname.startsWith("/api/") || pathname.endsWith(".webp")) return new Response(`${pathname}${search} build ${build}`);
+  if (pathname.startsWith("/_next/") || pathname.startsWith("/api/") || pathname.startsWith("/bible/text/") || pathname.endsWith(".webp")) return new Response(`${pathname}${search} build ${build}`);
   return new Response(`<link href="/_next/static/chunks/a${build}.css"><script src="/_next/static/chunks/p${build}.js"></script>${pathname} build ${build}`);
 }
 function worker(id) {
@@ -75,7 +75,10 @@ function worker(id) {
 
 // ── The page list is complete ──
 const pages = readdirSync(new URL("../src/app", import.meta.url), { recursive: true })
-  .filter((f) => /(^|\/)page\.tsx$/.test(f)).map((f) => `/${f.replace(/\/?page\.tsx$/, "")}`).sort();
+  .filter((f) => /(^|\/)page\.tsx$/.test(f))
+  // An old address that only sends the reader on isn't a page to keep.
+  .filter((f) => !/function MovedPage\b/.test(readFileSync(new URL(`../src/app/${f}`, import.meta.url), "utf8")))
+  .map((f) => `/${f.replace(/\/?page\.tsx$/, "")}`).sort();
 assert.deepEqual([...vm.runInNewContext(`${code.match(/const PAGES = \[[^\]]+\]/)[0]}; PAGES`)].sort(), pages, "sw.js lists every page");
 
 // ── A week is kept, then the signal goes ──
@@ -110,6 +113,7 @@ assert.ok(stores.get("ora-one").has(`${SITE}/api/hours?date=2027-03-25&hour=nigh
 // ── A new version: the old copy serves until the new one is whole ──
 build = 2;
 const second = worker("two");
+await first.open("/bible/text/john.json");
 signal = false;
 await second.keep("2027-03-26");
 assert.match(await second.open("/pray", "navigate"), /build 1$/);
@@ -119,6 +123,8 @@ await second.keep("2027-03-26");
 assert.deepEqual([...stores.keys()], ["ora-two"]);
 signal = false;
 assert.match(await second.open("/pray", "navigate"), /build 2$/);
+assert.match(await second.open("/bible/text/john.json"), /build 2$/, "a book opened once stays through an update");
+await assert.rejects(second.open("/bible/text/luke.json"), "a book never opened says so");
 
 // ── A picture not seen at this size falls back to the whole one ──
 signal = true;

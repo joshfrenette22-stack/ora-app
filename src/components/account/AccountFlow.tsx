@@ -494,7 +494,7 @@ export function AccountFlow({ onName }: { onName?: () => void }) {
     <section className="acct">
       <Arch plate="shepherd" />
       <p className="rub">“I know mine, and mine know me.”</p>
-      <h1 className="h1">Keep your prayers with you</h1>
+      <h1 className="h1">Create an account or sign in</h1>
       <p>An account keeps your name and your prayer count, on this phone and the next.</p>
       {a.left && <p className="rub" role="status">Signed out on this phone.</p>}
       {inline}

@@ -6,6 +6,7 @@ import { useNarration, useRegisterNarration, type NarrationSegment } from "@/com
 import { PROTECTION, protBlockSpeech } from "@/data/protection";
 import { markPrayed } from "@/lib/journey";
 import { Page, PrayerBlocks, Tools } from "../devotions/parts";
+import { PARA_REST } from "@/lib/narration";
 
 const TITLE = "Prayers for Protection";
 
@@ -15,7 +16,7 @@ export default function ProtectionPage() {
     const segs: NarrationSegment[] = [];
     PROTECTION.forEach((b, i) => {
       const text = protBlockSpeech(b);
-      if (text) segs.push({ id: `prot-${i}`, label: TITLE, text });
+      if (text) segs.push({ id: `prot-${i}`, label: TITLE, text, rest: PARA_REST });
     });
     return segs;
   }, []);
@@ -31,7 +32,7 @@ export default function ProtectionPage() {
       </figure>
       <h1 className="h1" style={{ textAlign: "center", fontSize: 33 }}>{TITLE}</h1>
       <p style={{ textAlign: "center" }}>
-        Old prayers of the Church against evil: to Saint Michael and the Guardian Angel, two litanies, and a prayer to Our Lady, Queen of the Angels.
+        Old prayers of the Church against evil: to Saint Michael and the Guardian Angel, Psalm 90, a prayer to Our Lady, and the Litany of Humility.
       </p>
 
       <Tools narration={narration} label="Pray aloud" />

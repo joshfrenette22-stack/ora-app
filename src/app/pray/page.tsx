@@ -41,7 +41,7 @@ export default function PrayPage() {
     ["For help and protection", [
       ["Prayer to St. Michael", "Defend us in battle", "/devotions#michael"],
       ["The Memorare", "To Our Lady", "/devotions#memorare"],
-      ["Prayers for Protection", "Two litanies", "/protection"],
+      ["Prayers for Protection", "St. Michael · Psalm 90", "/protection"],
     ]],
     ["For the dead", [
       ["Eternal Rest", "Passing a graveyard", "/devotions#eternal"],

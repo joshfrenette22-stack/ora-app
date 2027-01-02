@@ -16,20 +16,22 @@ import { PRACTICE_LOVE, chapterSegments } from "@/data/practiceLove";
 import { PRAYER_CATALOG } from "@/data/prayers";
 import { isTodaySomewhere } from "./liturgical";
 import type { Section } from "./lectionary";
-import { hourPartSpeech, PREVIEW_TEXT, readingSpeech, saintSpeeches } from "./narration";
-import { readingsForDate, type DailyReadings } from "./readings";
+import { hourPartSpeech, PREVIEW_TEXT, readingPieces, readingSpeech, saintSpeeches } from "./narration";
+import { readingsForDate, type DailyReadings, type Reading } from "./readings";
 import { buildSteps, SET_KEYS } from "./rosarySteps";
 
 const DAY = 86_400_000;
 const setOf = (texts: (string | null | undefined)[]) =>
   new Set(texts.map((t) => t?.trim()).filter((t): t is string => !!t));
 
-/** Every reading of one Mass, as the readings page speaks it. */
+/** Every reading of one Mass, as the readings page speaks it now and as older copies of the app do. */
 function massSpeeches(r: DailyReadings): string[] {
-  if (r.parts) return r.parts.map((p) => readingSpeech(p.section, p.reading));
+  const said = (section: Section, reading: Reading) =>
+    [readingSpeech(section, reading), ...readingPieces(section, reading).map((p) => p.text)];
+  if (r.parts) return r.parts.flatMap((p) => said(p.section, p.reading));
   return (["first", "psalm", "second", "gospel"] as Section[]).flatMap((s) => {
     const reading = r[s];
-    return reading ? [readingSpeech(s, reading)] : [];
+    return reading ? said(s, reading) : [];
   });
 }
 
@@ -71,7 +73,7 @@ function remember(key: string, minutes: number, make: () => Promise<Set<string>>
 
 async function readingTexts(date: Date): Promise<Set<string>> {
   // Loaded only when needed: they bring the whole Bible with them.
-  const [{ massDay }, { getDailyReadings }] = await Promise.all([import("./massReadings"), import("./usccb")]);
+  const [{ massDay }, { getDailyReadings }] = await Promise.all([import("./massReadings"), import("./dailyReadings")]);
   const iso = date.toISOString().slice(0, 10);
   const day = massDay(iso);
   // A day that isn't stored is looked up online, so only when it is today.
@@ -94,9 +96,18 @@ function hoursTexts(date: Date): Promise<Set<string>> {
     setOf((await (await import("./hours")).hoursOfDay(date)).flatMap((h) => [...(h.invitatory ?? []), ...h.parts].map(hourPartSpeech))));
 }
 
+let bible: Promise<Set<string>> | undefined;
+
+/** Every chapter of the Bible, divided as the Bible tab reads it. */
+function bibleTexts(): Promise<Set<string>> {
+  return (bible ??= Promise.all([import("./bibleBooks"), import("./bibleText"), import("./dra")]).then(([{ BOOKS }, { chapterPieces }, { bookVerses }]) =>
+    setOf(BOOKS.flatMap((book) => bookVerses(book.name).flatMap((verses, i) => chapterPieces(book, i + 1, verses).map((p) => p.text))))));
+}
+
 /** True when `text` is something Ora itself would read aloud. */
 export async function isOraText(text: string, now: Date = new Date()): Promise<boolean> {
   if (fixedTexts().has(text)) return true;
+  if ((await bibleTexts().catch(() => null))?.has(text)) return true;
 
   const today = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
   // Nearest days first; almost every request is for today.

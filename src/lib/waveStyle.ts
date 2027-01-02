@@ -38,6 +38,25 @@ export function useWaveStyle(): WaveStyle {
   return useSyncExternalStore(watch, read, () => DEFAULT);
 }
 
+/** A wave shaped by the words themselves: a swell to each syllable, a gap between words, a rest
+ *  at each stop. It stands in when the sound can't be measured (a very long recording, or the
+ *  phone's own voice), so the wave the reader chose is drawn all the same. */
+export function waveOfWords(text: string): number[] {
+  const points: number[] = [];
+  let seed = 7;
+  const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  for (const word of text.match(/\S+/g) ?? []) {
+    const letters = word.replace(/[^\p{L}\p{N}]/gu, "").length, stress = 0.5 + rnd() * 0.5;
+    for (let s = Math.max(1, Math.round(letters / 3)); s > 0; s--) {
+      const len = 4 + Math.floor(rnd() * 3), loud = stress * (0.55 + rnd() * 0.45);
+      for (let k = 0; k < len; k++) points.push(Math.max(0.03, loud * Math.sin(Math.PI * Math.pow((k + 0.5) / len, 0.7))));
+    }
+    const gap = /[.?!]["”’)]*$/.test(word) ? 12 : /[,;:]["”’)]*$/.test(word) ? 6 : 1;
+    for (let k = 0; k < gap; k++) points.push(0.03);
+  }
+  return points.length ? points : [0.03];
+}
+
 /** A stand-in for a measured recording, shaped like speech, for the sample in Settings:
  *  syllables, short gaps between words, longer pauses between phrases. Always the same. */
 export function sampleWave(seconds = 24): number[] {

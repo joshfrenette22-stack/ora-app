@@ -153,7 +153,7 @@ extension View {
 }
 
 struct FirstVisit: View {
-    static let prompt = "Open the book once to fill this in."
+    static let prompt = "Open the app once to fill this in."
     static let description = "Prayer Warrior. " + prompt
     var visited = false
 
@@ -161,7 +161,7 @@ struct FirstVisit: View {
         VStack(alignment: .leading, spacing: 6) {
             smallCaps("Prayer Warrior", size: 19)
             Spacer(minLength: 0)
-            Rubric(visited ? "Open the book with a connection to refresh today." : Self.prompt)
+            Rubric(visited ? "Open the app with a connection to refresh today." : Self.prompt)
                 .minimumScaleFactor(0.85)
         }
     }
