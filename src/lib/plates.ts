@@ -32,7 +32,7 @@ export const PLATES = {
   lectern: { src: "/plates/lectern.webp", alt: "Engraving of an open book on a lectern", width: 900, height: 900 },
   luminous: { src: "/plates/luminous.webp", alt: "Engraving of the Baptism of the Lord", width: 662, height: 900 },
   martyr: { src: "/plates/martyr.webp", alt: "Engraving of a martyr", width: 287, height: 720 },
-  mercy: { src: "/plates/mercy.webp", alt: "Engraving of the Divine Mercy", width: 436, height: 669 },
+  mercy: { src: "/plates/mercy.webp", alt: "Engraving of the Divine Mercy", width: 436, height: 701 },
   michael: { src: "/plates/michael.webp", alt: "Engraving of Saint Michael the Archangel", width: 636, height: 900 },
   monk: { src: "/plates/monk.webp", alt: "Engraving of a man kneeling in prayer before a crucifix", width: 454, height: 720 },
   monstrance: { src: "/plates/monstrance.webp", alt: "Engraving of a monstrance", width: 561, height: 720 },

@@ -154,8 +154,8 @@ export const ILLUSTRATIONS: Record<IllustrationKey, IllustrationEntry> = {
     defaultHeight: 900,
     // The figure fills the middle third from top to bottom, inside a ruled frame. Fade
     // the sides, so the frame goes and the head stays.
-    // The picture itself cuts the halo and the feet, so those two edges fade a little too.
-    feather: "linear-gradient(to right, transparent 34%, #000 39%, #000 61%, transparent 66%), linear-gradient(to bottom, transparent, #000 4%, #000 90%, transparent)",
+    // The picture itself cuts the feet, so that edge fades a little too.
+    feather: "linear-gradient(to right, transparent 34%, #000 39%, #000 61%, transparent 66%), linear-gradient(to bottom, #000 90%, transparent)",
   },
   "devotion-st-michael": {
     src: "/plates/michael.webp",
