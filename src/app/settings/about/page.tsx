@@ -22,7 +22,7 @@ export default function AboutPage() {
   return (
     <div className="gut set-page">
       <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-        <Plate name="lectern" width={170} height={170} alt="Engraving of an open book on a lectern before the rising sun" />
+        <Plate name="lectern" width={170} height={170} alt="Engraving of an open book on a lectern" />
         <figcaption className="rub" style={{ fontSize: 17, textAlign: "center" }}>The old school app for Catholic prayers and devotions</figcaption>
       </figure>
       <h1 className="h1" style={{ textAlign: "center", fontSize: 30, textTransform: "uppercase", letterSpacing: ".16em" }}>Prayer Warrior</h1>

@@ -45,6 +45,8 @@ h1, h2 { font-weight: 500; line-height: 1.08; text-wrap: balance; }
 .btn:active { transform: translateY(0); box-shadow: none; }
 .plate { border: 1px solid var(--ink); padding: 4px; background: var(--paper); }
 .plate img { width: 100%; height: 100%; object-fit: cover; mix-blend-mode: multiply; }
+/* These are wider than the arch, so the whole drawing is shown. */
+.arch img:is([src*="p-hands"], [src*="p-angelus"]) { object-fit: contain; padding: 4%; }
 /* As in the app, a plate stays black ink on paper at night. */
 :root.night .plate { background: radial-gradient(ellipse at center, #CFC0A0 45%, #B9A886); }
 .arch, .arch img { border-radius: 999px 999px 0 0; }

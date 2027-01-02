@@ -1,5 +1,6 @@
 """Inspect a local distribution archive. No upload or portal calls."""
 import datetime
+import os
 import plistlib
 import subprocess
 import sys
@@ -47,6 +48,11 @@ def verify(archive):
                   e.get('com.apple.security.application-groups') == ['group.' + bundle] and
                   (target != app or e.get('aps-environment') == 'production'),
                   f'{target.name} {("signed" if e is signed else "profile")} ID, permissions and shared group')
+        if target == app:
+            car = 'com.apple.developer.carplay-audio'
+            wanted = os.environ.get('PW_CARPLAY') == 'CarPlay'
+            check(bool(signed.get(car)) == wanted and (not wanted or allowed.get(car) is True),
+                  'CarPlay ' + ('permission signed and in the profile' if wanted else 'left out of this build'))
     check(plist(extension / 'Info.plist')['NSExtension']['NSExtensionPointIdentifier'] ==
           'com.apple.widgetkit-extension', 'WidgetKit extension embedded')
     cfg = plist(app / 'GoogleService-Info.plist')

@@ -8,7 +8,7 @@ import { PLATES } from "../src/lib/plates.ts";
 const PAPER = "#FAF6EA";
 /** Where the cut stands on a tall plate: 0 at its top, 1 at its foot. The middle when not named. */
 const AT = {
-  apostle: 0, chalice: 0.3, compline: 0.55, angelus: 0.25, mercy: 0, holyface: 0.35, michael: 0.15, motherofgod: 0.1, shepherd: 0.1, allsouls: 0,
+  apostle: 0, compline: 0.55, mercy: 0, holyface: 0.35, motherofgod: 0.1, shepherd: 0.1, allsouls: 0,
   alphonsus: 0.1, nativity: 1, visitation: 0.05, presentation: 0.3, finding: 0, agony: 0, scourging: 0, thorns: 0, carrying: 0.1,
   resurrection: 0, ascension: 0, pentecost: 0, assumption: 0.02, queen: 0.03, luminous: 0.3, cana: 0, sermon: 0.2,
   transfig: 0.15, supper: 0, allsaints: 0.1, peterpaul: 0.05,
@@ -17,10 +17,10 @@ const AT = {
 const AIR = {
   apostle: [18, 9], agony: [16, 10], peterpaul: [34, 20], motherofgod: [14, 6], shepherd: [14, 6], alphonsus: [8, 4], ascension: [12, 6], assumption: [12, 6],
   queen: [14, 6], transfig: [8, 4], supper: [14, 8], allsaints: [8, 4], mercy: [12, 6], pentecost: [14, 8], nativity: [14, 38], allsouls: [14, 8], resurrection: [22, 14], crucifix: [8, 4], cana: [36, 18], scourging: [36, 18],
-  thorns: [32, 14], finding: [26, 12], carrying: [14, 7], sermon: [10, 5], rosary: [10, 5], visitation: [6, 3],
+  thorns: [32, 14], finding: [26, 12], carrying: [14, 7], sermon: [10, 5], rosary: [10, 5], michael: [12, 38], angelus: [8, 19], hands: [20, 10], chalice: [10, 5], visitation: [6, 3],
 };
-/** Some plates were drawn inside a ruled frame, which would show as stripes: [left, top, width, height] of what is inside it. */
-const INSIDE = { luminous: [0.125, 0.1, 0.75, 0.795], chalice: [0.05, 0, 0.9, 1], lectern: [0.05, 0.05, 0.9, 0.9], hands: [0.06, 0.06, 0.88, 0.88] };
+/** One plate was drawn inside a ruled frame, which would show as stripes: [left, top, width, height] of what is inside it. */
+const INSIDE = { luminous: [0.125, 0.1, 0.75, 0.795] };
 
 /** The plate cut for a space of W by H: its picture, its size, and the paper to leave above it. `k` scales the air. */
 export async function cutPlate(plate, W, H, k = W / 240) {

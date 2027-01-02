@@ -187,7 +187,7 @@ export function TourOffer({ onYes, onNo }: { onYes: () => void; onNo: () => void
       </div>
     }>
       <div className="caps red" style={{ textAlign: "center" }}>Before you begin</div>
-      <Plate name="lectern" frame={false} width={150} height={150} alt="Engraving of an open book on a lectern before the rising sun" style={{ alignSelf: "center", marginTop: 6 }} />
+      <Plate name="lectern" frame={false} width={150} height={150} alt="Engraving of an open book on a lectern" style={{ alignSelf: "center", marginTop: 6 }} />
       <h1 className="h1 pw-h1-32" style={{ textAlign: "center" }}>Shall I show you around the app?</h1>
       <p style={{ textAlign: "center" }}>Seven short notes, one on each part. It takes under a minute.</p>
       <div style={{ width: 150, alignSelf: "center" }}><Divider /></div>

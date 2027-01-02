@@ -70,13 +70,13 @@ Add `--public` to the Swift test command for read-only live API coverage. With a
 
 The car's screens are native (`ios/App/App/CarScene.swift`), because CarPlay can start the app without its web pages. `CarPlayer.swift` reads aloud, `CarStore.swift` fetches the day and the voice, and `CarBook.swift` holds the lists and the prayers. `PrayerCarPlugin.swift` and the overlay `lib__car.ts.in` keep the places, speed, music and Bible the same on both sides. `npm run build` writes the prayers, pictures and signs to `public/car` (`scripts/car.mjs`), from the website's own code. The screens are drawn on `design/boards/CarPlay.html`.
 
-**Apple must allow it first.** The account holder asks for the CarPlay audio permission at developer.apple.com/contact/carplay. Until it is granted, the ordinary build leaves the permission out and no car shows the app. Everything else works. Signing a build that asks for a permission the profile lacks fails, so it is a switch:
+**Apple has allowed it.** On January 2, 2027 Apple assigned the CarPlay audio permission to the developer account. It must still be turned on for the app's identifier, and the App Store profile made again so that it includes it. An ordinary build leaves the permission out and no car shows the app. Signing a build that asks for a permission the profile lacks fails, so it is a switch:
 
 ```sh
 PW_CARPLAY=CarPlay npm --prefix mobile run archive:iphone
 ```
 
-Use it only once the App Store profile for `com.joshfrenette.prayerwarrior` includes `com.apple.developer.carplay-audio`. It selects `AppCarPlay.entitlements` in place of `App.entitlements`. Simulator needs no permission from Apple: build with `PW_CARPLAY=CarPlay` after the xcodebuild arguments, then choose I/O > External Displays > CarPlay.
+Use it only once the App Store profile for `com.joshfrenette.prayerwarrior` includes `com.apple.developer.carplay-audio`. It selects `AppCarPlay.entitlements` in place of `App.entitlements`, and the archive check then fails unless the permission is both signed and in the profile. Simulator needs no permission from Apple: build with `PW_CARPLAY=CarPlay` after the xcodebuild arguments, then choose I/O > External Displays > CarPlay.
 
 Before release, check in Simulator and in a real car: the four tabs by day and by night, a tap on every kind of row, the wheel's buttons, a phone call, a spoken direction, a lost signal, the phone locked from the start, and a prayer begun in the car and finished on the phone.
 
