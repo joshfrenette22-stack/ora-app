@@ -42,7 +42,7 @@ export default function AboutPage() {
 
       <section>
         <div className="hr"><h2 className="caps" style={HEAD}>More</h2></div>
-        {([["/settings/credits", "Credits", "Pictures, sound, software"], ["/settings/privacy", "Privacy", "What is kept"], ["/settings/contact", "Write to us", "A wrong text, an idea"]] as const).map(([href, name, detail]) => (
+        {([["/settings/privacy", "Privacy", "What is kept"], ["/settings/credits", "Credits", "Pictures, sound, software"], ["/settings/contact", "Write to us", "A wrong text, an idea"]] as const).map(([href, name, detail]) => (
           <Link key={href} className="row" href={href}>
             <span style={{ fontSize: 21, fontWeight: 500, maxWidth: 230, lineHeight: 1.2 }}>{name}</span>
             <span className="lead" aria-hidden="true" />
