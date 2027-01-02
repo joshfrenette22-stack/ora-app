@@ -17,7 +17,7 @@ const CACHE = `ora-${BUILD}`;
 const PAGES = [
   "/", "/pray", "/readings", "/bible", "/calendar", "/saints", "/hours", "/rosary", "/divine-mercy", "/holy-face",
   "/devotions", "/protection", "/confession", "/practice-love", "/playlist", "/settings",
-  "/settings/voice", "/settings/you", "/settings/account", "/settings/terms", "/settings/code", "/settings/reminder", "/settings/privacy", "/settings/delete", "/settings/about", "/settings/contact",
+  "/settings/voice", "/settings/you", "/settings/account", "/settings/terms", "/settings/code", "/settings/reminder", "/settings/privacy", "/settings/delete", "/settings/about", "/settings/credits", "/settings/contact",
 ];
 const TEXTS = ["/api/today", "/api/readings", "/api/saints", "/api/hours", "/api/calendar"];
 const DAYS_AHEAD = 7;
@@ -71,7 +71,7 @@ self.addEventListener("fetch", (event) => {
   if (request.method !== "GET" || origin !== self.location.origin) return;
   if (request.mode === "navigate") {
     if (PAGES.includes(pathname)) event.respondWith(freshOrKept(request, pathname, false));
-  } else if (/^\/_next\/(static\/|image$)|^\/bible\/text\/|^\/music\/|\.(webp|png|svg)$/.test(pathname)) {
+  } else if (/^\/_next\/(static\/|image$)|^\/bible\/text\/|^\/music\/|\.(webp|png|svg|jpg)$/.test(pathname)) {
     event.respondWith(keptOrFresh(request));
   } else if (TEXTS.includes(pathname)) {
     event.respondWith(freshOrKept(request, pathname + search, true));
@@ -126,9 +126,9 @@ async function keepAll(today) {
   }
   for (const name of await caches.keys()) {
     if (name === CACHE) continue;
-    // The books of the Bible opened so far, and the music heard, are brought along, as they now stand.
+    // The books of the Bible opened so far with their engravings, and the music heard, are brought along, as they now stand.
     for (const { url } of await (await caches.open(name)).keys()) {
-      if (/^\/(bible\/text|music)\//.test(new URL(url).pathname) && !(await cache.match(url))) await cache.put(url, await get(url));
+      if (/^\/(bible\/text|plates\/bible|music)\//.test(new URL(url).pathname) && !(await cache.match(url))) await cache.put(url, await get(url));
     }
     await caches.delete(name);
   }

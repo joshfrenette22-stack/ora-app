@@ -63,6 +63,10 @@ a.row::after, button.row:not([aria-pressed]):not([aria-current])::after {
 /* At night a plate stays black ink on paper, like a print laid on the dark page. Turned into
    a negative, its faces look like ghosts. The paper is dim, so it does not glare. */
 .ora-night .eng { background: radial-gradient(ellipse at center, #CFC0A0 45%, #B9A886); }
+/* The book's engraving in the players, 54 wide as on a car's row. Its own margins are air
+   enough inside the rule, and the narrowest phones need the room for its name. */
+.pw-book-plate { padding: 1px !important; }
+@media (max-width: 359px) { .pw-book-plate { display: none; } }
 
 .tab {
   min-height: 44px; display: inline-flex; align-items: center; padding: 0 2px; border: 0; background: none;

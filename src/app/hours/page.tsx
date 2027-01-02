@@ -185,7 +185,7 @@ export default function HoursPage() {
 
       {/* The other hours of the day (design/boards/HoursList.html) */}
       <figure style={{ margin: 0, display: "flex", flexDirection: "column", alignItems: "center", gap: 6 }}>
-        <Plate name="lectern" width={190} height={190} alt="Engraving of an open book on a lectern before the rising sun" />
+        <Plate name="lectern" width={190} height={190} alt="Engraving of an open book on a lectern" />
         <figcaption className="rub" style={{ fontSize: 17, textAlign: "center" }}>Seven times a day I praise thee</figcaption>
       </figure>
 

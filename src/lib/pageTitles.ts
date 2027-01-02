@@ -26,6 +26,7 @@ export const TITLES: Record<string, [string, string | null]> = {
   "/settings/terms": ["Terms", null],
   "/settings/delete": ["Delete My Data", null],
   "/settings/about": ["About", null],
+  "/settings/credits": ["Credits", null],
   "/settings/contact": ["Write to Us", null],
 };
 
@@ -51,6 +52,7 @@ export const PARENT: Record<string, string> = {
   "/settings/terms": "/settings/account",
   "/settings/delete": "/settings/you",
   "/settings/about": "/settings/you",
+  "/settings/credits": "/settings/you",
   "/settings/contact": "/settings/you",
 };
 

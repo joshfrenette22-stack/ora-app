@@ -30,7 +30,7 @@ function Contents({ open }: { open: Open }) {
       <h1 style={{ position: "absolute", left: -9999 }}>The Bible</h1>
       {on && at && (
         <section className="box"><div style={{ display: "flex", gap: 14, alignItems: "center" }}>
-          <Plate name={at.plate} width={84} height={122} alt="" />
+          <Plate name={at.plate} width={104} height={104} alt="" />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="rub" style={{ fontSize: 16.5 }}>{on.kind === "on" ? "Where you left off" : `You finished ${on.finished.label}`}</div>
             <h2 className="h1" style={{ fontSize: 28, margin: "1px 0 2px" }}>{on.kind === "on" ? cite(on.book, on.chapter) : on.next?.label ?? "The whole Bible"}</h2>
@@ -91,7 +91,7 @@ function BookLeaf({ book, open }: { book: Book; open: Open }) {
   return (
     <Page>
       <div style={{ textAlign: "center", display: "flex", flexDirection: "column", alignItems: "center", gap: 8 }}>
-        <Plate name={book.plate} width={170} height={200} alt="" />
+        <Plate name={book.plate} width={210} height={210} alt="" />
         <h1 className="h1">{book.title}</h1>
         <p className="rub" style={{ fontSize: 17 }}>{chaptersOf(book)}</p>
       </div>

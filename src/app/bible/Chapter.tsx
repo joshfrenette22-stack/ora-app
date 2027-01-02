@@ -3,7 +3,7 @@
 import { moodOfBook } from "@/lib/moods";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { Ic } from "@/components/Missal";
+import { Ic, Plate } from "@/components/Missal";
 import { SpokenText, useNarration, useRegisterNarration, type Narration, type NarrationSegment } from "@/components/PrayerPlayer";
 import { ListenRow, LoadFailed, Opening } from "@/app/readings/parts";
 import { Page } from "@/app/devotions/parts";
@@ -137,6 +137,8 @@ function Text({ book, chapter, verses, asked, open }: { book: Book; chapter: num
   return (
     <Page>
       <div style={{ textAlign: "center" }}>
+        {/* A book of one chapter has no page of its own, so its engraving stands here. */}
+        {book.chapters === 1 && <Plate name={book.plate} width={210} height={210} alt="" style={{ margin: "0 auto 8px" }} />}
         <p className="rub"><a {...turn(open, book.slug)} style={{ display: "inline-flex", alignItems: "center", minHeight: 32, textDecoration: "underline", textUnderlineOffset: 3 }}><SpokenText as="span" text={book.title} {...say(0)} /></a></p>
         <h1 className="h1"><SpokenText as="span" text={chapterTitle(book, chapter)} {...say(0)} wordOffset={titleWords} /></h1>
         {older && <p className="soft" style={{ fontStyle: "italic", fontSize: 16.5 }}>Psalm {older} in older missals</p>}

@@ -59,3 +59,10 @@
 .acct-form { align-self: stretch; display: flex; flex-direction: column; gap: 10px; }
 .acct-terms { display: flex; align-items: flex-start; gap: 12px; text-align: left; font-size: 18.5px; line-height: 1.35; min-height: 44px; padding: 6px 0; }
 .acct-terms input { flex: none; width: 24px; height: 24px; margin: 1px 0 0; accent-color: var(--red); }
+
+/* A license on the Credits page: its name and kind, and the whole text when it is opened. */
+.set-license { border-bottom: 1px solid var(--edge); }
+.set-license > summary { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 2px 14px; padding: 12px 0; min-height: 48px; cursor: pointer; list-style: none; }
+.set-license > summary::-webkit-details-marker { display: none; }
+.set-license[open] > summary > :first-child { color: var(--red); }
+.set-license > p { white-space: pre-line; overflow-wrap: anywhere; font-size: 15.5px; line-height: 1.45; padding-bottom: 16px; }

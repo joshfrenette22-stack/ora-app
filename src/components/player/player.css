@@ -10,8 +10,8 @@
    paragraph, so the words keep their place. Not on a bead's box, nor on a line said in turns. */
 .pw-spoken-on { position: relative; }
 .pw-spoken-on::before { content: ""; position: absolute; left: -16px; top: 0; bottom: 0; width: 2px; background: var(--red); }
-.box .pw-spoken-on::before, span.pw-spoken-on::before, .pw-spoken-on.pw-norule::before { content: none; }
-span.pw-spoken-on { position: static; }
+.box .pw-spoken-on::before, span.pw-spoken-on::before, strong.pw-spoken-on::before, .pw-spoken-on.pw-norule::before { content: none; }
+span.pw-spoken-on, strong.pw-spoken-on { position: static; }
 
 /* What is already read turns soft. */
 .pw-spoken-read { color: var(--soft); }

@@ -1,7 +1,8 @@
 "use client";
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { Ic } from "./Missal";
+import { Ic, Plate } from "./Missal";
+import { placeOf } from "@/lib/bibleBooks";
 import { useVoice } from "./VoiceProvider";
 import { useNowPlaying, useNowPlayingLive } from "./NowPlayingProvider";
 import { VoiceWave } from "./player/VoiceWave";
@@ -12,6 +13,7 @@ import { followBlock, followWord, resumeFollowing, watchForScrolling } from "./p
 import "./player/player.css";
 import type { IllustrationKey } from "@/lib/illustrations";
 import { TIER_NAME, VOICE_TIERS, VOICES, voiceName } from "@/lib/voices";
+import { COVER_SIZE, coverOf, coverSrc } from "@/lib/covers";
 import { countWords } from "@/lib/words";
 import { logPrayer } from "@/lib/prayers";
 import { addJourneySeconds } from "@/lib/journey";
@@ -434,6 +436,12 @@ function PIc({ name, size = 22 }: { name: keyof typeof OWN_ICONS; size?: number 
 }
 
 /** The reading speed and the button that steps through the speeds. */
+/** The engraving of the book being read, at the size a car shows it; nothing for other prayers. */
+function BookPicture({ title, label }: { title: string; label?: string }) {
+  const book = title === "The Bible" && label ? placeOf(label)?.book : undefined;
+  return book ? <Plate name={book.plate} width={54} height={54} alt="" className="pw-book-plate" /> : null;
+}
+
 function useSpeedStep() {
   const { speed, setSpeed } = useVoice();
   const step = () => setSpeed(SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length] ?? 1);
@@ -581,7 +589,7 @@ export function SpokenText({
   autoScroll?: boolean;
   /** Already read: the words turn soft. */
   read?: boolean;
-  /** The red rule in the margin while this is read. Never drawn on a `span` or inside a `.box`. */
+  /** The red rule in the margin while this is read. Never drawn on a `span` or `strong`, or inside a `.box`. */
   rule?: boolean;
   /** The word's place in this passage, including wordOffset. Omit for silent text. */
   onWord?: (word: number) => void;
@@ -689,7 +697,7 @@ export function PrayerPlayer({
 
 /** Pages call this to register their narration for the small player. */
 export function useRegisterNarration(narration: Narration, title: string, dark = false, illustration?: IllustrationKey, mood: Mood = moodOfPrayer(title)) {
-  const { register, unregister } = useNowPlaying();
+  const { register, unregister, changed } = useNowPlaying();
   // Keep a mutable ref so the getter always returns the latest narration
   // without needing to re-register on every render.
   const narrationRef = useRef(narration);
@@ -707,19 +715,23 @@ export function useRegisterNarration(narration: Narration, title: string, dark =
   useEffect(() => {
     if (active) register(getterRef.current, title, dark, illustration, mood);
   }, [active, register, title, dark, illustration, mood]);
+  // The music and the lock screen must hear of it even when nothing is drawn.
+  const { status, index } = narration;
+  useEffect(() => { changed(getterRef.current); }, [changed, status, index]);
 }
 
-/** The app's icon, as the picture on the lock screen (design/boards/LockScreen.html). */
+/** The app's icon: the picture on the lock screen for a prayer with no cover of its own. */
 const LOCK_ART = [
   { src: "/apple-icon", sizes: "180x180", type: "image/png" },
-  { src: "/icon", sizes: "512x512", type: "image/png" },
+  { src: "/icon/512", sizes: "512x512", type: "image/png" },
 ];
 
 /**
  * Bridges the active narration to the OS Media Session so playback continues
  * when the screen locks or the app is backgrounded, and the lock-screen / media
  * notification shows the prayer with working play/pause/skip controls: its title,
- * "Prayer Warrior · read by <voice>", and the icon.
+ * "Prayer Warrior · read by <voice>", the time gone and the time left, and its cover
+ * (lib/covers.ts), which changes with each mystery of the Rosary and each reading.
  *
  * This only helps the cloud-voice engine, which plays through a real <audio>
  * element the OS can keep alive in the background. The device voice
@@ -765,13 +777,14 @@ export function MediaSessionManager() {
   const status = np.narration?.status ?? "idle";
   const title = np.title;
   const segLabel = np.narration?.current?.label;
+  const cover = coverOf(title, np.narration?.current);
   const reader = useReaderName(np.narration);
 
   // Refresh the now-playing details when the prayer, the part or the voice changes.
   const lastMetaKey = useRef("");
   useEffect(() => {
     if (!supported || status === "idle") return;
-    const key = `${title}|${segLabel ?? ""}|${reader}`;
+    const key = `${title}|${segLabel ?? ""}|${reader}|${cover}`;
     if (key === lastMetaKey.current) return;
     lastMetaKey.current = key;
     const name = title || "Prayer";
@@ -780,10 +793,10 @@ export function MediaSessionManager() {
         title: segLabel && segLabel !== name ? `${name} · ${segLabel}` : name,
         artist: `Prayer Warrior · read by ${reader}`,
         album: "Prayer Warrior",
-        artwork: LOCK_ART,
+        artwork: cover ? [{ src: coverSrc(cover), sizes: `${COVER_SIZE}x${COVER_SIZE}`, type: "image/jpeg" }] : LOCK_ART,
       });
     } catch { /* MediaMetadata unavailable */ }
-  }, [supported, status, title, segLabel, reader]);
+  }, [supported, status, title, segLabel, reader, cover]);
 
   // Mirror playback state so the OS shows the right play/pause affordance.
   useEffect(() => {
@@ -791,6 +804,23 @@ export function MediaSessionManager() {
     navigator.mediaSession.playbackState =
       status === "playing" ? "playing" : status === "paused" ? "paused" : "none";
   }, [supported, status]);
+
+  // The time gone and the time left. A prayer is read as many short recordings, so the
+  // phone cannot know its length and drew dashes. It counts on by itself between these,
+  // so it is told again only when it would be off: a skip, another speed, a slow load.
+  const elapsed = np.narration?.elapsed ?? 0;
+  const duration = np.narration?.duration ?? 0;
+  const told = useRef({ at: 0, elapsed: -10, duration: 0, status: "" });
+  useEffect(() => {
+    if (!supported || status === "idle" || !(duration > 0)) return;
+    const now = Date.now(), last = told.current;
+    const due = last.elapsed + (last.status === "playing" ? (now - last.at) / 1000 : 0);
+    if (status === last.status && Math.abs(duration - last.duration) < 1 && Math.abs(elapsed - due) < 2) return;
+    told.current = { at: now, elapsed, duration, status };
+    try {
+      navigator.mediaSession.setPositionState({ duration, position: Math.min(elapsed, duration), playbackRate: 1 });
+    } catch { /* an older phone */ }
+  }, [supported, status, elapsed, duration]);
 
   return null;
 }
@@ -895,16 +925,19 @@ export function FloatingPlayer() {
         <button
           onClick={() => setExpanded(true)}
           aria-label={`Open the player: ${narration.current?.label ?? title}`}
-          style={{ flex: 1, minWidth: 0, display: "block", textAlign: "left", background: "none", border: 0, padding: 0 }}
+          style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", gap: 9, textAlign: "left", background: "none", border: 0, padding: 0 }}
         >
+          <BookPicture title={title} label={narration.current?.label} />
+          <span style={{ flex: 1, minWidth: 0 }}>
           <span className="rub" style={{ display: "block", fontSize: 15, lineHeight: 1.1 }}>
             Reading aloud · {reader}
           </span>
-          <span className="sc" style={{ display: "block", fontSize: 19, fontWeight: 600, lineHeight: 1.2, whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }}>
+          <span className="sc" style={{ display: "block", fontSize: 19, fontWeight: 600, lineHeight: 1.1, ...(title === "The Bible" ? {} : { whiteSpace: "nowrap", overflow: "hidden", textOverflow: "ellipsis" }) }}>
             {narration.current?.label ?? title}
           </span>
           <span style={{ display: "block", marginTop: 4 }}>
             <VoiceWave envelope={narration.envelope} text={narration.current?.text} getPlayFrac={narration.getPlayFrac} playing={playing} loading={narration.loading} height={22} />
+          </span>
           </span>
         </button>
         <button className="tab sc pw-player-btn" onClick={speed.step} aria-label={speed.spoken} style={{ minWidth: 30, justifyContent: "center" }}>{speed.label}</button>
@@ -1053,9 +1086,12 @@ function FullScreenPlayer({
       <header style={{ padding: "max(env(safe-area-inset-top, 0px), 14px) 12px 0" }}>
         <div style={{ display: "flex", alignItems: "center", gap: 6 }}>
           <button className="ib pw-player-btn" onClick={onCollapse} aria-label="Close the player" autoFocus><Ic name="down" /></button>
-          <div style={{ flex: 1, minWidth: 0, textAlign: "center" }}>
-            <div className="sc" style={{ fontSize: 19, fontWeight: 600, letterSpacing: ".04em", lineHeight: 1.1 }}>{part ?? title}</div>
-            <div className="rub" style={{ fontSize: 15, lineHeight: 1.2 }}>{part ? `${title} · read by ${reader}` : `Read by ${reader}`}</div>
+          <div style={{ flex: 1, minWidth: 0, display: "flex", alignItems: "center", justifyContent: "center", gap: 10, textAlign: "center" }}>
+            <BookPicture title={title} label={current?.label} />
+            <div style={{ minWidth: 0 }}>
+              <div className="sc" style={{ fontSize: 19, fontWeight: 600, letterSpacing: ".04em", lineHeight: 1.1 }}>{part ?? title}</div>
+              <div className="rub" style={{ fontSize: 15, lineHeight: 1.2 }}>{part ? `${title} · read by ${reader}` : `Read by ${reader}`}</div>
+            </div>
           </div>
           <button className="ib pw-player-btn" onClick={() => setSheet("voice")} aria-label="Voice and speed"><Ic name="sliders" /></button>
         </div>

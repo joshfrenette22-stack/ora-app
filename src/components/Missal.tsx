@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import type { CSSProperties, ReactNode } from "react";
-import { PLATES, type PlateKey } from "@/lib/plates";
+import { plateOf, type BookPlate, type PlateKey } from "@/lib/plates";
 
 /* The missal's shared parts. The look of each is in src/app/missal.css and is drawn on
    design/boards/System.html. Pages are made from these and from the classes there. */
@@ -111,9 +111,9 @@ export function Tick({ on }: { on: boolean }) {
 
 /** An engraving in its ruled frame. Night pages reverse it (missal.css). */
 export function Plate({ name, width, height, alt, frame = true, lazy = false, className = "", style }: {
-  name: PlateKey; width: number | string; height: number | string; alt?: string; frame?: boolean; lazy?: boolean; className?: string; style?: CSSProperties;
+  name: PlateKey | BookPlate; width: number | string; height: number | string; alt?: string; frame?: boolean; lazy?: boolean; className?: string; style?: CSSProperties;
 }) {
-  const p = PLATES[name];
+  const p = plateOf(name);
   // The frame takes the shape of its engraving, as large as the room given allows, so the
   // picture fills it and no blank band is left inside the rule.
   const edge = frame ? 10 : 0; // the rule and the air inside it, both sides

@@ -77,7 +77,7 @@ export function BibleCard() {
     <section className="box">
       <div style={{ display: "flex", flexDirection: "column", gap: 13 }}>
         <div style={{ display: "flex", gap: 15, alignItems: "center" }}>
-          <Plate name="lectern" width={100} height={100} alt="" lazy />
+          <Plate name={(on?.kind === "on" ? on.book : on?.next)?.plate ?? "lectern"} width={100} height={100} alt="" lazy />
           <div style={{ flex: 1, minWidth: 0 }}>
             <div className="rub" style={{ fontSize: 16.5 }}>The Holy Bible</div>
             <h2 style={{ margin: 0, fontSize: 25, lineHeight: 1.12, fontWeight: 500 }}>{title}</h2>

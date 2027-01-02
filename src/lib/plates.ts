@@ -8,7 +8,7 @@ export const PLATES = {
   allsouls: { src: "/plates/allsouls.webp", alt: "Engraving for All Souls", width: 549, height: 720 },
   alphonsus: { src: "/plates/alphonsus.webp", alt: "Engraving of Saint Alphonsus Liguori", width: 479, height: 720 },
   altar: { src: "/plates/altar.webp", alt: "Engraving of an altar", width: 561, height: 900 },
-  angelus: { src: "/plates/angelus.webp", alt: "Engraving of the Annunciation", width: 636, height: 900 },
+  angelus: { src: "/plates/angelus.webp", alt: "Engraving of the Annunciation", width: 868, height: 1000 },
   apostle: { src: "/plates/apostle.webp", alt: "Engraving of an apostle", width: 359, height: 720 },
   ascension: { src: "/plates/ascension.webp", alt: "Engraving of the Ascension", width: 506, height: 720 },
   assumption: { src: "/plates/assumption.webp", alt: "Engraving of the Assumption", width: 492, height: 720 },
@@ -32,8 +32,8 @@ export const PLATES = {
   lectern: { src: "/plates/lectern.webp", alt: "Engraving of an open book on a lectern", width: 900, height: 900 },
   luminous: { src: "/plates/luminous.webp", alt: "Engraving of the Baptism of the Lord", width: 662, height: 900 },
   martyr: { src: "/plates/martyr.webp", alt: "Engraving of a martyr", width: 287, height: 720 },
-  mercy: { src: "/plates/mercy.webp", alt: "Engraving of the Divine Mercy", width: 436, height: 669 },
-  michael: { src: "/plates/michael.webp", alt: "Engraving of Saint Michael the Archangel", width: 636, height: 900 },
+  mercy: { src: "/plates/mercy.webp", alt: "Engraving of the Divine Mercy", width: 713, height: 1000 },
+  michael: { src: "/plates/michael.webp", alt: "Engraving of Saint Michael the Archangel", width: 720, height: 1000 },
   monk: { src: "/plates/monk.webp", alt: "Engraving of a man kneeling in prayer before a crucifix", width: 454, height: 720 },
   monstrance: { src: "/plates/monstrance.webp", alt: "Engraving of a monstrance", width: 561, height: 720 },
   motherofgod: { src: "/plates/motherofgod.webp", alt: "Engraving of Mary, Mother of God", width: 408, height: 720 },
@@ -63,3 +63,11 @@ export const PLATES = {
 } as const;
 
 export type PlateKey = keyof typeof PLATES;
+
+/** The engraving of a book of the Bible, by its slug (lib/bibleBooks.ts): each book has its own. */
+export type BookPlate = `bible/${string}`;
+export const BOOK_PLATE_SIZE = 600;
+
+/** Any engraving by name. A book's is always beside its name, so it needs no words of its own. */
+export const plateOf = (name: PlateKey | BookPlate): { src: string; alt: string; width: number; height: number } =>
+  name in PLATES ? PLATES[name as PlateKey] : { src: `/plates/${name}.webp`, alt: "", width: BOOK_PLATE_SIZE, height: BOOK_PLATE_SIZE };
