@@ -8,7 +8,7 @@
         <item name="android:focusable">true</item>
     </style>
     <string name="widget_name">Prayer for this hour</string>
-    <string name="widget_description">The prayer the app puts forward now.</string>
+    <string name="widget_description">The prayer for this time of day.</string>
     <string name="widget_today">Today</string>
     <string name="widget_today_description">The date, the feast or saint, and the season.</string>
     <string name="widget_your_day">Your day</string>

@@ -180,8 +180,10 @@ export default function PlaylistPage() {
     savePlaylist(next);
   }, []);
 
-  const list = useMemo(() => ids ?? [], [ids]);
-  const prayers = useMemo(() => list.map(prayerById).filter(Boolean) as Prayer[], [list]);
+  // A saved playlist may contain retired prayers. Edits and playback must
+  // use the same positions as the visible rows, including repeated prayers.
+  const prayers = useMemo(() => (ids ?? []).map(prayerById).filter((p): p is Prayer => p !== undefined), [ids]);
+  const list = useMemo(() => prayers.map((p) => p.id), [prayers]);
 
   const addPrayers = useCallback((added: string[]) => {
     // Allow duplicates (e.g. multiple Hail Marys) — just append

@@ -59,7 +59,11 @@ export function MobileEvents() {
         receivedLink = true;
         openLink(url);
       }),
-      App.addListener("appStateChange", ({ isActive }) => { if (isActive) book?.refresh(); }),
+      App.addListener("appStateChange", ({ isActive }) => {
+        if (!isActive) return;
+        book?.refresh();
+        window.dispatchEvent(new Event("pw-resume"));
+      }),
     ];
     void App.getLaunchUrl().then(launch => {
       if (!receivedLink && launch?.url) openLink(launch.url);

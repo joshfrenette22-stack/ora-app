@@ -1,0 +1,14 @@
+"use client";
+
+import Link from "next/link";
+import "../settings.css";
+
+export default function PhonePrivacy() {
+  return (
+    <div className="gut set-page">
+      <Link className="row" style={{ minHeight: 48 }} href="/settings/account">Back to your account</Link>
+      <iframe title="Prayer Warrior mobile privacy policy" src="/mobile/privacy.html"
+        style={{ width: "100%", height: "60dvh", border: "1px solid var(--edge)" }} />
+    </div>
+  );
+}

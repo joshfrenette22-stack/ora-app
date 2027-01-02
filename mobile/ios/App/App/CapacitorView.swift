@@ -9,6 +9,7 @@ private final class PrayerBridge: CAPBridgeViewController {
         super.capacitorDidLoad()
         bridge?.registerPluginInstance(PrayerCarPlugin())
         bridge?.registerPluginInstance(PrayerAnnouncements())
+        bridge?.registerPluginInstance(PrayerAccount())
         bridge?.registerPluginInstance(MissalWidgetsPlugin())
         showPageBehindClock()
         keepPrayingWhenLocked()

@@ -1,0 +1,135 @@
+import { CapacitorHttp, registerPlugin } from "@capacitor/core";
+import { AuthClient, type User } from "@supabase/supabase-js";
+import { TERMS_VERSION } from "@/app/settings/blanks";
+
+const base = "https://uncflxmdzoiqyfmoumpc.supabase.co/auth/v1";
+const callback = "com.joshfrenette.prayerwarrior://auth/callback";
+const key = "pw-auth";
+const verifier = key + "-code-verifier";
+type Provider = "apple" | "google";
+
+const native = registerPlugin<{
+  prepare(): Promise<{ challenge: string }>;
+  open(args: { url: string }): Promise<{ url: string }>;
+  read(args: { key: string }): Promise<{ value: string | null }>;
+  write(args: { key: string; value: string }): Promise<void>;
+  remove(args: { key: string }): Promise<void>;
+}>("PrayerAccount");
+
+// These values never go into localStorage, widget data, analytics or the URL.
+// Auth JS may try to remove a legacy split-user record we never create.
+const storage = {
+  async getItem(k: string) {
+    if (k === key + "-user") return null;
+    return (await native.read({ key: k })).value;
+  },
+  async setItem(k: string, value: string) {
+    if (k === key) {
+      const session = JSON.parse(value);
+      // No access to the user's Google or Apple services is needed.
+      delete session.provider_token;
+      delete session.provider_refresh_token;
+      value = JSON.stringify(session);
+    }
+    await native.write({ key: k, value });
+  },
+  async removeItem(k: string) {
+    if (k !== key + "-user") await native.remove({ key: k });
+  },
+};
+
+let client: InstanceType<typeof AuthClient> | undefined;
+function auth() {
+  const apikey = process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+  if (!apikey) throw Error("Missing account configuration");
+  return client ??= new AuthClient({
+    url: base, headers: { apikey }, storageKey: key, storage,
+    flowType: "pkce", detectSessionInUrl: false, persistSession: true,
+    autoRefreshToken: false, debug: false,
+    fetch: (input, init) => {
+      const url = new URL(typeof input === "string" ? input : input instanceof URL ? input.href : input.url);
+      if (!url.href.startsWith(base + "/") ||
+        !["/auth/v1/token", "/auth/v1/user", "/auth/v1/logout"].includes(url.pathname))
+        throw Error("Unexpected sign-in destination");
+      return fetch(url.href, { ...init, redirect: "error", credentials: "omit", cache: "no-store",
+        signal: init?.signal ?? AbortSignal.timeout(18000) });
+    },
+  });
+}
+
+export async function currentAccount() {
+  const { data, error } = await auth().getSession();
+  if (error) throw error;
+  return data.session?.user ?? null;
+}
+
+export function usesApple(user: User) {
+  return user.app_metadata.provider === "apple" || user.app_metadata.providers?.includes("apple")
+    || user.identities?.some(i => i.provider === "apple");
+}
+
+export async function recordTerms(user: User) {
+  if (user.user_metadata?.terms_version === TERMS_VERSION) return user;
+  if ((await currentAccount())?.id !== user.id) throw Error("Account changed");
+  const { data, error } = await auth().updateUser({ data: {
+    terms_version: TERMS_VERSION, terms_accepted_at: new Date().toISOString(),
+  }});
+  if (error || !data.user) throw Error("Terms could not be saved");
+  return data.user;
+}
+
+let active = false;
+export async function signIn(provider: Provider) {
+  if (active) throw Error("Sign-in in progress");
+  active = true;
+  try {
+    if (await currentAccount()) throw Error("Already signed in");
+    // WKWebView's custom scheme cannot always use WebCrypto. Require native
+    // random bytes and S256 on both phones. Never fall back to plain PKCE.
+    const { challenge } = await native.prepare();
+    if (!/^[A-Za-z0-9_-]{43}$/.test(challenge)) throw Error("Invalid challenge");
+    const params = new URLSearchParams({ provider, redirect_to: callback,
+      code_challenge: challenge, code_challenge_method: "s256" });
+    const response = await native.open({ url: base + "/authorize?" + params });
+    const prefix = callback + "?code=";
+    const code = response.url.slice(prefix.length);
+    if (!response.url.startsWith(prefix) || !/^[A-Za-z0-9._~-]{1,512}$/.test(code))
+      throw Error("Unrecognized reply");
+    const { data, error } = await auth().exchangeCodeForSession(code);
+    if (error || !data.user || data.user.is_anonymous) throw Error("Sign-in failed");
+    return await recordTerms(data.user);
+  } finally {
+    try { await storage.removeItem(verifier); } finally { active = false; }
+  }
+}
+
+async function forgetLogin() {
+  await storage.removeItem(key);
+  await storage.removeItem(verifier);
+}
+
+export async function signOut() {
+  // Even when the server can't be reached, remove the credentials from
+  // this phone. No remote guest is created and no prayer data is touched.
+  let offline = false;
+  try { offline = !!(await auth().signOut({ scope: "local" })).error; }
+  catch { offline = true; }
+  await forgetLogin();
+  return offline;
+}
+
+export async function deleteAccount(confirmedId: string) {
+  const { data: { session }, error } = await auth().getSession();
+  if (error || !session || session.user.id !== confirmedId) throw Error("Account changed");
+  const verified = await auth().getUser(session.access_token);
+  if (verified.error || verified.data.user?.id !== confirmedId) throw Error("Sign in again");
+  // Only the website's existing authenticated endpoint may delete the account.
+  // It determines the owner from the token, never from the UI or a request body.
+  const response = await CapacitorHttp.post({
+    url: "https://ora-app-theta.vercel.app/api/account/delete",
+    headers: { Authorization: "Bearer " + session.access_token },
+    disableRedirects: true, connectTimeout: 12000, readTimeout: 20000, responseType: "text",
+  });
+  if (response.status !== 204) throw Error("Deletion not confirmed");
+  try { await forgetLogin(); return true; } catch { return false; }
+}
