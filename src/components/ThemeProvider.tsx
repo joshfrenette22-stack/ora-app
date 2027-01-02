@@ -44,6 +44,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
 
   return (
     <ThemeContext.Provider value={{ night, setNight, textSize, setTextSize }}>
+      {/* The page's own colour (--paper), for the strip behind the phone's clock. */}
+      <meta name="theme-color" content={night ? "#15120F" : "#FAF6EA"} />
       {children}
     </ThemeContext.Provider>
   );

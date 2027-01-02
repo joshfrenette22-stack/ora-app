@@ -141,8 +141,8 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
           <>
             <div className="pw-contentbar" style={{ padding: "10px 10px 0", flexShrink: 0 }}>
               <label htmlFor="pw-search" style={{ position: "absolute", left: -9999 }}>Search the app</label>
-              <div style={{ display: "flex", alignItems: "center", gap: 4, paddingLeft: 12 }}>
-                <div style={{ flex: 1, minWidth: 0, height: 46, display: "flex", alignItems: "center", gap: 9, border: "1px solid var(--red)", boxShadow: "inset 0 0 0 1px var(--red)", padding: "0 12px" }}>
+              <div style={{ display: "flex", alignItems: "center", minHeight: 48, paddingLeft: 12 }}>
+                <div className="pw-search-open" style={{ flex: 1, minWidth: 0, height: 46, display: "flex", alignItems: "center", gap: 9, border: "1px solid var(--red)", boxShadow: "inset 0 0 0 1px var(--red)", padding: "0 12px" }}>
                   <span className="red" style={{ display: "grid" }}><Ic name="search" size={19} /></span>
                   <input
                     id="pw-search"
@@ -157,10 +157,10 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                 </div>
                 <button type="button" className="ib" onClick={close} aria-label="Close search"><Ic name="x" /></button>
               </div>
-              <div className="rule2" style={{ margin: "9px 12px 0" }} />
+              <div className="rule2" style={{ margin: "6px 12px 0" }} />
             </div>
 
-            <div className="gut" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "22px 22px", display: "flex", flexDirection: "column", gap: 6 }}>
+            <div className="gut pw-search-found" style={{ flex: 1, minHeight: 0, overflowY: "auto", padding: "22px 22px", display: "flex", flexDirection: "column", gap: 6 }}>
               {!q && <p className="rub" style={{ fontSize: 17, marginBottom: 10 }}>Try a prayer, a page, or a place like John 3:16.</p>}
               {bibleFirst && inBible}
               {!place && prayerHits.length === 0 && sectionHits.length === 0 && (
