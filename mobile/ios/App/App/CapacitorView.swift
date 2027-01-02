@@ -1,3 +1,4 @@
+import AVFoundation
 import SwiftUI
 import Capacitor
 
@@ -9,6 +10,18 @@ private final class PrayerBridge: CAPBridgeViewController {
         bridge?.registerPluginInstance(PrayerAnnouncements())
         bridge?.registerPluginInstance(MissalWidgetsPlugin())
         showPageBehindClock()
+        keepPrayingWhenLocked()
+    }
+
+    /// A prayer goes on when the phone is locked, silenced or showing another app. This
+    /// only says what kind of sound the app makes: it stops no one's music until a prayer
+    /// is played. Info.plist names the matching background mode.
+    private func keepPrayingWhenLocked() {
+        do {
+            try AVAudioSession.sharedInstance().setCategory(.playback, mode: .default)
+        } catch {
+            NSLog("Prayer Warrior: the sound could not be set to go on when locked: %@", error.localizedDescription)
+        }
     }
 
     /// The page reaches the top of the screen and leaves room for the clock itself. From

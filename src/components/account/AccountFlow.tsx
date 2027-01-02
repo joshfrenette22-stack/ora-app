@@ -294,7 +294,7 @@ function EmailForm({ fresh, busy, ok, onSend, onForgot }: {
     if (!good) return setHint("Write your email address.");
     if (fresh && password.length < 8) return setHint("Use at least eight characters for the password.");
     if (!password) return setHint("Write your password.");
-    if (fresh && !ok) return setHint("Tick the box above to accept the terms.");
+    if (fresh && !ok) return setHint("Check the box above to accept the terms.");
     setHint("");
     onSend(email.trim(), password);
   }
@@ -350,7 +350,7 @@ export function AccountFlow({ onName }: { onName?: () => void }) {
             <input type="checkbox" checked={ok} onChange={(e) => { setOk(e.target.checked); setNudge(false); }} />
             <span>I accept the <Link href="/settings/terms" style={link}>Terms</Link> and the <Link href="/settings/privacy" style={link}>Privacy Policy</Link>.</span>
           </label>
-          {nudge && <p className="rub" role="alert" style={{ textAlign: "left" }}>Tick the box to accept the terms first.</p>}
+          {nudge && <p className="rub" role="alert" style={{ textAlign: "left" }}>Check the box to accept the terms first.</p>}
         </>
       )}
       {others.map((p) => (

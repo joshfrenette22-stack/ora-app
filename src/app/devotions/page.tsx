@@ -48,7 +48,8 @@ function hailMary(text: string, spoken: SpokenBlockProps, nth: number): ReactNod
     return <p className="rub"><SpokenText as="span" text="Hail Mary," {...spoken} /> as above.</p>;
   }
   return (
-    <p>
+    // The two halves stand in one line, so the paragraph carries the red rule for both.
+    <p className={spoken.active ? "pw-spoken-on" : undefined}>
       <SpokenText as="span" text={HAIL_FIRST} {...spoken} />{" "}
       <SpokenText as="strong" text={HAIL_SECOND} {...spoken} wordOffset={countWords(HAIL_FIRST)} style={{ fontWeight: 600 }} />
     </p>

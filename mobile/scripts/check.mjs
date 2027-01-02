@@ -12,6 +12,7 @@ const ios='ios/App/App', android='android/app/src/main';
 const project=read(ios+'.xcodeproj/project.pbxproj'), gradle=read('android/app/build.gradle');
 check(!config.server && !config.android.allowMixedContent,'Remove development server or insecure networking');
 check(project.includes('PRODUCT_BUNDLE_IDENTIFIER = '+config.appId+';') && gradle.includes('applicationId "'+config.appId+'"'),'Align native identifiers with Capacitor');
+check(/<key>UIBackgroundModes<\/key>\s*<array>\s*<string>audio<\/string>/.test(read(ios+'/Info.plist')),'Let prayers go on when the iPhone is locked (UIBackgroundModes: audio)');
 const version=gradle.match(/versionName "([^"]+)"/)?.[1], build=gradle.match(/versionCode (\d+)/)?.[1];
 check(project.includes('MARKETING_VERSION = '+version+';') && project.includes('CURRENT_PROJECT_VERSION = '+build+';'),'Match release version and build across platforms');
 for(const [key,max] of Object.entries({name:30,subtitle:30,keywords:100,promotionalText:170,description:4000,reviewNotes:4000})) {

@@ -79,7 +79,7 @@ struct HourWidget: Widget {
 }
 
 struct ToggleTick: AppIntent {
-    static var title: LocalizedStringResource = "Tick a prayer"
+    static var title: LocalizedStringResource = "Check off a prayer"
     static var description = IntentDescription("Marks one of the day’s four prayers as prayed, or clears it.")
     static var isDiscoverable: Bool { false }
 
@@ -181,7 +181,7 @@ struct YourDayWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "YourDay", provider: BookTimeline()) { YourDayView(entry: $0) }
             .configurationDisplayName("Your day")
-            .description("The four things to pray today. Tap a box to tick it on iOS 17 or later.")
+            .description("The four things to pray today. Tap a box to check it off on iOS 17 or later.")
             .supportedFamilies([.systemMedium])
             .contentMarginsDisabled()
     }

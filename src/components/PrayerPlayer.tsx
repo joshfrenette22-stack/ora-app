@@ -581,7 +581,7 @@ export function SpokenText({
   autoScroll?: boolean;
   /** Already read: the words turn soft. */
   read?: boolean;
-  /** The red rule in the margin while this is read. Never drawn on a `span` or inside a `.box`. */
+  /** The red rule in the margin while this is read. Never drawn on a `span` or `strong`, or inside a `.box`. */
   rule?: boolean;
   /** The word's place in this passage, including wordOffset. Omit for silent text. */
   onWord?: (word: number) => void;

@@ -242,7 +242,7 @@ export function ReminderPicker() {
           <span>Show prayer names on my lock screen</span>
         </label>
         <p className="pwr-note">
-          Tick a prayer to choose its time and days, then save. Untick it and save to turn it off.
+          Choose a prayer to set its time and days, then save. Uncheck it and save to turn it off.
           {android && " Android may delay reminders to save battery."}
         </p>
         <button type="button" className="btn" style={{ width: "100%" }} onClick={save}>{busy ? "Saving…" : "Save reminders"}</button>
