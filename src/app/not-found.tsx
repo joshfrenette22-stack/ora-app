@@ -13,7 +13,7 @@ export default function NotFound() {
           <p>The page you were looking for doesn’t exist or has moved.</p>
           <span style={{ flex: 1 }} />
           <Link className="btn" href="/" style={{ width: "100%" }}>Return to Today</Link>
-          <Link className="btn btn2" href="/pray" style={{ width: "100%" }}>Open the contents</Link>
+          <Link className="btn btn2" href="/pray" style={{ width: "100%" }}>See all prayers</Link>
         </div>
       </div>
     </div>

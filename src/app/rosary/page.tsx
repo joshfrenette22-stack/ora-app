@@ -91,7 +91,7 @@ export default function RosaryPage() {
               );
             })}
           </div>
-          <Choice label="How much" value={only === null ? "all" : "one"} onChange={(v) => setPick({ set, only: v === "all" ? null : 0 })} options={[["all", "The whole Rosary"], ["one", "One decade"]]} />
+          <Choice label="Length" value={only === null ? "all" : "one"} onChange={(v) => setPick({ set, only: v === "all" ? null : 0 })} options={[["all", "The whole Rosary"], ["one", "One decade"]]} />
           {only !== null && (
             <div role="group" aria-label="Which mystery" style={{ borderBottom: "1px solid var(--edge)" }}>
               {mysteries.map((m, i) => {

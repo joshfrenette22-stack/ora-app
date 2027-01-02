@@ -11,8 +11,8 @@ export default function Error({ reset }: { error: Error & { digest?: string }; r
       <section role="alert" style={{ display: "flex", flexDirection: "column", gap: 10, textAlign: "center", padding: "14px 0" }}>
         <span className="red" style={{ alignSelf: "center" }}><Pattee size={22} /></span>
         <div className="caps red">Something went wrong</div>
-        <h1 className="h1">An unexpected error occurred</h1>
-        <p>Please try again. If the problem persists, return to Today.</p>
+        <h1 className="h1">This page stopped working</h1>
+        <p>Try again. If it happens again, go back to Today.</p>
       </section>
       <Divider />
       <button type="button" className="btn" onClick={reset}>Try again</button>

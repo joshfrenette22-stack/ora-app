@@ -5,7 +5,7 @@ export default function manifest(): MetadataRoute.Manifest {
     name: "Prayer Warrior",
     short_name: "Prayer Warrior",
     description:
-      "A reverent Catholic prayer companion. Daily Mass readings, Liturgy of the Hours, the Holy Rosary, and more.",
+      "Catholic prayers, the daily Mass readings, the Liturgy of the Hours and the Rosary.",
     id: "/",
     start_url: "/",
     display: "standalone",

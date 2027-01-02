@@ -14,12 +14,12 @@ import { goToLeaf } from "@/lib/pageTitles";
 // Every place in the app, searchable alongside the prayer catalog.
 const SECTIONS: { label: string; sub: string; href: string; terms?: string }[] = [
   { label: "Today", sub: "Home", href: "/" },
-  { label: "Pray", sub: "Every prayer in one place", href: "/pray", terms: "prayers" },
+  { label: "Pray", sub: "All the prayers", href: "/pray", terms: "prayers" },
   { label: "Daily Mass Readings", sub: "Lectionary of the day", href: "/readings", terms: "gospel psalm first reading mass" },
   { label: "The Bible", sub: "All 73 books, Douay-Rheims", href: "/bible", terms: "scripture genesis psalms gospel old new testament verse" },
   { label: "Liturgy of the Hours", sub: "The Divine Office", href: "/hours", terms: "office lauds vespers compline sext breviary" },
   { label: "The Holy Rosary", sub: "Bead by bead, silent or read aloud", href: "/rosary", terms: "mysteries joyful sorrowful glorious luminous beads" },
-  { label: "My Playlist", sub: "Your prayer sequence", href: "/playlist" },
+  { label: "My Playlist", sub: "Your prayers, in your order", href: "/playlist" },
   { label: "Saint of the Day", sub: "Life, patronage & feast", href: "/saints", terms: "saints feast" },
   { label: "The Church year", sub: "Feasts & seasons", href: "/calendar", terms: "month feast season calendar liturgical" },
   { label: "Devotions", sub: "Chaplets & prayers", href: "/devotions", terms: "angelus divine mercy michael memorare" },
@@ -167,8 +167,8 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
                 <div role="status" style={{ textAlign: "center", padding: "8px 0", display: "flex", flexDirection: "column", gap: 6, alignItems: "center" }}>
                   <span className="red"><Pattee size={18} /></span>
                   <p style={{ fontSize: 21, fontWeight: 500, overflowWrap: "anywhere" }}>Nothing is called &ldquo;{query.trim()}&rdquo;.</p>
-                  <p className="soft">Try fewer letters, or open the contents.</p>
-                  <Link className="btn btn2" href="/pray" onClick={close} style={{ minHeight: 44, fontSize: 14, marginTop: 4 }}>The contents</Link>
+                  <p className="soft">Try fewer letters, or see all prayers.</p>
+                  <Link className="btn btn2" href="/pray" onClick={close} style={{ minHeight: 44, fontSize: 14, marginTop: 4 }}>See all prayers</Link>
                 </div>
               )}
 

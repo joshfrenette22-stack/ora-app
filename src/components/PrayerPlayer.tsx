@@ -518,7 +518,7 @@ export function PlayerBar({
   const speed = useSpeedStep();
 
   if (!supported) {
-    return <p className="rub" style={{ fontSize: 16 }}>Voice narration isn’t available in this browser.</p>;
+    return <p className="rub" style={{ fontSize: 16 }}>This browser can’t read aloud.</p>;
   }
   const playing = status === "playing";
 

@@ -50,8 +50,8 @@ export default function VoicePage() {
 
       {!cloud && (
         <p role="status" className="rub" style={{ fontSize: 17 }}>
-          These voices are heard once the cloud voice is turned on. Until then the app uses your
-          device&rsquo;s built-in voice, and your choice here is kept for when it&rsquo;s ready.
+          These voices are heard when our voice service can be reached. Right now your
+          device&rsquo;s own voice will read. Your choice is kept.
         </p>
       )}
 

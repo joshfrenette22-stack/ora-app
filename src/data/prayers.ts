@@ -31,7 +31,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     id: "sign-cross",
     title: "Sign of the Cross",
     text: ROSARY_PRAYERS.signCross,
-    category: "Core",
+    category: "Everyday",
     lucide: "plus",
   },
   {
@@ -39,21 +39,21 @@ export const PRAYER_CATALOG: Prayer[] = [
     title: "Our Father",
     sub: "The Lord's Prayer",
     text: ROSARY_PRAYERS.our,
-    category: "Core",
+    category: "Everyday",
     lucide: "heart",
   },
   {
     id: "hail-mary",
     title: "Hail Mary",
     text: ROSARY_PRAYERS.hail,
-    category: "Core",
+    category: "Everyday",
     lucide: "star",
   },
   {
     id: "glory-be",
     title: "Glory Be",
     text: ROSARY_PRAYERS.glory,
-    category: "Core",
+    category: "Everyday",
     lucide: "sparkles",
   },
   {
@@ -61,7 +61,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     title: "Apostles' Creed",
     sub: "Credo",
     text: ROSARY_PRAYERS.creed,
-    category: "Core",
+    category: "Everyday",
     lucide: "book-open",
   },
   {
@@ -69,7 +69,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     title: "Hail Holy Queen",
     sub: "Salve Regina",
     text: ROSARY_PRAYERS.queen,
-    category: "Core",
+    category: "Everyday",
     lucide: "crown",
   },
 
@@ -207,7 +207,7 @@ export const PRAYER_CATALOG: Prayer[] = [
     title: "Fatima Prayer",
     sub: "O My Jesus",
     text: ROSARY_PRAYERS.fatima,
-    category: "Core",
+    category: "Everyday",
     lucide: "flame",
   },
   {

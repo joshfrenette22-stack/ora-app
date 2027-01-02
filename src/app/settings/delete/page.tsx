@@ -103,7 +103,7 @@ export default function DeletePage() {
           ) : state === "changed" || state === "serverOnly" ? (
             <>
               <p role="alert" style={{ textAlign: "center" }}>
-                {state === "changed" ? "Your sign-in changed. Check your account before trying again." : "Your server data was deleted. We couldn’t clear this phone."}
+                {state === "changed" ? "Your sign-in changed. Check your account before trying again." : "Your data on our server was deleted, but this phone couldn’t be cleared."}
               </p>
               <Link className="btn btn2" href="/settings/you">Back to You</Link>
             </>

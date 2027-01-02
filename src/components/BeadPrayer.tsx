@@ -190,7 +190,7 @@ export function BeadPrayer({
       {figure}
       {about && <p style={{ textAlign: "center" }}>{about}</p>}
       {options}
-      <Choice label="How" value={aloud} onChange={chooseAloud} options={[[false, "In silence"], [true, "Read to me"]]} />
+      <Choice label="Silent or aloud" value={aloud} onChange={chooseAloud} options={[[false, "In silence"], [true, "Read to me"]]} />
       {at === 0 && <button type="button" className="btn" onClick={() => begin(true)}>Begin</button>}
     </div>
   );

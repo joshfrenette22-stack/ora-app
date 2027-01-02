@@ -17,17 +17,17 @@ const uncial = Uncial_Antiqua({ subsets: ["latin"], weight: "400", variable: "--
 
 export const metadata: Metadata = {
   title: "Prayer Warrior",
-  description: "A reverent Catholic prayer companion. Daily Mass readings, Liturgy of the Hours, the Holy Rosary, and more.",
+  description: "Catholic prayers, the daily Mass readings, the Liturgy of the Hours and the Rosary.",
   applicationName: "Prayer Warrior",
   appleWebApp: { capable: true, title: "Prayer Warrior", statusBarStyle: "black-translucent" },
   openGraph: {
     title: "Prayer Warrior",
-    description: "A reverent Catholic prayer companion. Daily Mass readings, Liturgy of the Hours, the Holy Rosary, and more.",
+    description: "Catholic prayers, the daily Mass readings, the Liturgy of the Hours and the Rosary.",
   },
   twitter: {
     card: "summary_large_image",
     title: "Prayer Warrior",
-    description: "A reverent Catholic prayer companion.",
+    description: "Catholic prayers, the daily Mass readings, the Liturgy of the Hours and the Rosary.",
   },
 };
 

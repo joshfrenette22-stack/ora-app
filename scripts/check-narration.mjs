@@ -116,7 +116,7 @@ assert.deepEqual(["2026-12-26", "2026-12-27", "2026-12-28", "2026-12-29", "2026-
   [false, true, true, true, false, false]);
 
 // ── A daily ceiling that a crowd can't slip past ──
-assert.equal(dailyBudgetUsd(), 5);
+assert.equal(dailyBudgetUsd(), 10);
 assert.equal(clipCostUsd(1_000_000, "en-US-Neural2-D"), 16);
 assert.equal(clipCostUsd(1_000_000, "nobody"), 160);
 process.env.TTS_DAILY_BUDGET_USD = "1";
