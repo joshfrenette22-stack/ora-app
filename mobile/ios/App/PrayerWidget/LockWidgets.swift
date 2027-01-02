@@ -45,7 +45,7 @@ struct NextPrayerView: View {
             } else {
                 VStack(spacing: 2) {
                     Image(systemName: "book.closed")
-                    Text("Open book").font(.caption2).multilineTextAlignment(.center)
+                    Text("Open app").font(.caption2).multilineTextAlignment(.center)
                 }
             }
         }

@@ -109,7 +109,7 @@ try{
     const go=async path=>{await page.locator('a[href="'+path+'/"]:visible, a[href="'+path+'"]:visible').first().click();await page.waitForURL(url+path+'/');};
     const button=name=>page.getByRole('button',{name,exact:true});
     await page.goto(url,{waitUntil:'networkidle'});
-    await button('Open the book').click();
+    await button('Open the app').click();
     await page.getByRole('textbox',{name:'Your first name'}).fill('Guest');
     await button('Continue').click();
     await page.getByRole('group',{name:'Night pages'}).waitFor();
@@ -250,7 +250,7 @@ try{
     await page.goto(url);
     await page.waitForURL(url+'/rosary/');
     await button('Carry on').waitFor();
-    assert.equal(await button('Open the book').count(),0);
+    assert.equal(await button('Open the app').count(),0);
     await page.evaluate(()=>sessionStorage.removeItem('launchURL'));
     offline=true;
     await go('/pray'); await go('/rosary'); await page.getByText('One decade',{exact:true}).first().waitFor();

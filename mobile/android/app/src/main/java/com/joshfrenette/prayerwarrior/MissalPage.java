@@ -24,7 +24,7 @@ import org.json.JSONObject;
 final class MissalPage {
     private static final String[] COUNTS = {"None prayed yet", "One of four prayed", "Two of four prayed",
             "Three of four prayed", "All four prayed"};
-    private static final String PROMPT = "Open the book once to fill this in.";
+    private static final String PROMPT = "Open the app once to fill this in.";
     private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("EEE '·' MMM d", Locale.US);
     private static final float[] CROSS = {9,2,15,2,13.5f,10.5f,22,9,22,15,13.5f,13.5f,15,22,9,22,10.5f,13.5f,2,15,2,9,10.5f,10.5f};
     private final Context context;
@@ -52,7 +52,7 @@ final class MissalPage {
         done = store.done(date);
         boolean visited = store.visited();
         ready = visited && (!today || day != null);
-        prompt = visited ? "Open the book to refresh today." : PROMPT;
+        prompt = visited ? "Open the app to refresh today." : PROMPT;
         prayer = PrayerWindow.current(now, day == null ? PrayerWindow.reginaCaeli(date) : day.optBoolean("reginaCaeli"));
         AssetManager assets = context.getAssets();
         medium = Typeface.createFromAsset(assets, "missal/EBGaramond-Medium.ttf");
