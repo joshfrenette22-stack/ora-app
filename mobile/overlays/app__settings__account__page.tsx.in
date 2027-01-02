@@ -45,11 +45,11 @@ function EmailForm({ ready, busy, fresh, onFresh, onSend }: {
     }}>
       <label style={label}>Email
         <input className="set-field" style={field} type="email" name="email" autoComplete="email" inputMode="email" autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          value={email} onChange={e => setEmail(e.target.value)} />
+          value={email} onChange={e => { setEmail(e.target.value); setHint(""); }} />
       </label>
       <label style={label}>Password
         <input className="set-field" style={field} type={shown ? "text" : "password"} name="password" autoComplete={fresh ? "new-password" : "current-password"} autoCapitalize="none" autoCorrect="off" spellCheck={false}
-          value={password} onChange={e => setPassword(e.target.value)} />
+          value={password} onChange={e => { setPassword(e.target.value); setHint(""); }} />
       </label>
       <button type="button" className="acct-out" aria-pressed={shown} onClick={() => setShown(!shown)}>{shown ? "Hide the password" : "Show the password"}</button>
       {fresh && <p className="soft" style={note}>At least eight characters.</p>}

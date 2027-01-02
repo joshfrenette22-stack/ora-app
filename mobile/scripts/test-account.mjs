@@ -21,7 +21,9 @@ const auth = 'https://uncflxmdzoiqyfmoumpc.supabase.co/auth/v1';
 const callback = 'com.joshfrenette.prayerwarrior://auth/callback';
 const journey = JSON.stringify({'2026-12-31': {done:['rosary'], seconds:127}});
 const verifier = 'v'.repeat(43), challenge = 'c'.repeat(43);
-const access = 'simulated-access-only';
+// Shaped like the real thing, since setting a session reads the day it ends.
+const part = value => Buffer.from(JSON.stringify(value)).toString('base64url');
+const access = [part({alg:'HS256',typ:'JWT'}), part({exp:Math.floor(Date.now() / 1000) + 3600}), 'simulated-access-only-00'].join('.');
 const email = 'long-address-for-mobile-layout-verification@example.invalid';
 
 async function check(browser, url, platform, width, height) {
