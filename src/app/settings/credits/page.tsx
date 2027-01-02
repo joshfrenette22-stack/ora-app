@@ -39,7 +39,7 @@ export default function CreditsPage() {
         <Link className="row" href="/settings/about">
           <span style={{ fontSize: 21, fontWeight: 500, lineHeight: 1.2 }}>About and sources</span>
           <span className="lead" aria-hidden="true" />
-          <span className="soft" style={DETAIL}>Where each text comes from</span>
+          <span className="soft" style={DETAIL}>The texts</span>
         </Link>
       </section>
 
