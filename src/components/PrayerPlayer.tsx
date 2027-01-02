@@ -719,7 +719,7 @@ const LOCK_ART = [
  * Bridges the active narration to the OS Media Session so playback continues
  * when the screen locks or the app is backgrounded, and the lock-screen / media
  * notification shows the prayer with working play/pause/skip controls: its title,
- * "Prayer Warrior · read by <voice>", and the icon.
+ * "Prayer Warrior · read by <voice>", the time gone and the time left, and the icon.
  *
  * This only helps the cloud-voice engine, which plays through a real <audio>
  * element the OS can keep alive in the background. The device voice
@@ -791,6 +791,23 @@ export function MediaSessionManager() {
     navigator.mediaSession.playbackState =
       status === "playing" ? "playing" : status === "paused" ? "paused" : "none";
   }, [supported, status]);
+
+  // The time gone and the time left. A prayer is read as many short recordings, so the
+  // phone cannot know its length and drew dashes. It counts on by itself between these,
+  // so it is told again only when it would be off: a skip, another speed, a slow load.
+  const elapsed = np.narration?.elapsed ?? 0;
+  const duration = np.narration?.duration ?? 0;
+  const told = useRef({ at: 0, elapsed: -10, duration: 0, status: "" });
+  useEffect(() => {
+    if (!supported || status === "idle" || !(duration > 0)) return;
+    const now = Date.now(), last = told.current;
+    const due = last.elapsed + (last.status === "playing" ? (now - last.at) / 1000 : 0);
+    if (status === last.status && Math.abs(duration - last.duration) < 1 && Math.abs(elapsed - due) < 2) return;
+    told.current = { at: now, elapsed, duration, status };
+    try {
+      navigator.mediaSession.setPositionState({ duration, position: Math.min(elapsed, duration), playbackRate: 1 });
+    } catch { /* an older phone */ }
+  }, [supported, status, elapsed, duration]);
 
   return null;
 }

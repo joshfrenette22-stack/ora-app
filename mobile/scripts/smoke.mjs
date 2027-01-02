@@ -196,7 +196,7 @@ try{
     assert.equal(await page.evaluate(()=>localStorage.getItem('ora_user_name')),'Test');
     await nameField.fill('');await page.getByRole('button',{name:'Save',exact:true}).click();
     assert.equal(await page.evaluate(()=>localStorage.getItem('ora_user_name')),null);
-    const announcements=page.getByRole('checkbox',{name:'Receive occasional updates'});
+    const announcements=page.getByRole('checkbox',{name:'Send me news about Prayer Warrior'});
     await announcements.waitFor();
     assert.equal(await announcements.isChecked(),false);
     await announcements.click();
