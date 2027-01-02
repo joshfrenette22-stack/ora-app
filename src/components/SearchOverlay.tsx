@@ -96,7 +96,7 @@ export function SearchOverlay({ onClose }: { onClose: () => void }) {
   function openBible() {
     const leaf = place ? [place.book.slug, place.chapter, place.verse].filter(Boolean).join("/") : `search/${encodeURIComponent(query.trim())}`;
     close();
-    if (pathname === "/bible") goToLeaf(leaf);
+    if (pathname.startsWith("/bible")) goToLeaf(leaf); // the phone app's addresses end in a slash
     else router.push(`/bible#${leaf}`);
   }
 

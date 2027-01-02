@@ -162,6 +162,7 @@ export default function TodayPage() {
           <ContentsRow href="/rosary" name="The Rosary" detail="Kept on this phone" />
           {here?.weekKept && <ContentsRow href="/hours" name="The Hours" detail="The week ahead is kept" />}
           <ContentsRow href="/devotions" name="Devotions" detail="Kept on this phone" />
+          <ContentsRow href="/bible" name="The Bible" detail="All 73 books" />
         </section>
       </div>
     );
